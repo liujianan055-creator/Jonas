@@ -3,7 +3,9 @@
  * WebGL2 is optional; no third-party assets, no changes to stable release.
  * Solid, partial, half, cross and explode clipping support. Old complete HTML
  * replay verified silhouette only; actual candidate integration, depth order,
- * PBR, IBL/AO/shadows, GPU picking and mobile performance remain unverified.
+ * Approximate procedural studio reflections and depth-based screen-space AO added.
+ * Not HDR IBL or physically exact shadows; full integration, GPU picking and
+ * mobile performance remain unverified.
  */
 (()=>{
 "use strict";
@@ -56,29 +58,61 @@ void main(){
  vec3 n=normalize(vNormal),v=vec3(0,0,1);
  if(dot(n,v)<0.0)n=-n;
  vec3 base=pow(max(uBase,vec3(0.025)),vec3(2.2));
- vec3 color=base*(0.23+0.15*max(n.y,0.0));
- color+=lamp(n,v,normalize(vec3(-0.4,0.8,0.7)),base,3.7);
- color+=lamp(n,v,normalize(vec3(0.8,0.2,0.65)),base,1.8);
- color+=lamp(n,v,normalize(vec3(0.0,-0.8,0.6)),base,0.7);
+ vec3 refl=reflect(-v,n);
+ float sy=(refl.y-.56)/.34;float strip=exp(-sy*sy)*(.45+.55*max(refl.x,0.0));
+ float sx=(refl.x+.72)/.38;float soft=exp(-sx*sx)*.65;
+ vec3 env=vec3(.09,.105,.125)+vec3(.86,.85,.81)*strip+vec3(.58,.63,.72)*soft;
+ vec3 fres=mix(vec3(.04),base,.60)+(1.0-mix(vec3(.04),base,.60))*pow(1.0-max(dot(n,v),0.0),5.0);
+ vec3 color=base*(.14+.12*max(n.y,0.0))+env*fres*.85;
+ color+=lamp(n,v,normalize(vec3(-0.4,0.8,0.7)),base,4.3);
+ color+=lamp(n,v,normalize(vec3(0.8,0.2,0.65)),base,1.15);
+ color+=lamp(n,v,normalize(vec3(0.0,-0.8,0.6)),base,0.35);
  color*=clamp(uLum,0.45,1.35);
  color=color/(color+vec3(0.8));
  outColor=vec4(pow(max(color,vec3(0)),vec3(1.0/2.2)),1.0);
 }`;
+const PVS=`#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0,1);}`;
+const PFS=`#version 300 es
+precision highp float;
+uniform sampler2D uColor,uDepth;
+uniform vec2 uSize;
+uniform float uScale,uAO;
+out vec4 outColor;
+float z(ivec2 p){return texelFetch(uDepth,clamp(p,ivec2(0),ivec2(uSize)-1),0).r;}
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 c=texelFetch(uColor,p,0);if(c.a<.5){outColor=c;return;}float d=z(p);float dx0=d-z(p-ivec2(1,0)),dx1=z(p+ivec2(1,0))-d,dy0=d-z(p-ivec2(0,1)),dy1=z(p+ivec2(0,1))-d;vec2 grad=vec2(abs(dx0)<abs(dx1)?dx0:dx1,abs(dy0)<abs(dy1)?dy0:dy1);float radius=clamp(uScale*.028,3.0,22.0),sum=0.0,weight=0.0;for(int i=0;i<16;i++){float a=float(i)*2.39996323;float r=radius*sqrt((float(i)+.5)/16.0);ivec2 o=ivec2(round(vec2(cos(a),sin(a))*r));float nd=z(p+o);float delta=(d+dot(grad,vec2(o))-nd)*40.0;float w=1.0-r/(radius*1.6);float occ=smoothstep(.002,.014,delta)*(1.0-smoothstep(.045,.12,delta));sum+=w*occ;weight+=w;}float ao=1.0-uAO*sum/max(weight,.001);outColor=vec4(c.rgb*pow(ao,1.0/2.2),c.a);}`;
 let enabled=false,gl=null,cv=null,button=null,program=null,uniforms={},active=false,frameOK=false;
+let post=null,fb=null,ctex=null,dtex=null,quad=null,pw=0,ph=0,frameScale=1,aoEnabled=true,aoButton=null;
 let cache=new Map(),temp=[],bytes=0,cutMode=0;
 function status(t){if(button)button.textContent=t;}
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function init(){
- if(gl&&program&&gl.getProgramParameter(program,gl.LINK_STATUS))return;
+ if(gl&&program&&post&&gl.getProgramParameter(program,gl.LINK_STATUS))return;
  cv=document.createElement("canvas");cv.id="gpuPilotCanvas";cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none";
  document.getElementById("model").insertAdjacentElement("afterend",cv);
  gl=cv.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:false});
  if(!gl)throw Error("WebGL2 unavailable");
- cv.addEventListener("webglcontextlost",e=>{e.preventDefault();enabled=false;frameOK=false;cv.style.display="none";status("GPU lost · CPU fallback");});
+ cv.addEventListener("webglcontextlost",e=>{e.preventDefault();enabled=false;frameOK=false;cv.style.display="none";const m=document.getElementById('model');if(m)m.style.opacity='';status("GPU lost · CPU fallback");});
  program=gl.createProgram();let vs=shader(gl.VERTEX_SHADER,V),fs=shader(gl.FRAGMENT_SHADER,F);gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  for(const n of ["uView","uScreen","uSize","uRotation","uOffset","uBase","uLum","uCut","uPlane","uClip"])uniforms[n]=gl.getUniformLocation(program,n);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
+ post=gl.createProgram();let pv=shader(gl.VERTEX_SHADER,PVS),pf=shader(gl.FRAGMENT_SHADER,PFS);gl.attachShader(post,pv);gl.attachShader(post,pf);gl.linkProgram(post);gl.deleteShader(pv);gl.deleteShader(pf);
+ if(!gl.getProgramParameter(post,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(post));
+ quad=gl.createVertexArray();fb=gl.createFramebuffer();ctex=gl.createTexture();dtex=gl.createTexture();
+}
+function targets(w,h){
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);if(w===pw&&h===ph)return;pw=w;ph=h;
+ for(const [t,internal,format,type,attach] of [[ctex,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.COLOR_ATTACHMENT0],[dtex,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,gl.DEPTH_ATTACHMENT]]){
+  gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,internal,w,h,0,format,type,null);gl.framebufferTexture2D(gl.FRAMEBUFFER,attach,gl.TEXTURE_2D,t,0);
+ }
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('incomplete framebuffer');
+}
+function resolve(){
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.useProgram(post);gl.bindVertexArray(quad);
+ for(const [unit,tex,name] of [[0,ctex,'uColor'],[1,dtex,'uDepth']]){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(gl.getUniformLocation(post,name),unit)}
+ gl.uniform2f(gl.getUniformLocation(post,'uSize'),cv.width,cv.height);gl.uniform1f(gl.getUniformLocation(post,'uScale'),frameScale);gl.uniform1f(gl.getUniformLocation(post,'uAO'),aoEnabled?.46:0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
+ const error=gl.getError();if(error!==gl.NO_ERROR)throw Error('WebGL postprocess error '+error);
 }
 function free(o){gl.deleteVertexArray(o.vao);gl.deleteBuffer(o.vbo);gl.deleteBuffer(o.ibo);}
 function geometry(a,n,b,m,buffer,permanent){
@@ -95,9 +129,9 @@ function geometry(a,n,b,m,buffer,permanent){
 }
 function begin(args){
  const [w,h,sc,sy,cy,se,ce,dx,dy,cutmode,sx,ss,ex,es,plane]=args;
- cutMode=cutmode;
+ cutMode=cutmode;frameScale=sc;
  if(cv.width!==w)cv.width=w;if(cv.height!==h)cv.height=h;
- gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
+ targets(w,h);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
  gl.uniform4f(uniforms.uView,sy,cy,se,ce);gl.uniform4f(uniforms.uScreen,sc,dx,dy,0);gl.uniform2f(uniforms.uSize,w,h);gl.uniform4f(uniforms.uCut,sx,ss,ex,es);gl.uniform1f(uniforms.uPlane,plane);
 }
 function draw(args,buffer,workspace){
@@ -122,6 +156,8 @@ function wrap(cpu,getBuffer,getWorkspace,eligible){
  });
 }
 function end(){
+ if(active&&frameOK)try{resolve()}catch(e){fallback(e)}
+ if(aoButton)aoButton.hidden=!(active&&frameOK);
  if(cv)cv.style.display=active&&frameOK?"block":"none";
  const model=document.getElementById("model");if(model)model.style.opacity=active&&frameOK?"0":"";
  if(gl){for(const o of temp)free(o);temp=[];}
@@ -133,6 +169,7 @@ function setup(){
  button.title="Experimental GPU comparison; CPU picking remains active; stationary structural views only";
  button.onclick=()=>{enabled=!enabled;if(enabled){try{init()}catch(e){fallback(e)}}else status("GPU pilot · off");if(typeof invalidate==="function")invalidate(false);};
  scene.append(button);
+ aoButton=document.createElement('button');aoButton.type='button';aoButton.textContent='AO on';aoButton.hidden=true;aoButton.style.cssText='position:absolute;bottom:32px;left:155px;z-index:12;background:#172431;border:1px solid #516575;font-size:12px';aoButton.onclick=()=>{aoEnabled=!aoEnabled;aoButton.textContent=aoEnabled?'AO on':'AO off';if(typeof invalidate==='function')invalidate(false)};scene.append(aoButton);
 }
 window.GpuPilot={wrap,end};setup();
 })();
