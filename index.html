@@ -862,8 +862,8 @@ const FanShaftJoint=Object.freeze({x:.438,face:[.079,.103],ids:['fandisk','fanAx
  // Ends terminate on the actual modeled bypass walls over the whole chord.
  for(let j=0;j<3;j++)add(p,gray,fit(true,!j),{n:4,phase:-j*TAU/12,low:fit(false,!j),frameStruts:true,wide:!j});
  const shell=[[1.139,.962],[1.092,.972],[.937,.986],[.863,1.001],[.743,1.001],[.709,1.014],[FanJoint.x,FanJoint.outer]];
- lat(p,deep,[...FanJoint.duct,...shell],{seg:160,ogvMountOld:true});
- lat(p,deep,[...OGVMount.backing,...F.between(FanJoint.duct,OGVMount.b,1.139),...shell],{seg:160,ogvMountNew:true});
+ lat(p,deep,[...FanJoint.duct,...shell],{seg:160,ogvMountOld:true,frameOuterShell:true});
+ lat(p,deep,[...OGVMount.backing,...F.between(FanJoint.duct,OGVMount.b,1.139),...shell],{seg:160,ogvMountNew:true,frameOuterShell:true});
  lat(p,ti,[[FanJoint.x,FanJoint.outer],[FanJoint.x,1.037],[.708,1.037],[.723,1.018],[.709,1.014]]);
  flange(p,1.126,.962,60,.027);
  taper(p,ice,.966,.327,1.22,.263,.016,{frameLegacy:true});
@@ -2825,8 +2825,11 @@ function fastenerAcross(b,x){
 }
 let naturalMetal=true,materialGray=false,materialClassic=true;
 // Appearance approximation only; no alloy, coating, or serviceability identification.
-function neutralMetalColor(col,p,enable){
+function neutralMetalColor(col,p,enable,item=null){
  const r=(col>>>16)&255,g=(col>>>8)&255,b=col&255,y=Math.round(.2126*r+.7152*g+.0722*b),id=p?.id||'',rgb=col&0xffffff;
+ // Only the existing frame outer-ring body and its twelve bypass struts; caps have no item.
+ if(!materialGray&&enable&&id==='frame'&&item?.frameOuterShell)return neutralMetalColor(0xe991b0c7,{id:'fc'},1);
+ if(!materialGray&&enable&&id==='frame'&&item?.frameStruts)return ((col&0xff000000)|0xd9dcd9)>>>0;
  if(materialClassic){
   if(id!=='fc'||!enable||![0x91b0c7,0xb7c9dc,0x8c9cab,0x54657b].includes(rgb))return col>>>0;
   const [R,G,B]=[177,181,105].map(t=>Math.round(t*.76+y*.24));
@@ -2871,8 +2874,8 @@ function render(st,width,height,quality=1,custom=null){
  let start=st.view==='half'?0:st.fBolt?rad((180-st.angle)*.006):(frontSample(st)||sample3(st))?rad((180-st.angle)*.045):isolate(st)&&st.part?.id==='b2jet'?rad((180-st.angle)*.014):rad(-12),end=st.view==='half'?PI:start+rad(st.angle);
  E.begin(width,height,sc,sy,cy,se,ce,dx,dy,cutmode,cos(start),sin(start),cos(end),sin(end),st.plane,1);
  const oilZ=localOilZ(st);
- function emit(g,n,theta,step,off,col,p,enable=1,lum=1,yOff=0){
-  if(neutralStructural(st))col=neutralMetalColor(col,p,enable);
+ function emit(g,n,theta,step,off,col,p,enable=1,lum=1,yOff=0,item=null){
+  if(neutralStructural(st))col=neutralMetalColor(col,p,enable,item);
   if(g&&g.m)E.draw(g.a,g.n,g.b,g.m,n,cos(theta),sin(theta),cos(step),sin(step),off,yOff+spreadY(p,st),oilZ,col,p.index,enable,lum)
  }
  let sectionMaterial;
@@ -2996,7 +2999,7 @@ function render(st,width,height,quality=1,custom=null){
      for(const q of one?[0]:[0,PI])emitCap(f,1,q,0,off,frontColor(p,b),p,0)
     }
    }
-   emit(g,one?1:b.n,one?0:b.phase+(b.gbxNew?0:rot),b.step,off,col,p,+allow,lum,statorY(p,st));
+   emit(g,one?1:b.n,one?0:b.phase+(b.gbxNew?0:rot),b.step,off,col,p,+allow,lum,statorY(p,st),b);
    if(b.oilSection&&allow&&cutmode){
     const [y,z]=b.oilAxis,pr=b.oilSection,paint=({lubShaft:0xfff9b453,pressure:0xff57a8d3,scavenge:0xffd78457,scavB:0xffedac76,scavC:0xffd78457,lubBody:0xffa5c3db}[p.id]||0xffd8ddd9);
     const cap=g=>{
