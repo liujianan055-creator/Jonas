@@ -1167,19 +1167,52 @@ const LPTDriveJoint=Object.freeze({
   lat(p,bright,[[x,y],[x-.004,y+.014],[x-.002,y+.014],[x+.004,y]]);
  }
  p=h('foreinner','导向器前内支承','Nozzle forward inner support','支承导向器内侧并与内机匣相接。其引气部分为 HPT 转子提供冷却空气，本图单列引气器以便追踪。');
- lat(p,ice,[[2.37,.226],[2.374,.25],[2.4,.245],[2.44,.266],[2.453,.266],[2.453,.247],[2.417,.232],[2.386,.231]]);
+ // C37: split the existing combined support envelope at a teaching seam.
+ // These are inherited model coordinates, NOT actual hardware fit dimensions.
+ const seam=2.447,foreEnd=2.453;
+ const foreOuter=x=>atStation([[2.4,.245],[2.44,.266],[foreEnd,.266]],x);
+ const foreInner=x=>atStation([[2.417,.232],[foreEnd,.247]],x);
+ const aftInner=x=>atStation([[2.428,.275],[2.44,.246],[2.458,.245],[2.49,.265]],x);
+ const crossing=2.428+(.275-foreOuter(2.428))/(.029/.012+.021/.04);
+ const boreCross=2.44+(aftInner(2.44)-foreInner(2.44))/(.015/.036+.001/.018);
+ lat(p,ice,[[2.37,.226],[2.374,.25],[2.4,.245],[2.44,.266],[seam,.266],[seam,foreInner(seam)],[2.417,.232],[2.386,.231]],{supportJoint37:true});
+ p.desc+=' C37以教学接合面划分原重叠包络，保留联合外形，不代表实机分界。';
  ring(p,brass,2.377,.237,.011,.037);bolts(p,2.37,.236,32,.004);
  p=h('inducer','转子冷却引气器','HPT rotor cooling air inducer','前内支承的一部分。引导高压压气机出口空气进入转子冷却路径。孔的数量、方位和通道弯曲均为示意。');
- taper(p,brass,2.44,.257,2.478,.234,.009);ring(p,bright,2.472,.233,.01,.014);
- tube(p,deep,[2.448,.248,0],[2.482,.232,.009],.0048,{n:56},.0042,10);
+ // C36: keep this early teaching inducer within the existing stationary
+ // support envelope. No invented holes, jet count or internal feed paths.
+ const surfaces=[
+ [[2.417,.232],[2.453,.247]],
+ [[2.44,.246],[2.458,.245],[2.49,.265]]
+ ];
+ const a=2.44,b=2.478;
+ const f=x=>Math.min(x<=2.453?atStation(surfaces[0],x):Infinity,atStation(surfaces[1],x));
+ const k=(.246-.232+(2.417)*(.015/.036)-(2.44)*(-.001/.018))/(.015/.036-(-.001/.018));
+ const xs=[a,k,2.453,2.458,2.469,2.474,b].filter(x=>x>=a&&x<=b).sort((a,b)=>a-b);
+ const outer=xs.map(x=>[x,f(x)-.0003]);
+ const inner=outer.map(([x,R])=>[x,R-(x>=2.474?.006:.005)]);
+ lat(p,brass,[...outer,...inner.slice().reverse()],{inducerSleeve:true});
+ p.desc='C36重建为位于现有前后内支承内侧的独立薄壁引气器教学包络。原56个实心通道标记移除，未假设实物孔数、内部孔路或冷却流量。保留原轴向范围；外表面留教学避让量，非实机间隙。';
+ p.unverifiedCooling={legacyMarkerCount:56,ports:'unverified',geometry:'teaching-envelope'};
  p=h('aftinner','导向器后内支承','Nozzle aft inner support','与前内支承连接，支承导向叶内平台。气动载荷经静止结构传到机匣。');
- lat(p,gray,[[2.428,.275],[2.447,.275],[2.451,.257],[2.463,.256],[2.482,.27],[2.484,.282],[2.49,.282],[2.49,.265],[2.458,.245],[2.44,.246]]);
- bolts(p,2.438,.258,40,.004);
+ lat(p,gray,[[2.428,.275],[seam,.275],[2.449,.266],[foreEnd,.266],[foreEnd,atStation([[2.451,.257],[2.463,.256]],foreEnd)],[2.463,.256],[2.482,.27],[2.484,.282],[2.49,.282],[2.49,.265],[2.458,.245],[boreCross,aftInner(boreCross)],[seam,foreInner(seam)],[seam,.266],[2.44,.266],[crossing,foreOuter(crossing)]],{supportJoint37:true});
+ // Former fastener markers sat inside the new partition; retain the count
+ // only as legacy metadata, do not add unverified holes or fasteners.
+ p.unverifiedFasteners={legacyMarkerCount:40,location:'unverified'};
+ p.desc+=' C37保留原联合截面，前端局部外唇与前内支承相接；旧40个简化紧固标记撤下待核。';
  p=h('wseal','W 形压力封严','W-shaped pressure seal','位于导向器内平台附近，限制冷却气从连接处漏入主流。局部折边已放大。');
  lat(p,gold,[[2.486,.284],[2.489,.273],[2.492,.282],[2.495,.273],[2.498,.284],[2.4965,.284],[2.495,.278],[2.492,.286],[2.489,.278],[2.4875,.284]]);
- p=h('innerstat','高压涡轮内静止封严','HPT inner stationary seal','静止件上的蜂窝结构与旋转封严配合。整机图仅标相对区域。核对适用性时须区分内静止封严与前旋转空气封严，并追溯各自记录。');
+ p=h('innerstat','HPT三齿配合静止封严（教学近似）','HPT 3T stationary seal · teaching representation','现有模型以三道静止封严带与前旋转空气封严三齿相配合，对应WPG第92页Outer Stationary Seal (3T) 72-51-05的教学识别。保留innerstat编号；不得与SM41其他内静止封严直接等同。实物构型、材料、间隙及件号待核。');
+ // C35: seat each land on the existing tapered backing, not an
+ // independent constant-radius ring. Retain the original bore and teeth.
+ const backing=[[2.38,.217],[2.4,.218],[2.416,.222],[2.442,.229]];
  lat(p,deep,[[2.379,.23],[2.443,.236],[2.442,.229],[2.416,.222],[2.4,.218],[2.38,.217]]);
- for(let i=0;i<3;i++)ring(p,copper,2.404+i*.014,.215+.0049*i,.013,.007);
+ for(let i=0;i<3;i++){
+  const X=2.404+i*.014,a=X-.0065,b=X+.0065,ri=.2115+.0049*i;
+  const xs=[a,...backing.map(v=>v[0]).filter(x=>x>a&&x<b),b];
+  lat(p,copper,[[a,ri],...xs.map(x=>[x,atStation(backing,x)]),[b,ri]],{stationaryLand:true,landIndex:i});
+ }
+ p.desc+=' C35三道封严带外侧贴合已有锥形载体，保留原内径和轴向范围；蜂窝微观孔格未建模。';
  p=h('aftret','后叶片挡圈','Aft blade retainer','从后侧约束工作叶片的轴向位置，与密封环和前旋转空气封严配合。榫齿与盘槽则主要承受离心载荷。',2);
  lat(p,ti,[[2.585,.259],[2.586,.283],[2.592,.283],[2.594,.267],[2.6,.267],[2.6,.255],[2.594,.255],[2.592,.252]]);ring(p,deep,2.593,.273,.0024,.005);
  p=h('retring','叶片挡圈密封环','Blade retainer seal ring','位于叶片后部保持结构处，和后挡圈共同参与叶片保持与密封。断面及配合位置简化。',2);
@@ -5369,12 +5402,12 @@ const Nav=(()=>{
  node('hpc-forward','hpc','压气机前机匣与静子','HPC forward case','32','hfront hfrontLower hpcInletShroud igv vsv hs1 hs2 hs3 hs4 hs5');
  node('hpc-rear','hpc','压气机后机匣与静子','HPC rear case','33','hback hs6 hs7 hs8 bleed');
  node('combustion','','燃烧段','Combustion');
- node('case','combustion','燃烧室机匣及扩压器','Combustion case','41','ccase innercase diff hs9 innerstat hptcase hptNozzleBoltShield');
+ node('case','combustion','燃烧室机匣及扩压器','Combustion case','41','ccase innercase diff hs9 hptcase hptNozzleBoltShield');
  node('chamber','combustion','单环形燃烧室','Combustion chamber · SAC','42');
  pack('sac-head','chamber','头部、导流罩与旋流器','outerCowl innerCowl dome swirl','Dome & cowls');
  pack('sac-liner','chamber','内外火焰筒','outer inner','Liners');
  node('hpt','','高压涡轮','HPT');
- node('nozzle','hpt','高压涡轮导向器','HPT nozzle','51','ngv foreinner inducer aftinner wseal hptSupportNutShield');
+ node('nozzle','hpt','高压涡轮导向器','HPT nozzle','51','ngv foreinner inducer aftinner wseal innerstat hptSupportNutShield');
  node('hpt-rotor','hpt','高压涡轮转子','HPT rotor','52');
  pack('hpt-drive','hpt-rotor','前后轴及空气封严','hptFront hptSleeve seal hprear hptAftSeal','Shafts & seals');
  pack('hpt-row','hpt-rotor','轮盘、叶片与保持件','hptdisk hptblade aftret retring','Disk & blades');
@@ -5545,6 +5578,8 @@ const Nav=(()=>{
  function parse(dir){
   dir=dir.replace(/\bcdpRotor\b/g,'hpcCDPSeal');
   if(!dir.startsWith('mro/'))return false;
+  // Preserve existing bookmarks after the teaching seal's directory correction.
+  if(/^mro\/case\/innerstat(?:\/|$)/.test(dir))dir=dir.replace('mro/case/innerstat','mro/nozzle/innerstat');
   const [,key,...q]=dir.split('/');const n=nodes[key];
   if(!n)return false;
   const id=q.find(k=>n.ids.includes(k)),p=id?byId[id]:null;
