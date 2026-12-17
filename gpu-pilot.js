@@ -1,8 +1,9 @@
 /* Independent renderer experiment. Source meshes and visibility are dispatched by
  * the existing CPU/WASM model, which remains the authoritative picking backend.
  * WebGL2 is optional; no third-party assets, no changes to stable release.
- * Solid/explode only. Cut planes, true PBR, IBL/AO/shadows, GPU picking and mobile
- * performance are NOT yet validated. This is not a performance benchmark.
+ * Solid, partial, half, cross and explode clipping support. Old complete HTML
+ * replay verified silhouette only; actual candidate integration, depth order,
+ * PBR, IBL/AO/shadows, GPU picking and mobile performance remain unverified.
  */
 (()=>{
 "use strict";
@@ -17,6 +18,7 @@ uniform vec4 uRotation;
 uniform vec3 uOffset;
 out vec3 vNormal;
 out vec3 vPos;
+out vec3 vWorld;
 void main(){
  float a=atan(uRotation.y,uRotation.x)+float(gl_InstanceID)*atan(uRotation.w,uRotation.z);
  float c=cos(a),s=sin(a);
@@ -25,13 +27,17 @@ void main(){
  float sy=uView.x,cy=uView.y,se=uView.z,ce=uView.w;
  vec3 q=vec3(cy*p.x-sy*p.z,ce*p.y-se*(sy*p.x+cy*p.z),se*p.y+ce*(sy*p.x+cy*p.z));
  vNormal=vec3(cy*n.x-sy*n.z,ce*n.y-se*(sy*n.x+cy*n.z),se*n.y+ce*(sy*n.x+cy*n.z));
- vPos=q;
+ vPos=q;vWorld=p;
  gl_Position=vec4(2.0*(uScreen.y+q.x*uScreen.x)/uSize.x-1.0,1.0-2.0*(uScreen.z-q.y*uScreen.x)/uSize.y,-q.z/20.0,1.0);
 }`;
 const F=`#version 300 es
 precision highp float;
 in vec3 vNormal;
 in vec3 vPos;
+in vec3 vWorld;
+uniform vec4 uCut;
+uniform float uPlane;
+uniform int uClip;
 uniform vec3 uBase;
 uniform float uLum;
 out vec4 outColor;
@@ -45,6 +51,8 @@ vec3 lamp(vec3 n,vec3 v,vec3 l,vec3 base,float strength){
  return strength*nl*(base*0.45/3.14159+D*G*Fr/max(4.0*nl*nv,0.001));
 }
 void main(){
+ if(uClip==2 && vWorld.x<uPlane)discard;
+ if(uClip==1){float a=atan(vWorld.z,vWorld.y)-atan(uCut.y,uCut.x);float e=atan(uCut.w,uCut.z)-atan(uCut.y,uCut.x);a=mod(a+6.28318530718,6.28318530718);e=mod(e+6.28318530718,6.28318530718);if(a<e)discard;}
  vec3 n=normalize(vNormal),v=vec3(0,0,1);
  if(dot(n,v)<0.0)n=-n;
  vec3 base=pow(max(uBase,vec3(0.025)),vec3(2.2));
@@ -57,7 +65,7 @@ void main(){
  outColor=vec4(pow(max(color,vec3(0)),vec3(1.0/2.2)),1.0);
 }`;
 let enabled=false,gl=null,cv=null,button=null,program=null,uniforms={},active=false,frameOK=false;
-let cache=new Map(),temp=[],bytes=0;
+let cache=new Map(),temp=[],bytes=0,cutMode=0;
 function status(t){if(button)button.textContent=t;}
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function init(){
@@ -69,7 +77,7 @@ function init(){
  cv.addEventListener("webglcontextlost",e=>{e.preventDefault();enabled=false;frameOK=false;cv.style.display="none";status("GPU lost · CPU fallback");});
  program=gl.createProgram();let vs=shader(gl.VERTEX_SHADER,V),fs=shader(gl.FRAGMENT_SHADER,F);gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- for(const n of ["uView","uScreen","uSize","uRotation","uOffset","uBase","uLum"])uniforms[n]=gl.getUniformLocation(program,n);
+ for(const n of ["uView","uScreen","uSize","uRotation","uOffset","uBase","uLum","uCut","uPlane","uClip"])uniforms[n]=gl.getUniformLocation(program,n);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
 }
 function free(o){gl.deleteVertexArray(o.vao);gl.deleteBuffer(o.vbo);gl.deleteBuffer(o.ibo);}
@@ -86,11 +94,11 @@ function geometry(a,n,b,m,buffer,permanent){
  return o;
 }
 function begin(args){
- const [w,h,sc,sy,cy,se,ce,dx,dy,cutmode]=args;
- if(cutmode!==0){frameOK=false;return;}
+ const [w,h,sc,sy,cy,se,ce,dx,dy,cutmode,sx,ss,ex,es,plane]=args;
+ cutMode=cutmode;
  if(cv.width!==w)cv.width=w;if(cv.height!==h)cv.height=h;
  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
- gl.uniform4f(uniforms.uView,sy,cy,se,ce);gl.uniform4f(uniforms.uScreen,sc,dx,dy,0);gl.uniform2f(uniforms.uSize,w,h);
+ gl.uniform4f(uniforms.uView,sy,cy,se,ce);gl.uniform4f(uniforms.uScreen,sc,dx,dy,0);gl.uniform2f(uniforms.uSize,w,h);gl.uniform4f(uniforms.uCut,sx,ss,ex,es);gl.uniform1f(uniforms.uPlane,plane);
 }
 function draw(args,buffer,workspace){
  if(!frameOK)return;
@@ -101,7 +109,7 @@ function draw(args,buffer,workspace){
  const r=(col>>>16&255)/255,gc=(col>>>8&255)/255,bc=(col&255)/255,l=.2126*r+.7152*gc+.0722*bc;
  gl.uniform3f(uniforms.uBase,.23+.65*l+.10*(r-l),.23+.65*l+.10*(gc-l),.24+.65*l+.10*(bc-l));
  gl.uniform1f(uniforms.uLum,Number.isFinite(lum)?lum:1);
- gl.drawElementsInstanced(gl.TRIANGLES,m,gl.UNSIGNED_INT,0,count);
+ gl.uniform1i(uniforms.uClip,clip?cutMode:0);gl.drawElementsInstanced(gl.TRIANGLES,m,gl.UNSIGNED_INT,0,count);
 }
 function fallback(e){frameOK=false;enabled=false;if(cv)cv.style.display="none";status("GPU error · CPU fallback");console.warn("GPU pilot",e);}
 function wrap(cpu,getBuffer,getWorkspace,eligible){
@@ -117,12 +125,12 @@ function end(){
  if(cv)cv.style.display=active&&frameOK?"block":"none";
  const model=document.getElementById("model");if(model)model.style.opacity=active&&frameOK?"0":"";
  if(gl){for(const o of temp)free(o);temp=[];}
- if(enabled)status(active&&frameOK?"GPU pilot · on":"GPU pilot · solid/explode only");
+ if(enabled)status(active&&frameOK?"GPU pilot · on":"GPU pilot · CPU fallback");
 }
 function setup(){
  let scene=document.getElementById("scene");if(!scene)return;
  button=document.createElement("button");button.type="button";button.textContent="GPU pilot · off";button.style.cssText="position:absolute;bottom:32px;left:8px;z-index:12;background:#172431;border:1px solid #516575;font-size:12px";
- button.title="Experimental GPU comparison; CPU picking remains active; solid/explode only";
+ button.title="Experimental GPU comparison; CPU picking remains active; stationary structural views only";
  button.onclick=()=>{enabled=!enabled;if(enabled){try{init()}catch(e){fallback(e)}}else status("GPU pilot · off");if(typeof invalidate==="function")invalidate(false);};
  scene.append(button);
 }
