@@ -2817,8 +2817,22 @@ function sectionTone(legacy,material,st,part){
  return ((legacy&0xff000000)|(clamp8(rgb[0])<<16)|(clamp8(rgb[1])<<8)|clamp8(rgb[2]))>>>0;
 }
 
-let naturalMetal=true;
-function neutralMetalColor(col){const r=(col>>>16)&255,g=(col>>>8)&255,b=col&255;const y=Math.round(.2126*r+.7152*g+.0722*b);return ((col&0xff000000)|(y<<16)|(y<<8)|y)>>>0;}
+let naturalMetal=true,materialGray=false;
+// Appearance approximation only; no alloy, coating, or serviceability identification.
+function neutralMetalColor(col,p,enable){
+ const r=(col>>>16)&255,g=(col>>>8)&255,b=col&255,y=Math.round(.2126*r+.7152*g+.0722*b),id=p?.id||'',rgb=col&0xffffff;
+ let v=[y+3,y+2,y];
+ const tone=(target,k)=>target.map(t=>Math.round(t*k+y*(1-k)));
+ if(materialGray)v=[y,y,y];
+ else if(id==='fc'&&enable&&[0x91b0c7,0xb7c9dc,0x8c9cab,0x54657b].includes(rgb))v=tone([177,181,105],.76);
+ else if(id==='cone'&&y<100)v=tone([43,44,43],.82);
+ else if(id==='plug')v=tone([183,158,113],.52);
+ else if(['lp','hp','hprear','fanAx','hpFront','hptFront','hptSleeve','hds','rds'].includes(id))v=tone([193,195,193],.55);
+ else if((p?.m==='hpt'||p?.m==='lpt'||p?.m==='sac')&&r>b+18&&r>g+8)v=tone([157,143,122],.52);
+ else if((/cage/i.test(p?.en||'')||['spacer','shim','retain','wseal'].includes(id))&&r>b+18)v=tone([161,143,107],.45);
+ else if(['tank','eec','exciter','starter','idg','edp'].includes(id)&&y<105)v=tone([63,64,62],.55);
+ const [R,G,B]=v.map(x=>Math.max(0,Math.min(255,Math.round(x))));return ((col&0xff000000)|(R<<16)|(G<<8)|B)>>>0;
+}
 function neutralStructural(st){return naturalMetal&&st.mode==='structure'&&!st.llpIds;}
 let frozenSignature="";
 function render(st,width,height,quality=1,custom=null){
@@ -2831,7 +2845,7 @@ function render(st,width,height,quality=1,custom=null){
  E.begin(width,height,sc,sy,cy,se,ce,dx,dy,cutmode,cos(start),sin(start),cos(end),sin(end),st.plane,1);
  const oilZ=localOilZ(st);
  function emit(g,n,theta,step,off,col,p,enable=1,lum=1,yOff=0){
-  if(neutralStructural(st))col=neutralMetalColor(col);
+  if(neutralStructural(st))col=neutralMetalColor(col,p,enable);
   if(g&&g.m)E.draw(g.a,g.n,g.b,g.m,n,cos(theta),sin(theta),cos(step),sin(step),off,yOff,oilZ,col,p.index,enable,lum)
  }
  let sectionMaterial;
@@ -2839,7 +2853,7 @@ function render(st,width,height,quality=1,custom=null){
   emit(g,n,theta,step,off,sectionTone(col,sectionMaterial,st,p),p,enable,lum,yOff)
  }
  let freeze=!fine&&width*height<=700000&&!alone&&!isolate(st)&&st.animating&&!st.ghost;
- const signature=freeze?[width,height,sc,dx,dy,sy,cy,se,ce,st.mode,naturalMetal,st.view,sectionPalette,st.spread,st.scope,st.angle,st.plane,...c.vis.map(o=>o.index)].join(','):'';
+ const signature=freeze?[width,height,sc,dx,dy,sy,cy,se,ce,st.mode,naturalMetal,materialGray,st.view,sectionPalette,st.spread,st.scope,st.angle,st.plane,...c.vis.map(o=>o.index)].join(','):'';
  let cached=freeze&&frozenSignature===signature;
  if(cached){E.restore()}
  for(let pass=freeze?(cached?1:0):2;pass<=(freeze?1:2);pass++){
@@ -6582,4 +6596,4 @@ function quickRows(p){
  return '<div class="unit"><div class="row"><h3>沿气流选叶排</h3></div><div class="rail">'+rows.map(q=>'<button data-part="'+q.id+'" title="'+q.name+'" class="'+(q===p?'active':q.spin?'rotor':'')+'">'+compact(q)+'</button>').join('')+'</div><div class="tip">R 为动叶，S 为静叶。按气流顺序排列。</div></div>'
 }
 </script>
-<script>document.getElementById('sectionPaletteSelect').onchange=function(){sectionPalette=this.value;invalidate(false)};</script><script src="gpu-pilot.js"></script><script>(()=>{const b=document.createElement('button');b.type='button';b.id='naturalMaterialToggle';b.textContent='材质：金属灰';b.setAttribute('aria-pressed','true');b.title='切换自然金属材质与教学分色（不改变几何）';b.style.cssText='position:absolute;bottom:74px;left:8px;z-index:12;background:#172431;border:1px solid #516575;font-size:12px';b.onclick=()=>{naturalMetal=!naturalMetal;b.textContent=naturalMetal?'材质：金属灰':'材质：教学分色';b.setAttribute('aria-pressed',String(naturalMetal));frozenSignature='';invalidate(false)};document.getElementById('scene').append(b)})();</script></body></html>
+<script>document.getElementById('sectionPaletteSelect').onchange=function(){sectionPalette=this.value;invalidate(false)};</script><script src="gpu-pilot.js"></script><script>(()=>{const b=document.createElement('button');b.type='button';b.id='naturalMaterialToggle';b.textContent='材质：自然发动机';b.setAttribute('aria-pressed','true');b.title='切换自然发动机／纯灰／教学分色（不改变几何）';b.style.cssText='position:absolute;bottom:74px;left:8px;z-index:12;background:#172431;border:1px solid #516575;font-size:12px';b.onclick=()=>{if(naturalMetal&&!materialGray)materialGray=true;else if(naturalMetal){naturalMetal=false;materialGray=false}else{naturalMetal=true;materialGray=false}b.textContent=naturalMetal?(materialGray?'材质：金属灰':'材质：自然发动机'):'材质：教学分色';b.setAttribute('aria-pressed',String(naturalMetal));frozenSignature='';invalidate(false)};document.getElementById('scene').append(b)})();</script></body></html>
