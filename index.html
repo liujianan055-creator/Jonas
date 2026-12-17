@@ -2425,22 +2425,60 @@ const FrontService=(()=>{
  const bush=make('frontSleeves','前分离器套筒组','Forward separator sleeves','早期 7B 教材示例含 12 个套筒。孔径、轴向、内部节流及位置为示意。',1);
  add(bush,ti,surf(mesh(),[[.694,.009],[.694,.013],[.724,.013],[.724,.009]],20,TAU,true,.115),{n:12});
  const P=(x,r,h)=>EngineFrame.at(x,r,h);
+ // C30: connected hollow pipe wall, one sweep for each modeled run.
+ // The bend path and wall ratio remain teaching geometry, not shop data.
+ const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
+ const unit=a=>{const l=hypot(...a);if(l<1e-10)throw Error('pipe zero segment');return a.map(v=>v/l)};
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ function pipeWall(path,d,ri=d*.71,N=24){
+  const g=mesh(),dirs=path.slice(1).map((b,i)=>unit(sub(b,path[i])));
+  const tangents=path.map((p,i)=>i===0?dirs[0]:i===path.length-1?dirs.at(-1):unit(dirs[i-1].map((v,j)=>v+dirs[i][j])));
+  let e=null;const frames=[];
+  for(let i=0;i<path.length;i++){
+   const t=tangents[i];e=e?sub(e,t.map(v=>v*dot(e,t))):cross(t,abs(t[0])<.9?[1,0,0]:[0,0,1]);
+   if(hypot(...e)<1e-7)e=cross(t,abs(t[0])<.9?[1,0,0]:[0,0,1]);
+   e=unit(e);frames.push([e,unit(cross(t,e))]);
+  }
+  const pos=(i,j,r)=>{const q=TAU*(j%N)/N,[e,f]=frames[i];return path[i].map((v,k)=>v+r*(cos(q)*e[k]+sin(q)*f[k]))};
+  const norm=(i,j,sign)=>{let [e,f]=frames[i],q=TAU*(j%N)/N;return e.map((v,k)=>sign*(cos(q)*v+sin(q)*f[k]))};
+  for(const [r,sign] of [[d,1],[ri,-1]]){
+   const base=g.v.length/7;
+   for(let i=0;i<path.length;i++)for(let j=0;j<N;j++)vert(g,...pos(i,j,r),...norm(i,j,sign));
+   for(let i=0;i<path.length-1;i++)for(let j=0;j<N;j++){
+    const a=base+i*N+j,b=base+i*N+(j+1)%N,c=b+N,h=a+N;
+    if(sign>0)quad(g,a,b,c,h);else quad(g,a,h,c,b);
+   }
+  }
+  for(const i of [0,path.length-1]){
+   const base=g.v.length/7,n=tangents[i].map(v=>v*(i?1:-1));
+   for(let j=0;j<N;j++){vert(g,...pos(i,j,d),...n);vert(g,...pos(i,j,ri),...n)}
+   for(let j=0;j<N;j++){let a=base+2*j,b=base+2*((j+1)%N);if(i)quad(g,a,b,b+1,a+1);else quad(g,a,a+1,b+1,b)}
+  }
+  return g;
+ }
  const makePipe=(p,path,col,d=.0042)=>{
   (p.paths??=[]).push(path);
-  for(let i=1;i<path.length;i++){
-   const a=path[i-1],b=path[i],len=hypot(...a.map((x,j)=>x-b[j]));
-   const at=(t)=>a.map((x,j)=>lerp(x,b[j],t));
-   tube(p,col,a,b,d,{},d,16);
-   if(i===1)tube(p,bright,a,at(Math.min(.012/len,.65)),d*1.44);
-   if(i===path.length-1)tube(p,bright,at(Math.max(.3,1-.012/len)),b,d*1.44)
+  const opts={pipeWall:true,pipePath:path,pipeR:d,pipeInner:d*.71};
+  add(p,col,pipeWall(path,d),opts);
+  for(const [a,b] of [[path[0],path[1]],[path.at(-1),path.at(-2)]]){
+   const len=hypot(...sub(a,b)),h=a.map((v,j)=>lerp(v,b[j],Math.min(.012/len,.65)));
+   add(p,bright,pipeWall([a,h],d*1.32,d*.99),{pipeCollar:true});
   }
  };
  const manifold=make('frontManifold','前油腔供油歧管','Forward sump oil manifold','固定在框架轮毂处，分送至 1B 供油管与 2R 喷嘴。歧管所在区域与分支关系有资料支持，具体走形及钟位待核。');
  box(manifold,brass,.94,.277,0,.027,.023,.034);
- const A=[.94,.269,0],B=[.89,.159,0];
- makePipe(manifold,[A,[.906,.255,0],[.879,.226,0],[.849,.218,0],[.847,.19,0]],brass,.005);
+ const A=[.94,.269,0],B=[.89,.159,0],C=[.89,.194,0];
+ // End at the modeled top of 2R nozzle, not at its mounting foot.
+ // Inboard approach avoids the modeled No.2 web; no actual clocking claim.
+ makePipe(manifold,[A,[.94,.238,0],[.929,.219,0],[.909,.207,0],C],brass,.005);
+ manifold.desc+=' C30教学端点与2R喷嘴顶端对接；管内径和走向未按实物核定。';
  const feed=make('frontFeed','1B 供油管','No. 1 bearing oil tube','连接歧管和约 3 点、9 点方向的两处喷嘴。弧段只表达分配关系，实际走管、穿孔和接头需核图。');
- makePipe(feed,[A,[.913,.256,0],[.865,.248,0],[.769,.214,0],[.688,.18,0],[.657,.159,0]],gold);
+ // C31: avoid crossing the existing C28 teaching web solid.
+ // Use an existing modeled opening; its clocking is NOT as-built data.
+ const q=SupportWeb.tick/2;
+ const F=(x,r)=>[x,r*cos(q),r*sin(q)];
+ makePipe(feed,[A,F(.924,.253),F(.913,.239),F(.901,.226),F(.8885,.2265),F(.877,.232),F(.865,.239),F(.769,.214),[.688,.18,0],[.657,.159,0]],gold);
+ feed.desc+=' C31仅在既有教学开孔内避让，不代表7B实际穿孔位置及走管。';
  for(const sign of [1,-1])makePipe(feed,Array.from({length:17},(_,j)=>P(.657,.159,sign*j*3/16)),gold);
  const transfer=make('igbFeed','2R 喷嘴后供油管','Oil transfer tube to IGB','由 2R 喷嘴后方继续向 IGB 输送滑油。止于进口齿轮箱区域，内部油道、端口和固定方式尚未核定。');
  makePipe(transfer,[B,[.915,.16,0],[.96,.179,0],[1.012,.187,0],[1.076,.203,0]],gold);
@@ -2454,10 +2492,14 @@ const FrontService=(()=>{
   ['frontScav',6,'前支承回油管 · 6 点','Forward support scavenge tube','收集前侧回油，通往轮毂内的回油收集区域。',copper]
  ]){
   const p=make(id,n,en,t+'从机尾向前观察，钟位为近似方向。只显示 1 号支承外段，弯折、开孔及终端未作实测。');
-  const path=[[.514,.158],[.502,.177],[.526,.191],[.59,.192],[.657,.213],[.798,.263],[.858,.29],[.88,.301],[.902,.301]].map(([x,r])=>P(x,r,h));
-  makePipe(p,path,col,.0043);p.clock=h;lines.push(id)
+  // C31: terminate the visible tube outside unverified seal/flange ports.
+  // Keep both original intended endpoints in metadata, not fabricated holes.
+  p.unverifiedPorts=[P(.514,.158,h),P(.902,.301,h)];
+  const path=[[.502,.177],[.526,.191],[.59,.192],[.657,.213],[.798,.263],[.858,.29],[.878,.301]].map(([x,r])=>P(x,r,h));
+  makePipe(p,path,col,.0043);p.clock=h;lines.push(id);
+  p.desc+=' C31在尚未核定的前封严及后法兰接口前留出开口；端部尚未连接，未改动支承或开孔。';
  }
- return {ids,lines};
+ return {ids,lines,ports:{A,B,C},pipeWall};
 })();
 
 
