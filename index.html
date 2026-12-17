@@ -2380,12 +2380,22 @@ const CoreFrame=(()=>{
  const outer=FanFrameProof.inner;
  const p=part('bst','coreStruts','内涵支板与轮毂流道壁','Primary flowpath struts and hub fairing','内涵气流从轮毂外侧和中间盒内侧之间通过。12 个支板按机尾向前的钟位分布，4、10 号较宽。与外涵支板分区观察，非独立可拆件清单。过渡、厚度及内部通道待核。');
  lat(p,ti,[...inner,[1.224,.244],[1.190,.255],[1.145,.265],[1.07,.284],[.996,.303],[.966,.311],[.956,.311]]);
+ // C29: local teaching load-path bridges. Existing surfaces are fixed.
+ const hubOuter=[[.966,.310],[.998,.303],[1.025,.287],[1.045,.274],[1.064,.249],[1.070,.249],[1.106,.260],[1.158,.257]];
+ const fairingInner=[[.966,.311],[.996,.303],[1.070,.284],[1.145,.265]];
+ // Start after the slight pre-existing overlap at x=.996-.998.
+ const rootA=1.006,rootB=1.121;
+ const stations=[...new Set([rootA,rootB,...hubOuter.map(v=>v[0]),...fairingInner.map(v=>v[0])])].filter(x=>x>=rootA&&x<=rootB).sort((a,b)=>a-b);
+ const rootProfile=[...stations.map(x=>[x,atStation(fairingInner,x)]),...stations.slice().reverse().map(x=>[x,atStation(hubOuter,x)])];
  for(let j=0;j<6;j++){
-  const wide=j===3,opt={inner,outer,width:wide?1.24:.84};
+  const wide=j===3,opt={inner,outer,width:wide?1.24:.84},phase=-j*TAU/12;
   const make=hq=>foilMesh(1.052,.32,.52,.154,'strut',hq,null,null,opt);
-  add(p,ice,make(true),{n:2,low:make(false),phase:-j*TAU/12,coreStrut:true,wide});
+  add(p,ice,make(true),{n:2,low:make(false),phase,coreStrut:true,wide});
+  const rootArc=wide?.092:.068;
+  add(p,gray,arcBlock(rootProfile,rootArc,16),{n:2,phase,coreRoot:true,rootArc,rootProfile,wide});
  }
- return {inner,outer};
+ p.desc+=' C29补足支板根部至承力轮毂的局部教学连接，保留相邻支板之间的空间。真实隐蔽根部结构、制造连接方式及传动孔道待核。';
+ return {inner,outer,hubOuter,fairingInner,rootA,rootB,stations,rootProfile};
 })();
 // Cross-section at the N2 interfaces, axial dimensions in model units.
 {
@@ -3065,6 +3075,25 @@ function render(st,width,height,quality=1,custom=null){
      }
      rs.sort((a,b)=>a-b);
      for(let i=1;i<rs.length;i+=2)cap(surf(mesh(),[[x-.00001,rs[i-1]],[x-.00001,rs[i]]],64,TAU,false))
+    }
+   }
+   // C29: section only the root connector's local sector.
+   if(b.coreRoot&&allow&&cutmode){
+    const F=CoreFrame,face=0xe8b5b8ba;
+    if(cutmode===1){
+     for(const q of [start,end]){
+      const d=q-b.phase-Math.round((q-b.phase)/b.step)*b.step;
+      if(abs(d)<b.rootArc/2-1e-9){
+       const g=section(b.rootProfile);
+       if(g.t.length)emitCap(storeMesh(g,true),1,q,0,off,face,p,0,lum);
+      }
+     }
+    }else{
+     const x=st.plane-off;
+     if(x>F.rootA&&x<F.rootB){
+      const g=surf(mesh(),[[x-.00001,atStation(F.hubOuter,x)],[x-.00001,atStation(F.fairingInner,x)]],24,b.rootArc,false);
+      emitCap(storeMesh(g,true),b.n,b.phase,b.step,off,face,p,0,lum);
+     }
     }
    }
    // C28: section the perforated web without filling in its openings.
