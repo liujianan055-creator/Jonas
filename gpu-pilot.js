@@ -61,7 +61,7 @@ let cache=new Map(),temp=[],bytes=0;
 function status(t){if(button)button.textContent=t;}
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function init(){
- if(gl)return;
+ if(gl&&program&&gl.getProgramParameter(program,gl.LINK_STATUS))return;
  cv=document.createElement("canvas");cv.id="gpuPilotCanvas";cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none";
  document.getElementById("model").insertAdjacentElement("afterend",cv);
  gl=cv.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:false});
@@ -115,6 +115,7 @@ function wrap(cpu,getBuffer,getWorkspace,eligible){
 }
 function end(){
  if(cv)cv.style.display=active&&frameOK?"block":"none";
+ const model=document.getElementById("model");if(model)model.style.opacity=active&&frameOK?"0":"";
  if(gl){for(const o of temp)free(o);temp=[];}
  if(enabled)status(active&&frameOK?"GPU pilot · on":"GPU pilot · solid/explode only");
 }
