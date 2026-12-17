@@ -2817,10 +2817,15 @@ function sectionTone(legacy,material,st,part){
  return ((legacy&0xff000000)|(clamp8(rgb[0])<<16)|(clamp8(rgb[1])<<8)|clamp8(rgb[2]))>>>0;
 }
 
-let naturalMetal=true,materialGray=false;
+let naturalMetal=true,materialGray=false,materialClassic=true;
 // Appearance approximation only; no alloy, coating, or serviceability identification.
 function neutralMetalColor(col,p,enable){
  const r=(col>>>16)&255,g=(col>>>8)&255,b=col&255,y=Math.round(.2126*r+.7152*g+.0722*b),id=p?.id||'',rgb=col&0xffffff;
+ if(materialClassic){
+  if(id!=='fc'||!enable||![0x91b0c7,0xb7c9dc,0x8c9cab,0x54657b].includes(rgb))return col>>>0;
+  const [R,G,B]=[177,181,105].map(t=>Math.round(t*.76+y*.24));
+  return ((col&0xff000000)|(R<<16)|(G<<8)|B)>>>0;
+ }
  let v=[y+3,y+2,y];
  const tone=(target,k)=>target.map(t=>Math.round(t*k+y*(1-k)));
  if(materialGray)v=[y,y,y];
@@ -2853,7 +2858,7 @@ function render(st,width,height,quality=1,custom=null){
   emit(g,n,theta,step,off,sectionTone(col,sectionMaterial,st,p),p,enable,lum,yOff)
  }
  let freeze=!fine&&width*height<=700000&&!alone&&!isolate(st)&&st.animating&&!st.ghost;
- const signature=freeze?[width,height,sc,dx,dy,sy,cy,se,ce,st.mode,naturalMetal,materialGray,st.view,sectionPalette,st.spread,st.scope,st.angle,st.plane,...c.vis.map(o=>o.index)].join(','):'';
+ const signature=freeze?[width,height,sc,dx,dy,sy,cy,se,ce,st.mode,naturalMetal,materialGray,materialClassic,st.view,sectionPalette,st.spread,st.scope,st.angle,st.plane,...c.vis.map(o=>o.index)].join(','):'';
  let cached=freeze&&frozenSignature===signature;
  if(cached){E.restore()}
  for(let pass=freeze?(cached?1:0):2;pass<=(freeze?1:2);pass++){
@@ -5731,7 +5736,7 @@ function paint(fast=false){
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  cam=Hot.live()?HotMesh.camera(s,w,h):cameraFor(s,w,h);
  let display={...cam,sc:cam.sc*rat,dx:cam.dx*rat,dy:cam.dy*rat};
- s.animating=fast&&running&&!drag;let r,baseE=E;try{if(window.GpuPilot)E=GpuPilot.wrap(baseE,()=>buffer,()=>workspace,naturalMetal&&!running&&!Hot.live()&&s.mode==='structure'&&['solid','partial','half','cross','explode'].includes(s.view)&&!s.ghost&&!s.xray&&!s.part);r=Study.draw(Hot.live()?HotMesh.draw:render,s,W,H,fast?0:1,display)}finally{E=baseE;if(window.GpuPilot)GpuPilot.end()}
+ s.animating=fast&&running&&!drag;let r,baseE=E;try{if(window.GpuPilot)E=GpuPilot.wrap(baseE,()=>buffer,()=>workspace,naturalMetal&&!materialClassic&&!running&&!Hot.live()&&s.mode==='structure'&&['solid','partial','half','cross','explode'].includes(s.view)&&!s.ghost&&!s.xray&&!s.part);r=Study.draw(Hot.live()?HotMesh.draw:render,s,W,H,fast?0:1,display)}finally{E=baseE;if(window.GpuPilot)GpuPilot.end()}
  context.putImageData(new ImageData(r.pixels,W,H),0,0);lastPick=r.ids;
  let px=Math.min(2,devicePixelRatio);
  if(overlay.width!==Math.round(w*px)||overlay.height!==Math.round(h*px)){
@@ -6596,4 +6601,4 @@ function quickRows(p){
  return '<div class="unit"><div class="row"><h3>沿气流选叶排</h3></div><div class="rail">'+rows.map(q=>'<button data-part="'+q.id+'" title="'+q.name+'" class="'+(q===p?'active':q.spin?'rotor':'')+'">'+compact(q)+'</button>').join('')+'</div><div class="tip">R 为动叶，S 为静叶。按气流顺序排列。</div></div>'
 }
 </script>
-<script>document.getElementById('sectionPaletteSelect').onchange=function(){sectionPalette=this.value;invalidate(false)};</script><script src="gpu-pilot.js"></script><script>(()=>{const b=document.createElement('button');b.type='button';b.id='naturalMaterialToggle';b.textContent='材质：自然发动机';b.setAttribute('aria-pressed','true');b.title='切换自然发动机／纯灰／教学分色（不改变几何）';b.style.cssText='position:absolute;bottom:74px;left:8px;z-index:12;background:#172431;border:1px solid #516575;font-size:12px';b.onclick=()=>{if(naturalMetal&&!materialGray)materialGray=true;else if(naturalMetal){naturalMetal=false;materialGray=false}else{naturalMetal=true;materialGray=false}b.textContent=naturalMetal?(materialGray?'材质：金属灰':'材质：自然发动机'):'材质：教学分色';b.setAttribute('aria-pressed',String(naturalMetal));frozenSignature='';invalidate(false)};document.getElementById('scene').append(b)})();</script></body></html>
+<script>document.getElementById('sectionPaletteSelect').onchange=function(){sectionPalette=this.value;invalidate(false)};</script><script src="gpu-pilot.js"></script><script>(()=>{const b=document.createElement('button');b.type='button';b.id='naturalMaterialToggle';b.textContent='材质：原配色＋绿机匣';b.setAttribute('aria-pressed','true');b.title='切换原配色＋绿机匣／自然发动机／纯灰／原教学分色';b.style.cssText='position:absolute;bottom:74px;left:8px;z-index:12;background:#172431;border:1px solid #516575;font-size:12px';b.onclick=()=>{if(materialClassic){materialClassic=false;naturalMetal=true;materialGray=false}else if(naturalMetal&&!materialGray)materialGray=true;else if(naturalMetal){naturalMetal=false;materialGray=false}else{naturalMetal=true;materialGray=false;materialClassic=true}b.textContent=materialClassic?'材质：原配色＋绿机匣':naturalMetal?(materialGray?'材质：金属灰':'材质：自然发动机'):'材质：教学分色';b.setAttribute('aria-pressed',String(naturalMetal));frozenSignature='';invalidate(false)};document.getElementById('scene').append(b)})();</script></body></html>
