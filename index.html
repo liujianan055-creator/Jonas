@@ -2587,6 +2587,28 @@ const OilUnit=(()=>{
  return {ids,six,seven,stages:[p,a,bb,cc].map(z=>z.id)};
 })();
 
+// C33 appended after all established IDs; SM53 duct and rear baffle.
+const SM53Detail=(()=>{
+ const duct=part('hpt','lpt1OuterAirDuct','一级LPT导向器外侧空气导管（教学近似）','Outer air duct · 72-53-10','WPG第101页明确区分外侧空气导管和一级LPT导向器。沿既有SM53后段支承外侧建薄壁环形近似。真实导管截面、进出口、分段及固定方式未核。');
+ lat(duct,gray,[[2.647,.479],[2.647,.482],[2.655,.479],[2.665,.474],[2.669,.472],[2.669,.469],[2.665,.471],[2.655,.476]],{hotJunctionNew:true});
+ const baffle=part('hpt','lpt1RearBaffle','一级LPT导向器后挡板（教学近似）','Stage 1 LPT nozzle rear baffle · 72-53-11','WPG第101页在后法兰内侧单独标识后挡板。当前沿既有后保持件向前延伸的薄壁环形近似，实际折边、螺栓、间隙及与封严的连接待核。');
+ lat(baffle,ice,[[2.644,.271],[2.644,.274],[2.652,.274],[2.659,.277],[2.659,.273],[2.652,.271]],{hotJunctionNew:true});
+ const ids=[duct.id,baffle.id];
+ HotJunction.groups.find(g=>g.key==='carrier').ids.push(...ids);HotJunction.ids.push(...ids);
+ for(const p of [duct,baffle])p.hotJunctionGroup='carrier';
+ return {ids};
+})();
+// C34: WPG p92 identifies two distinct shields, not their measured sections.
+const SM51Shields=(()=>{
+ const bolt=part('sac','hptNozzleBoltShield','HPT导向器螺栓护罩（教学近似）','HPT nozzle bolt shield · 72-41-05','WPG第92页标识前内支承前端的螺栓护罩，维修归属72-41-05。沿现有前内支承连接环外侧建薄壁折边示意，非实物配合、尺寸或材料。');
+ lat(bolt,gray,[[2.362,.245],[2.362,.249],[2.367,.257],[2.384,.257],[2.384,.253],[2.3825,.253],[2.3825,.256],[2.369,.256],[2.365,.247]],{hotJunctionNew:true});
+ const nut=part('hpt','hptSupportNutShield','HPT支承螺母护罩（教学近似）','HPT support nut shield · 72-51-11','WPG第92页标识后内支承附近的螺母护罩。沿现有后内支承外缘建立独立薄壁折边教学体；实际形状、固定和螺母位置未核。');
+ lat(nut,gray,[[2.453,.261],[2.453,.265],[2.463,.265],[2.475,.274],[2.478,.274],[2.478,.269],[2.476,.269],[2.476,.271],[2.463,.262],[2.456,.262],[2.456,.261]],{hotJunctionNew:true});
+ HotJunction.groups.find(g=>g.key==='combust').ids.push(bolt.id);
+ HotJunction.groups.find(g=>g.key==='nozzle').ids.push(nut.id);
+ HotJunction.ids.push(bolt.id,nut.id);bolt.hotJunctionGroup='combust';nut.hotJunctionGroup='nozzle';
+ return {ids:[bolt.id,nut.id]};
+})();
 const AssemblyTree=(()=>{
  const set=s=>s.split(' '),row=(key,name,ids)=>({key,name,ids}),group=(key,name,m,rows)=>({key,name,m,rows});
  const hpr=HPCRotorProof.keep;
@@ -2600,9 +2622,9 @@ const AssemblyTree=(()=>{
   group('hpc','HPC · 高压压气机','hpc',[
    row('SM31','SM31 · HPC Rotor',hpr),row('SM32','SM32 · HPC Forward Stator',front),row('SM33','SM33 · HPC Rear Stator',rear),row('related','关联引气 · 归属待核',['bleed'])]),
   group('combustion','Combustion · 燃烧室','sac',[
-   row('SM41','SM41 · Combustion Case',set('diff ccase innercase hptcase')),row('SM42','SM42 · Combustion Chamber',set('dome swirl noz ign outer inner outerCowl innerCowl'))]),
+   row('SM41','SM41 · Combustion Case',set('diff ccase innercase hptcase hptNozzleBoltShield')),row('SM42','SM42 · Combustion Chamber',set('dome swirl noz ign outer inner outerCowl innerCowl'))]),
   group('hpt','HPT · 高压涡轮','hpt',[
-   row('SM51','SM51 · HPT Nozzle',set('ngv foreinner inducer aftinner wseal innerstat')),row('SM52','SM52 · HPT Rotor',set('hptblade hptdisk seal aftret retring hprear hptFront hptSleeve hptAftSeal')),row('SM53','SM53 · HPT Shroud & LPT Stage 1 Nozzle',set('shroud hanger cclip hptsup ln1 lis1 lpt1InnerAirSeal lpt1AftRetainer')),
+   row('SM51','SM51 · HPT Nozzle',set('ngv foreinner inducer aftinner wseal innerstat hptSupportNutShield')),row('SM52','SM52 · HPT Rotor',set('hptblade hptdisk seal aftret retring hprear hptFront hptSleeve hptAftSeal')),row('SM53','SM53 · HPT Shroud & LPT Stage 1 Nozzle',set('shroud hanger cclip hptsup ln1 lis1 lpt1InnerAirSeal lpt1AftRetainer lpt1OuterAirDuct lpt1RearBaffle')),
    row('related','关联组件 · ACC（后期独立）',['hptacc'])]),
   group('lpt','LPT · 低压涡轮','lpt',[
    row('SM54','SM54 · LPT Rotor / Stator',parts.filter(p=>p.m==='lpt'&&!['ln1','lis1'].includes(p.id)).map(p=>p.id)),row('SM55','SM55 · LPT Shaft',set('lp venttube venttail ventseal ventexit b4i b4o b4R b4c b5i b5o b5R b5c nose4 seal4 keep5 nut5')),
@@ -2725,7 +2747,7 @@ function include(p,st){
  if(!strutView&&!plugView&&!caseView&&st.rearJunction&&(!(['drive','drive-prior','drive-explode','drive-solo'].includes(st.rearJunction)?LPTDriveJoint.ids:RearJunction.ids).includes(p.id)||(st.rearGroup&&p.rearGroup!==st.rearGroup)))return false;
  if(st.rearJunction==='baseline'&&RearJunction.added.includes(p.id))return false;
  if(st.hotJunction&&(!HotJunction.ids.includes(p.id)||(st.hotGroup&&p.hotJunctionGroup!==st.hotGroup)))return false;
- if(st.hotJunction==='baseline'&&['lpt1InnerAirSeal','lpt1AftRetainer'].includes(p.id))return false;
+ if(st.hotJunction==='baseline'&&['lpt1InnerAirSeal','lpt1AftRetainer','lpt1OuterAirDuct','lpt1RearBaffle','hptNozzleBoltShield','hptSupportNutShield'].includes(p.id))return false;
  if(st.treeActive&&st.scope==='module'&&st.treeIds&&!st.treeIds.includes(p.id))return false;
  if((st.hpcStator==='joint'||st.hpcStator==='prior')&&!CoreJoint.ids.includes(p.id))return false;
  if(st.hpcStator&&(!HPCStatorProof.ids.includes(p.id)||(st.statorGroup&&p.statorGroup!==st.statorGroup)))return false;
@@ -5347,18 +5369,18 @@ const Nav=(()=>{
  node('hpc-forward','hpc','压气机前机匣与静子','HPC forward case','32','hfront hfrontLower hpcInletShroud igv vsv hs1 hs2 hs3 hs4 hs5');
  node('hpc-rear','hpc','压气机后机匣与静子','HPC rear case','33','hback hs6 hs7 hs8 bleed');
  node('combustion','','燃烧段','Combustion');
- node('case','combustion','燃烧室机匣及扩压器','Combustion case','41','ccase innercase diff hs9 innerstat hptcase');
+ node('case','combustion','燃烧室机匣及扩压器','Combustion case','41','ccase innercase diff hs9 innerstat hptcase hptNozzleBoltShield');
  node('chamber','combustion','单环形燃烧室','Combustion chamber · SAC','42');
  pack('sac-head','chamber','头部、导流罩与旋流器','outerCowl innerCowl dome swirl','Dome & cowls');
  pack('sac-liner','chamber','内外火焰筒','outer inner','Liners');
  node('hpt','','高压涡轮','HPT');
- node('nozzle','hpt','高压涡轮导向器','HPT nozzle','51','ngv foreinner inducer aftinner wseal');
+ node('nozzle','hpt','高压涡轮导向器','HPT nozzle','51','ngv foreinner inducer aftinner wseal hptSupportNutShield');
  node('hpt-rotor','hpt','高压涡轮转子','HPT rotor','52');
  pack('hpt-drive','hpt-rotor','前后轴及空气封严','hptFront hptSleeve seal hprear hptAftSeal','Shafts & seals');
  pack('hpt-row','hpt-rotor','轮盘、叶片与保持件','hptdisk hptblade aftret retring','Disk & blades');
  node('shroud','hpt','护环支承与 LPT 一级导向器','Shroud support & LPT 1 nozzle','53');
  pack('shroud-ring','shroud','护环与安装件','hptsup hanger shroud cclip','Shroud hardware');
- pack('lpt-inlet','shroud','低压涡轮一级导向器','ln1 lis1 lpt1InnerAirSeal lpt1AftRetainer','Stage 1 LPT nozzle');
+ pack('lpt-inlet','shroud','低压涡轮一级导向器','ln1 lis1 lpt1InnerAirSeal lpt1AftRetainer lpt1OuterAirDuct lpt1RearBaffle','Stage 1 LPT nozzle');
  node('lpt','','低压涡轮','LPT');
  node('lpt-rotor','lpt','低压涡轮转子与静子','LPT rotor & stator','54');
  pack('lpt-case','lpt-rotor','机匣、支承与前封严','lcase lcone lhub lfseal lfring','Case & support');
