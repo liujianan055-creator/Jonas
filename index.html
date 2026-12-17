@@ -1018,6 +1018,33 @@ const LPTDriveJoint=Object.freeze({
  lat(p,gray,[[1.983,.376],[1.983,.407],[1.994,.407],[1.994,.385],[1.983,.376]],{statorNew:true});
  flange(p,2.076,.508,62,.029);flange(p,2.381,.501,64,.029);
  for(let x of [2.156,2.235,2.314])ring(p,gray,x,.513,.012,.009);
+ // C32: WPG SM41 shows 20 fuel-nozzle pads and igniter bosses.
+ // Use the actual current shell outer profile and existing nozzle clocking.
+ // The bosses have annular openings; the parent pressure shell is not drilled.
+ const shell=[[1.983,.376],[2.015,.402],[2.04,.494],[2.09,.51],[2.35,.51],[2.43,.489]];
+ function mountPad(x,rx,rz,ix,iz,top){
+  const g=mesh(),N=48;
+  function pt(j,inside,upper){
+   const q=j*TAU/N,X=x+(inside?ix:rx)*cos(q),Z=(inside?iz:rz)*sin(q),R=atStation(shell,X);
+   return [X,upper?top:Math.sqrt(R*R-Z*Z),Z];
+  }
+  function face(A,B,C,D){
+   let u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=hypot(...n),k=g.v.length/7;
+   if(l<1e-12)throw Error('degenerate mount pad');
+   for(const p of [A,B,C,D])vert(g,...p,...n.map(v=>v/l));
+   quad(g,k,k+1,k+2,k+3);
+  }
+  for(let j=0;j<N;j++){
+   const k=j+1,a=pt(j,false,false),b=pt(k,false,false),c=pt(k,false,true),d=pt(j,false,true),
+    e=pt(j,true,false),f=pt(k,true,false),h=pt(k,true,true),i=pt(j,true,true);
+   face(a,d,c,b);face(e,f,h,i);face(d,i,h,c);face(a,b,f,e);
+  }
+  return g;
+ }
+ // Root follows the sloping case; outer face is flat in each local radial plane.
+ add(p,gray,mountPad(2.025,.019,.031,.0135,.0145,.507),{n:20,phase:0,fuelMountPad:true,coreJointNew:true});
+ add(p,gray,mountPad(2.203,.025,.030,.0145,.0145,.533),{n:2,phase:2.0943951,step:2.0943951,igniterMountPad:true,coreJointNew:true});
+ p.desc+=' C32增补20个燃油喷嘴安装座及两个点火嘴安装凸台，座体有环形开口并贴合现有外机匣。孔位、真实形面及紧固件未核，承压机匣未开孔。';
  p=c('innercase','内机匣','Inner diffuser case','将环形燃烧室与转子腔分隔，和内火焰筒之间留有二次空气通道。');
  lat(p,dark,[[1.976,.301],[2.08,.232],[2.322,.226],[2.375,.25],[2.375,.226],[2.325,.209],[2.063,.215],[1.977,.287]],{coreJointOld:true});
  lat(p,dark,[J.inner.at(-1),[2.08,.264],[2.113,.232],[2.322,.226],[2.375,.25],[2.375,.226],[2.325,.209],[2.102,.216],[2.075,.246],J.innerMetal.at(-1)],{coreJointNew:true});
