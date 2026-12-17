@@ -5713,7 +5713,7 @@ function paint(fast=false){
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  cam=Hot.live()?HotMesh.camera(s,w,h):cameraFor(s,w,h);
  let display={...cam,sc:cam.sc*rat,dx:cam.dx*rat,dy:cam.dy*rat};
- s.animating=fast&&running&&!drag;let r=Study.draw(Hot.live()?HotMesh.draw:render,s,W,H,fast?0:1,display);
+ s.animating=fast&&running&&!drag;let r,baseE=E;try{if(window.GpuPilot)E=GpuPilot.wrap(baseE,()=>buffer,()=>workspace,!running&&!Hot.live()&&s.mode==='structure'&&['solid','explode'].includes(s.view)&&!s.ghost&&!s.xray);r=Study.draw(Hot.live()?HotMesh.draw:render,s,W,H,fast?0:1,display)}finally{E=baseE;if(window.GpuPilot)GpuPilot.end()}
  context.putImageData(new ImageData(r.pixels,W,H),0,0);lastPick=r.ids;
  let px=Math.min(2,devicePixelRatio);
  if(overlay.width!==Math.round(w*px)||overlay.height!==Math.round(h*px)){
@@ -6578,4 +6578,4 @@ function quickRows(p){
  return '<div class="unit"><div class="row"><h3>沿气流选叶排</h3></div><div class="rail">'+rows.map(q=>'<button data-part="'+q.id+'" title="'+q.name+'" class="'+(q===p?'active':q.spin?'rotor':'')+'">'+compact(q)+'</button>').join('')+'</div><div class="tip">R 为动叶，S 为静叶。按气流顺序排列。</div></div>'
 }
 </script>
-<script>document.getElementById('sectionPaletteSelect').onchange=function(){sectionPalette=this.value;invalidate(false)};</script></body></html>
+<script>document.getElementById('sectionPaletteSelect').onchange=function(){sectionPalette=this.value;invalidate(false)};</script><script src="gpu-pilot.js"></script></body></html>
