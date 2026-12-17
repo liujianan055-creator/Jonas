@@ -5717,8 +5717,53 @@ function transport(){
  $('play').innerHTML=icon(running?'pause':'play')+'<span>'+(running?'暂停':CoreView.drive()?'传动':CoreView.bearing()?'转动':Front.flow()||CoreView.oil()?'油路':s.fwd||s.scope==='blade'?'旋看':'播放')+'</span>';
  $('play').setAttribute('aria-label',running?'暂停':'播放');$('speed').textContent=speed+'×';
 }
+// Viewport selection is independent of navigation and camera.
+let viewportPick=null,viewportPickState=null,viewportReturn=null;
+function viewportEligible(){return s.mode==='structure'&&!s.fwd&&!s.llpIds&&!Hot.live()&&!isolate(s)&&['all','nav','module'].includes(s.scope)}
+function viewportActive(){return viewportPick&&viewportPickState===s}
+function viewportSlot(p,i){return p.row&&p.row.kind!=='strut'&&i>=0&&i<(typeof Nav!=='undefined'?Nav.count(p,s):p.row.n||4096)?i:-1}
+function viewportSelect(p,i=-1){viewportPick=p?{p,slot:viewportSlot(p,i)}:null;viewportPickState=s;viewportToolbar();invalidate(false)}
+function viewportToolbar(){
+ let b=document.getElementById('viewportSelection');
+ if(!viewportActive()){viewportPick=null;if(viewportReturn&&viewportReturn.detail!==s)viewportReturn=null;if(b)b.hidden=true;return}
+ if(!b){
+  b=document.createElement('section');b.id='viewportSelection';b.setAttribute('aria-label','选中零件操作');b.style.cssText='position:absolute;z-index:13;left:8px;right:8px;top:8px;max-width:480px;padding:8px;border:1px solid #61727f;border-radius:10px;background:rgba(15,24,33,.94);box-shadow:0 3px 12px #0005;color:#e9eff4;font-size:12px;pointer-events:auto';
+  b.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><strong data-pickname></strong><button data-pickaction="clear" style="min-height:28px">取消</button></div><div data-picktools style="display:flex;flex-wrap:wrap;gap:4px"></div>';
+  b.addEventListener('click',e=>{const a=e.target.closest('[data-pickaction]');if(a)viewportAction(a.dataset.pickaction)});document.getElementById('scene').append(b);
+ }
+ b.hidden=false;
+ const {p,slot}=viewportPick,hidden=s.hidden.has(p.id),ghost=s.ghost===p.id,detail=!!viewportReturn&&viewportReturn.detail===s;
+ b.querySelector('[data-pickname]').textContent=p.name+' · '+p.en+(slot>=0?' · #'+(slot+1):'');
+ const buttons=[['solo',p.row?'单独看整排':'单独查看'],...(slot>=0?[['blade','单独看此片']]:[]),['hide',hidden?'恢复显示':p.row?'隐藏整排':'隐藏'],['fade',ghost?'恢复实体':p.row?'整排透明':'透明'],['explode','分解所在装配'],['restore','恢复所有显示'],...(detail?[['back','返回原视角']]:[])];
+ const host=b.querySelector('[data-picktools]');host.replaceChildren();
+ for(const [k,t] of buttons){const a=document.createElement('button');a.type='button';a.dataset.pickaction=k;a.textContent=t;a.style.cssText='min-height:28px;padding:0 8px;border:1px solid #3d505e;font-size:12px';if((k==='hide'&&hidden)||(k==='fade'&&ghost))a.setAttribute('aria-pressed','true');host.append(a)}
+}
+function viewportAction(k){
+ if(!viewportActive())return;const {p,slot}=viewportPick;
+ if(k==='clear'){viewportPick=null;viewportReturn=null;viewportToolbar();invalidate(false);return}
+ if(k==='back'&&viewportReturn){const prev=viewportReturn;viewportReturn=null;setInactive();s=state=prev.state;selectedInstance=prev.instance;try{history.replaceState(null,'',prev.url)}catch{}viewportPick=prev.pick;viewportPickState=s;update();return}
+ if(k==='hide'){if(s.hidden.has(p.id))s.hidden.delete(p.id);else{if(s.scope==='part'||s.scope==='blade'){notice('请先返回整机再隐藏单件');return}const visible=limits(s).vis;if(visible.length<=1&&visible.includes(p)){notice('至少保留一个可见零件');return}s.hidden.add(p.id);if(s.ghost===p.id)s.ghost=''}viewportToolbar();invalidate(false);return}
+ if(k==='fade'){if(isolate(s)){notice('请返回整机，在装配状态下透明查看');return}s.hidden.delete(p.id);s.xray=false;s.ghost=s.ghost===p.id?'':p.id;viewportToolbar();invalidate(false);return}
+ if(k==='restore'){s.hidden.clear();s.ghost='';s.xray=false;s.casing=true;viewportToolbar();invalidate(false);return}
+ if(!['solo','blade','explode'].includes(k))return;
+ const prev=viewportReturn&&viewportReturn.detail===s?viewportReturn:{state:{...s,hidden:new Set(s.hidden)},instance:selectedInstance,url:location.pathname+location.search+location.hash,pick:{...viewportPick},detail:null};
+ if(typeof Nav!=='undefined'){
+  let owner=Nav.owner[p.id];if(!owner||!Nav.nodes[owner]){notice('该件尚无独立装配索引');return}
+  if(k==='explode'){while(Nav.nodes[owner].ids.length<2&&Nav.nodes[owner].up)owner=Nav.nodes[owner].up;if(Nav.nodes[owner].ids.length<2){notice('该零件暂无独立子件可分解');return}Nav.show(owner,null,{scope:'nav',view:'explode'})}
+  else Nav.show(owner,p,{scope:k==='blade'?'blade':'part',view:'solid',slot:k==='blade'?slot:-1});
+ }else{
+  s=state={...s,hidden:new Set(),ghost:'',part:p,module:p.m};s.scope=k==='explode'?'module':k==='blade'?'blade':'part';s.view=k==='explode'?'explode':'solid';if(k==='blade')selectedInstance=slot;fit();update();
+ }
+ viewportReturn=prev;viewportReturn.detail=s;viewportPick={p,slot};viewportPickState=s;viewportToolbar();invalidate(false)
+}
+function viewportHighlight(r){
+ if(!viewportActive()||isolate(s)||s.ghost===viewportPick.p.id||s.hidden.has(viewportPick.p.id))return r.pixels;
+ const {p,slot}=viewportPick,out=new Uint8ClampedArray(r.pixels);
+ for(let i=0;i<r.ids.length;i++){const id=r.ids[i];if((id>>>12)!==p.index||(slot>=0&&(id&4095)!==slot))continue;const j=i*4;out[j]=out[j]*.66+255*.34;out[j+1]=out[j+1]*.66+190*.34;out[j+2]=out[j+2]*.66+58*.34}
+ return out
+}
 function update(){
- $('preset').hidden=true;$('tooltip').hidden=true;
+ viewportToolbar();$('preset').hidden=true;$('tooltip').hidden=true;
  updateBar();showPanel();legend();invalidate(false);schedule()
 }
 function invalidate(fast=false){
@@ -5736,8 +5781,8 @@ function paint(fast=false){
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  cam=Hot.live()?HotMesh.camera(s,w,h):cameraFor(s,w,h);
  let display={...cam,sc:cam.sc*rat,dx:cam.dx*rat,dy:cam.dy*rat};
- s.animating=fast&&running&&!drag;let r,baseE=E;try{if(window.GpuPilot)E=GpuPilot.wrap(baseE,()=>buffer,()=>workspace,naturalMetal&&!materialClassic&&!running&&!Hot.live()&&s.mode==='structure'&&['solid','partial','half','cross','explode'].includes(s.view)&&!s.ghost&&!s.xray&&!s.part);r=Study.draw(Hot.live()?HotMesh.draw:render,s,W,H,fast?0:1,display)}finally{E=baseE;if(window.GpuPilot)GpuPilot.end()}
- context.putImageData(new ImageData(r.pixels,W,H),0,0);lastPick=r.ids;
+ s.animating=fast&&running&&!drag;let r,baseE=E;try{if(window.GpuPilot)E=GpuPilot.wrap(baseE,()=>buffer,()=>workspace,naturalMetal&&!materialClassic&&!viewportActive()&&!running&&!Hot.live()&&s.mode==='structure'&&['solid','partial','half','cross','explode'].includes(s.view)&&!s.ghost&&!s.xray&&!s.part);r=Study.draw(Hot.live()?HotMesh.draw:render,s,W,H,fast?0:1,display)}finally{E=baseE;if(window.GpuPilot)GpuPilot.end()}
+ context.putImageData(new ImageData(viewportHighlight(r),W,H),0,0);lastPick=r.ids;
  let px=Math.min(2,devicePixelRatio);
  if(overlay.width!==Math.round(w*px)||overlay.height!==Math.round(h*px)){
   overlay.width=Math.round(w*px);overlay.height=Math.round(h*px)
@@ -6405,12 +6450,13 @@ canvas.onpointerleave=()=>$('tooltip').hidden=true;
 canvas.onpointerup=canvas.onpointercancel=ev=>{
  let v=touches.get(ev.pointerId);touches.delete(ev.pointerId);drag=!!touches.size;
  if(!drag&&v&&!wasGesture&&ev.type==='pointerup'&&v.button===0){
-  let [p,i]=lookup(ev.offsetX,ev.offsetY);if(Hot.live())Hot.pick(p?.id);else if(p&&!isolate(s))selectPart(p,i);
+  let [p,i]=lookup(ev.offsetX,ev.offsetY);if(Hot.live())Hot.pick(p?.id);else if(viewportEligible())viewportSelect(p,i);else if(p&&!isolate(s))selectPart(p,i);
  }else if(!drag)invalidate()
 };
 document.addEventListener('keydown',e=>{
  if(modal.open||e.target.tagName==='INPUT')return;
  if(e.key==='Escape'){
+  if(viewportActive()){viewportAction(viewportReturn?'back':'clear');return}
   if(!$('modes').hidden)aux(false);else if(!$('preset').hidden)$('preset').hidden=true;
   else if($('app').classList.contains('expanded'))$('full').click();
   else if(!panel.hidden){if($('close'))$('close').click();else Nav.home()}
