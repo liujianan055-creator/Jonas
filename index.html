@@ -5722,7 +5722,7 @@ let viewportPick=null,viewportPickState=null,viewportReturn=null;
 function viewportEligible(){return s.mode==='structure'&&!s.fwd&&!s.llpIds&&!Hot.live()&&!isolate(s)&&['all','nav','module'].includes(s.scope)}
 function viewportActive(){return viewportPick&&viewportPickState===s}
 function viewportSlot(p,i){return p.row&&p.row.kind!=='strut'&&i>=0&&i<(typeof Nav!=='undefined'?Nav.count(p,s):p.row.n||4096)?i:-1}
-function viewportSelect(p,i=-1){viewportPick=p?{p,slot:viewportSlot(p,i)}:null;viewportPickState=s;viewportToolbar();invalidate(false)}
+function viewportSelect(p,i=-1){if(!p&&viewportReturn?.detail===s&&viewportActive())return;viewportPick=p?{p,slot:viewportSlot(p,i)}:null;viewportPickState=s;viewportToolbar();invalidate(false)}
 function viewportToolbar(){
  let b=document.getElementById('viewportSelection');
  if(!viewportActive()){viewportPick=null;if(viewportReturn&&viewportReturn.detail!==s)viewportReturn=null;if(b)b.hidden=true;return}
@@ -5740,7 +5740,7 @@ function viewportToolbar(){
 }
 function viewportAction(k){
  if(!viewportActive())return;const {p,slot}=viewportPick;
- if(k==='clear'){viewportPick=null;viewportReturn=null;viewportToolbar();invalidate(false);return}
+ if(k==='clear'){if(viewportReturn&&viewportReturn.detail===s)return viewportAction('back');viewportPick=null;viewportReturn=null;viewportToolbar();invalidate(false);return}
  if(k==='back'&&viewportReturn){const prev=viewportReturn;viewportReturn=null;setInactive();s=state=prev.state;selectedInstance=prev.instance;try{history.replaceState(null,'',prev.url)}catch{}viewportPick=prev.pick;viewportPickState=s;update();return}
  if(k==='hide'){if(s.hidden.has(p.id))s.hidden.delete(p.id);else{if(s.scope==='part'||s.scope==='blade'){notice('请先返回整机再隐藏单件');return}const visible=limits(s).vis;if(visible.length<=1&&visible.includes(p)){notice('至少保留一个可见零件');return}s.hidden.add(p.id);if(s.ghost===p.id)s.ghost=''}viewportToolbar();invalidate(false);return}
  if(k==='fade'){if(isolate(s)){notice('请返回整机，在装配状态下透明查看');return}s.hidden.delete(p.id);s.xray=false;s.ghost=s.ghost===p.id?'':p.id;viewportToolbar();invalidate(false);return}
