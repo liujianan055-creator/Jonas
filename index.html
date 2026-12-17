@@ -420,7 +420,7 @@ header .brand small{font:13px var(--mono);color:#80cfc5}
 @media(max-width:760px){.navbody .p-route{flex-wrap:wrap}}
 .compareLink{display:flex;align-items:center;color:#87dacc;font-size:14px;margin:11px 0 0;border-top:1px solid #2c3f52;padding:13px 2px 1px;text-decoration:none}
 </style>
-</head>
+<style>#sectionPaletteControl{position:absolute;z-index:7;top:9px;left:10px;display:flex;align-items:center;gap:5px;background:#121d29e8;color:#c6d5df;border:1px solid #536473;border-radius:7px;padding:4px 7px;font:12px system-ui}#sectionPaletteSelect{font:inherit;color:#e9f0f5;background:#223342;border:0;min-height:29px;max-width:155px}@media(max-width:440px){#sectionPaletteControl{top:4px;left:4px;padding:2px 4px}#sectionPaletteSelect{max-width:128px}}</style></head>
 <body>
 <div id="app">
  <header>
@@ -441,7 +441,7 @@ header .brand small{font:13px var(--mono);color:#80cfc5}
     <div id="loading">正在装配三维模型…</div><div id="tooltip" hidden></div>
     <div id="status" hidden></div>
     <div id="actions"><button id="in" data-icon="plus" title="放大" aria-label="放大"></button><button id="out" data-icon="minus" title="缩小" aria-label="缩小"></button><hr><button id="move" data-icon="hand" title="平移模式" aria-label="平移模式"></button><button id="fit" data-icon="fit" title="重置视图" aria-label="重置视图"></button><hr><button id="full" data-icon="expand" title="专注模式" aria-label="专注模式"></button></div>
-    <div id="systemlegend"></div>
+    <div id="systemlegend"></div><label id="sectionPaletteControl">剖面 <select id="sectionPaletteSelect" aria-label="剖面配色"><option value="technical">金属灰</option><option value="module">低饱和</option><option value="focus">选中高亮</option><option value="legacy">旧版对照</option></select></label>
    </div>
    <div id="bar"><div id="transport"><button id="play"></button><button id="speed" title="动画速度">1×</button></div><div id="ruler"></div><div id="options"></div></div>
   </div>
@@ -2737,6 +2737,22 @@ function fastenerAcross(b,x){
  }
  return g
 }
+// Section display palette; appearance only, not actual alloy identification.
+let sectionPalette='technical';
+function sectionTone(legacy,material,st,part){
+ const mode=sectionPalette;
+ if(mode==='legacy')return legacy;
+ const clamp8=x=>Math.max(0,Math.min(255,Math.round(x)));
+ const src=material??legacy,r=(src>>>16)&255,g=(src>>>8)&255,b=src&255;
+ const y=.2126*r+.7152*g+.0722*b;
+ let l=110+.43*y,c=mode==='module'?.30:0;
+ let rgb=[l+(r-y)*c,l+(g-y)*c+2,l+(b-y)*c+4];
+ if(mode==='focus'&&st.part){
+  if(st.part.id===part.id)rgb=[110,183,190];else rgb=rgb.map(x=>x*.83);
+ }
+ return ((legacy&0xff000000)|(clamp8(rgb[0])<<16)|(clamp8(rgb[1])<<8)|clamp8(rgb[2]))>>>0;
+}
+
 let frozenSignature="";
 function render(st,width,height,quality=1,custom=null){
  let c=custom||cameraFor(st,width,height),{sy,cy,se,ce,sc,dx,dy}=c;
@@ -2750,8 +2766,12 @@ function render(st,width,height,quality=1,custom=null){
  function emit(g,n,theta,step,off,col,p,enable=1,lum=1,yOff=0){
   if(g&&g.m)E.draw(g.a,g.n,g.b,g.m,n,cos(theta),sin(theta),cos(step),sin(step),off,yOff,oilZ,col,p.index,enable,lum)
  }
+ let sectionMaterial;
+ function emitCap(g,n,theta,step,off,col,p,enable=0,lum=1,yOff=0){
+  emit(g,n,theta,step,off,sectionTone(col,sectionMaterial,st,p),p,enable,lum,yOff)
+ }
  let freeze=!fine&&width*height<=700000&&!alone&&!isolate(st)&&st.animating&&!st.ghost;
- const signature=freeze?[width,height,sc,dx,dy,sy,cy,se,ce,st.mode,st.view,st.spread,st.scope,st.angle,st.plane,...c.vis.map(o=>o.index)].join(','):'';
+ const signature=freeze?[width,height,sc,dx,dy,sy,cy,se,ce,st.mode,st.view,sectionPalette,st.spread,st.scope,st.angle,st.plane,...c.vis.map(o=>o.index)].join(','):'';
  let cached=freeze&&frozenSignature===signature;
  if(cached){E.restore()}
  for(let pass=freeze?(cached?1:0):2;pass<=(freeze?1:2);pass++){
@@ -2766,6 +2786,7 @@ function render(st,width,height,quality=1,custom=null){
   const cutOnly=st.fwd&&st.fLens==='joint'&&cutmode===2&&st.fCutOnly&&!isolated;
   for(let base of p.items){
    const b=st.count===76&&base.variant?{...base,n:76,step:TAU/76,g:base.alt76||base.g}:base;
+   sectionMaterial=b.col;
    if(b.lubeLegacy||b.oilFoot&&st.gbx)continue;
    if(b.envelopeOld&&st.envelope!=='baseline'||b.envelopeNew&&st.envelope==='baseline')continue;
    const fpPrior=st.gbx==='fuel-pump-prior';
@@ -2833,12 +2854,12 @@ function render(st,width,height,quality=1,custom=null){
      const t=rot+b.phase-Math.round((rot+b.phase)/b.step)*b.step;
      if(abs(t)<b.step*.23){
       const cap=radialSection(b.spline,Third.X+off,st.plane,PI);
-      if(cap.t.length)emit(storeMesh(cap,true),1,0,0,0,p.id==='rds'?0xebffcb76:0xff76b7db,p,0,lum)
+      if(cap.t.length)emitCap(storeMesh(cap,true),1,0,0,0,p.id==='rds'?0xebffcb76:0xff76b7db,p,0,lum)
      }
     }
     if(allow&&b.pr&&cutmode)for(const q of cutmode===1?[start,end]:[null]){
      const cap=radialSection(b.pr,Third.X+off,st.plane,q);
-     if(cap.t.length)emit(storeMesh(cap,true),1,0,0,0,(st.fwd||st.sump)?frontColor(p,b):cut,p,0,lum)
+     if(cap.t.length)emitCap(storeMesh(cap,true),1,0,0,0,(st.fwd||st.sump)?frontColor(p,b):cut,p,0,lum)
     }
     continue
    }
@@ -2847,23 +2868,23 @@ function render(st,width,height,quality=1,custom=null){
     if(cutmode===1)for(const q of [start,end]){
      for(const [u,v] of flangeIntervals(f,q-b.phase,b.step)){
       const face=section([[f.a,u],[f.a,v],[f.b,v],[f.b,u]]);
-      emit(storeMesh(face,true),1,q,0,off,dye,p,0,lum)
+      emitCap(storeMesh(face,true),1,q,0,off,dye,p,0,lum)
      }
     }else{
      const face=flangeAcross(f,st.plane-off);
-     if(face.t.length)emit(storeMesh(face,true),b.n,b.phase,b.step,off,dye,p,0,lum)
+     if(face.t.length)emitCap(storeMesh(face,true),b.n,b.phase,b.step,off,dye,p,0,lum)
     }
    }
    if(allow&&cutmode===2&&b.fastener&&st.fwd&&st.fLens==='joint'){
     const g=fastenerAcross(b,st.plane-off);
-    if(g.t.length)emit(storeMesh(g,true),one?1:b.n,one?0:b.phase,b.step,off,frontColor(p,b),p,0,lum)
+    if(g.t.length)emitCap(storeMesh(g,true),one?1:b.n,one?0:b.phase,b.step,off,frontColor(p,b),p,0,lum)
    }
    if(cutOnly)continue;
    if(st.view==='half'&&b.localFastener){
     const spans=p.id==='igStud'?[[1.114,1.168,-.0047,.0047]]:[...[1,-1].flatMap(k=>[[1.156,1.158,.00491*k,.0105*k],[1.158,1.165,.00491*k,.0099*k],[1.165,1.166,.00491*k,.007*k]])];
     for(const [a,h,l,r] of spans){
      const f=storeMesh(section([[a,Third.boltR+l],[a,Third.boltR+r],[h,Third.boltR+r],[h,Third.boltR+l]]),true);
-     for(const q of one?[0]:[0,PI])emit(f,1,q,0,off,frontColor(p,b),p,0)
+     for(const q of one?[0]:[0,PI])emitCap(f,1,q,0,off,frontColor(p,b),p,0)
     }
    }
    emit(g,one?1:b.n,one?0:b.phase+(b.gbxNew?0:rot),b.step,off,col,p,+allow,lum,statorY(p,st));
@@ -2872,7 +2893,7 @@ function render(st,width,height,quality=1,custom=null){
     const cap=g=>{
      if(!g.t.length)return;
      for(let i=0;i<g.v.length;i+=7){g.v[i+1]+=y;g.v[i+2]+=z}
-     emit(storeMesh(g,true),1,0,0,off,paint,p,0,lum)
+     emitCap(storeMesh(g,true),1,0,0,off,paint,p,0,lum)
     };
     if(st.view==='half'&&abs(z+oilZ)<1e-8){
      for(const side of [-1,1])cap(section(pr.map(([a,r])=>[a,r*side])))
@@ -2887,7 +2908,7 @@ function render(st,width,height,quality=1,custom=null){
     }
    }
    // For split shells only emit the section within their actual half; avoid a full-ring cap.
-   if(b.halfProfile&&allow&&cutmode===1){for(const q of [start,end])if(cos(q-b.halfPhase)>=-1e-7){let face=section(b.halfProfile);emit(storeMesh(face,true),1,q,0,off,cut,p,0,lum);}}
+   if(b.halfProfile&&allow&&cutmode===1){for(const q of [start,end])if(cos(q-b.halfPhase)>=-1e-7){let face=section(b.halfProfile);emitCap(storeMesh(face,true),1,q,0,off,cut,p,0,lum);}}
    if((st.fwd||st.nav||st.sump)&&cutmode&&(p.id==='b1B'||p.id==='b2R')){
     // Fill the actual intersection of cut plane and rolling body. Without
     // this cap a cut ball would look like a hollow hemisphere.
@@ -2904,11 +2925,11 @@ function render(st,width,height,quality=1,custom=null){
       pr=[[X-.019,u+v],[X+.019,u+v],[X+dx,u+tip],[X+dx,u-tip],[X+.019,u-v],[X-.019,u-v],[X-dx,u-tip],[X-dx,u+tip]];
       if(!tip){pr.splice(7,1);pr.splice(3,1)}
      }
-     emit(storeMesh(section(pr),true),1,q,0,0,0xffa2cce7,p,0)
+     emitCap(storeMesh(section(pr),true),1,q,0,0,0xffa2cce7,p,0)
     }
     else if(cutmode===2){
      const d=abs(st.plane-X),v=sphere?Math.sqrt(Math.max(0,r*r-d*d)):d>.021?0:r-Math.max(0,d-.019);
-     if(v>.00001)emit(storeMesh(surf(mesh(),[[st.plane-.00001,0],[st.plane-.00001,v]],36,TAU,false,R),true),one?1:b.n,rot,b.step,0,0xffa2cce7,p,0)
+     if(v>.00001)emitCap(storeMesh(surf(mesh(),[[st.plane-.00001,0],[st.plane-.00001,v]],36,TAU,false,R),true),one?1:b.n,rot,b.step,0,0xffa2cce7,p,0)
     }
    }
    if(p.rolling3&&cutmode){
@@ -2927,10 +2948,10 @@ function render(st,width,height,quality=1,custom=null){
       pr=[[x-flat,u+v],[x+flat,u+v],[x+dx,u+tip],[x+dx,u-tip],[x+flat,u-v],[x-flat,u-v],[x-dx,u-tip],[x-dx,u+tip]];
       if(!tip){pr.splice(7,1);pr.splice(3,1)}
      }
-     emit(storeMesh(section(pr),true),1,q,0,0,dye,p,0);
+     emitCap(storeMesh(section(pr),true),1,q,0,0,dye,p,0);
     }else{
      const d=abs(st.plane-x),v=ball?Math.sqrt(Math.max(0,r*r-d*d)):d>half?0:r-Math.max(0,d-flat);
-     if(v>.00001)emit(storeMesh(surf(mesh(),[[st.plane-.00001,0],[st.plane-.00001,v]],36,TAU,false,R),true),one?1:b.n,one?0:rot,b.step,0,dye,p,0);
+     if(v>.00001)emitCap(storeMesh(surf(mesh(),[[st.plane-.00001,0],[st.plane-.00001,v]],36,TAU,false,R),true),one?1:b.n,one?0:rot,b.step,0,dye,p,0);
     }
    }
    if(!allow||!b.pr||!cutmode)continue;
@@ -2942,7 +2963,7 @@ function render(st,width,height,quality=1,custom=null){
    const coreDriveCut=isCoreDrive(st)?{hd9:0xff7ccecc,hpcCDPSeal:0xfff7adc7,hptFront:0xffe7be7e}[p.id]:null;
    const face=coreDriveCut??mountCut??driveCut??fanDriveCut??fanShaftCut??ogvCut??((st.frameProof||st.junction)&&p.id==='fanMidBox'?(b.col===deep?0xe2c98571:0xf1ffd089):(st.frameProof||st.junction)&&p.id==='ogvInner'?0xeb8be5d9:st.fwd||st.sump||st.junction||p.third?frontColor(p,b):p.station3?({i:0xe1e5edf4,o:0xd6a3b8cf,c:0xe6fac47b})[p.id.at(-1)]||cut:cut);
    if(cutmode===1){
-    emit(b.cap,1,start,0,off,face,p,0,lum);emit(b.cap,1,end,0,off,face,p,0,lum)
+    emitCap(b.cap,1,start,0,off,face,p,0,lum);emitCap(b.cap,1,end,0,off,face,p,0,lum)
    }else if(p.lo+off<=st.plane){
     let x=st.plane-off,ys=[];
     for(let i=0;i<b.pr.length;i++){
@@ -2951,7 +2972,7 @@ function render(st,width,height,quality=1,custom=null){
     }ys.sort((a,b)=>a-b);
     for(let i=0;i+1<ys.length;i+=2){
      let g=surf(mesh(),[[x-.00001,ys[i]],[x-.00001,ys[i+1]]],128,TAU,false);
-     if(g.t.length)emit(storeMesh(g,true),1,0,0,0,face,p,0)
+     if(g.t.length)emitCap(storeMesh(g,true),1,0,0,0,face,p,0)
     }
    }
   }
@@ -4333,7 +4354,7 @@ const AftMesh=(()=>{
    E.draw(g.a,g.n,g.b,g.m,n,cos(a),sin(a),cos(step),sin(step),...v,col,o.p.index,1,lum);
    if(clipped&&cap&&cap.m){
     let tint=o.p.fluid?0xc9ffcf57:o.p.spin===1?0xb189cdf1:o.p.spin===2?0xd2ffc07f:o.p.orbit?0xc3e4b578:0xb7bfd1de;
-    for(let t of [0,ang])E.draw(cap.a,cap.n,cap.b,cap.m,1,cos(t),sin(t),1,0,...v,tint,o.p.index,0,lum);
+    for(let t of [0,ang])E.draw(cap.a,cap.n,cap.b,cap.m,1,cos(t),sin(t),1,0,...v,sectionTone(tint,col,{...st,part:byId[p.pick]||st.part||null},o.p),o.p.index,0,lum);
    }
   }
   if(journals[key]&&(p.lens==='roll'||p.motion)){
@@ -6493,4 +6514,4 @@ function quickRows(p){
  return '<div class="unit"><div class="row"><h3>沿气流选叶排</h3></div><div class="rail">'+rows.map(q=>'<button data-part="'+q.id+'" title="'+q.name+'" class="'+(q===p?'active':q.spin?'rotor':'')+'">'+compact(q)+'</button>').join('')+'</div><div class="tip">R 为动叶，S 为静叶。按气流顺序排列。</div></div>'
 }
 </script>
-</body></html>
+<script>document.getElementById('sectionPaletteSelect').onchange=function(){sectionPalette=this.value;invalidate(false)};</script></body></html>
