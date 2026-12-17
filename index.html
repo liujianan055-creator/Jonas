@@ -520,6 +520,8 @@ const TRFStrutFit=Object.freeze({
  outer:[[3.234,.642],[3.255,.633],[3.416,.626],[EnvelopeStudy.aft,EnvelopeStudy.rearLip[0]]],
  ids:['rearframe','trfOuterCase','trfFairing']
 });
+// C41: common teaching boundary between the TRF fairing and load-bearing hub.
+const TRFInnerBack=Object.freeze([[3.23,.347],[3.255,.36],[3.276,.365],[3.411,.365],[InnerExhaust.x,InnerExhaust.back]]);
 const OilTank=Object.freeze({
  center:[.477,-.015,-1.13], inspection:[.422,.115,-1.213],
  supply:[.476,-.255,-1.132], scavenge:[.332,.096,-1.138], vent:[.375,.215,-1.135],
@@ -1473,13 +1475,16 @@ function orbit(k,f1,f2){
   lat(p,ti,[[x-.003,.168],[x-.001,.1635],[x+.001,.1635],[x+.003,.168]])
  }
  p=s('rs','后油腔集油罩','Aft sump oil collector','固定在涡轮后框架轮毂前侧。罩体围住后油腔的一部分，内侧前缘的可磨耗层与低压轴毂后旋转封严的前齿相对。后油腔还包括 4R 所在空间。');
- lat(p,deep,[[2.981,.191],[2.981,.202],[3.013,.202],[3.054,.224],[3.182,.239],[3.182,.253],[3.202,.253],[3.202,.228],[3.054,.214],[3.021,.191]]);
+ // C41: retain the collector envelope and seal lands; stop its inner flange at the hub land.
+ depthLat(p,deep,[[2.981,.191],[2.981,.202],[3.013,.202],[3.054,.224],[3.182,.239],[3.182,.253],[3.202,.253],[3.202,.228],[3.194,.228],[3.194,atStation([[3.054,.214],[3.202,.228]],3.194)],[3.054,.214],[3.021,.191]],{aftDepth41:true},{2:.007,3:.008,10:.006});
  ring(p,ceramic,3.005,.189,.048,.004);ring(p,ti,3.106,.227,.0085,.012);bolts(p,3.176,.246,32,.0048);
  p=s('framehub','后框架轮毂','Turbine rear frame hub','接收 5R 支承和集油罩的连接法兰，通过支板与外机匣相连。这里传的是支承反力。低压涡轮向前传递的驱动扭矩走低压轴。');
  lat(p,ice,[[3.194,.182],[3.194,.228],[3.202,.228],[3.202,.266],[3.23,.284],[3.23,.34],[3.262,.34],[3.269,.302],[3.254,.273],[3.236,.257],[3.236,.205],[3.217,.18],[3.209,.18],[3.209,.197]],{rearOld:true});
  // Continuous structural load envelope from support flange through inner ring to tangent strut roots.
  // The p164 relationship, not these illustrative profile coordinates, is evidenced.
- lat(p,ice,[[3.194,.197],[3.194,.228],[3.202,.228],[3.202,.266],[3.23,.284],[3.23,.34],[3.248,.351],[3.276,.365],[3.412,.365],[3.435,.346],[3.435,.328],[3.413,.328],[3.401,.346],[3.284,.346],[3.255,.32],[3.236,.257],[3.236,.216],[3.218,.197],[3.209,.197]],{rearNew:true});
+ // C41: common fairing back surface avoids crossing the thin fairing shell.
+ // Keep bearing-seat and collector faces; round only selected non-mating web corners.
+ depthLat(p,ice,[[3.194,.197],[3.194,.228],[3.202,.228],[3.202,.266],[3.23,.284],[3.23,.34],[3.248,.351],[3.276,.365],[3.411,.365],[3.435,atStation(TRFInnerBack,3.435)],[3.435,.328],[3.413,.328],[3.401,.346],[3.284,.346],[3.255,.32],[3.236,.257],[3.236,.216],[3.218,.197],[3.209,.197]],{rearNew:true,aftDepth41:true},{4:.008,5:.008,6:.004,14:.006,15:.006});
  ring(p,gray,3.226,.255,.016,.021);
  p=s('cover5','后油腔进油盖','Oil inlet cover','与 5R 支承后端相连，形成后油腔后边界。它支撑润滑油供油管，还有阻尼油的连接口。盖内套与后通气管齿组成后部封严。');
  lat(p,gray,[[3.205,.128],[3.205,.161],[3.218,.161],[3.218,.148],[3.264,.137],[3.325,.145],[3.379,.124],[3.411,.088],[3.411,.072],[3.305,.072],[3.305,.081],[3.39,.081],[3.362,.113],[3.32,.128],[3.264,.123],[3.238,.126]]);
@@ -2109,7 +2114,7 @@ const RearJunction=(()=>{
  lat(outer,ti,[[Q.x,Q.r0],[Q.x,Q.r1],[3.248,Q.r1],[3.255,.671],[3.255,.657]],{rearNew:true,lptCaseNew:true});
  lat(outer,ti,[[3.449,.637],[3.449,.659],[3.462,.659],[3.471,.629]],{rearNew:true});
  const fair=part('trf','trfFairing','后框架内流道整流罩（教学近似）','Rear frame flow path fairing','独立于承力轮毂和集油罩，形成后框架内侧流道边界。培训图第164页示出开槽；当前采用连续近似包络，真实开槽及配合待核。');
- lat(fair,deep,[...TRFStrutFit.inner,[InnerExhaust.x,InnerExhaust.back],[3.411,.365],[3.276,.365],[3.255,.36],[3.23,.347]],{rearNew:true});
+ lat(fair,deep,[...TRFStrutFit.inner,...TRFInnerBack.slice().reverse()],{rearNew:true});
  const lock=part('trf','trfPlateLock','后框架锁板环（教学近似）','Rear frame plate lock','培训第164页独立环状锁板。环状实体仅用于辨识，径向站位和紧固细节待核。');
  ring(lock,brass,3.25,.666,.006,.018,{rearNew:true});
  const gasket=part('shaft','aftGasketSeal','后框架密封垫（教学近似）','Rear frame gasket seal','培训第166页位于后框架与进油盖之间的独立密封垫。轮廓、开孔及真实密封位置待核。');
