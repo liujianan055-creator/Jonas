@@ -23,3 +23,11 @@ Test: compile every inline script using JS Function; execute actual first two sc
 | gray | 2056 | 0 | 0 | 0 | 0 |
 
 Pending: migrate equivalent targeted changes into private dist/model.js and dist/view.js; original verify.py and actual browser render (whole/section/single, phone) required before release. Do not replace stable public HTML from this branch without those checks and fresh baseline comparison.
+
+## Actual Chromium / embedded WASM acceptance — 2026-12-17
+
+CI run [50060795218](https://github.com/liujianan055-creator/Jonas/actions/runs/50060795218), test commit b07b947ffea76f2ec6640f6d4825603bad7ab369: completed **success**. Test harness executes exact first two inline scripts and unchanged embedded WASM in Chromium, then separately loads actual baseline and candidate HTML over HTTP. Baseline pinned e8a2ba60; candidate model blob f524dd40; 390×844 and 1280×920 viewport, test raster capped to 640×420. 30/30 pixel comparisons: zero picking-ID mismatches and zero changed pixels outside Fan Frame; 20 classic comparisons changed only expected Frame pixels, 10 power/air/oil/natural/gray comparisons unchanged. 4/4 full-page startup smoke checks, no page errors. Desktop UI canvas 2112×947; phone viewport canvas 643×955. Physical iPhone/iPad interaction and screenshot human visual review not performed. [JSON artifact](https://github.com/liujianan055-creator/Jonas/actions/runs/50060795218/artifacts/17120591093).
+
+First run 50060311914 failed with evaluate context destroyed; no pixel result. Revised compact per-view base64 transport and isolated actual WASM with separate UI smoke passed. Exact cause of context destruction not independently proven. This pattern is reusable for CPU/WASM regressions. No GPU or performance claim.
+
+Private v1.7 Space snapshot model.js/view.js independently replayed before/after five guarded anchors, 15/15 draw-command comparisons, 249 indices, zero unexpected differences. Source-specific patch and SHA guards saved in Space. Private full verify.py/build and actual write to private source still outstanding. Do not present as formal release or replace main before those gates.
