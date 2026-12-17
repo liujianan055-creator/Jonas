@@ -424,7 +424,7 @@ header .brand small{font:13px var(--mono);color:#80cfc5}
 <body>
 <div id="app">
  <header>
-  <div class="brand"><svg id="logo" viewBox="-22 -22 44 44" width="38" height="38" aria-hidden="true"></svg><b>CFM56-7B</b><span>发动机图谱 <small>v1.6 · Depth C01</small></span></div>
+  <div class="brand"><svg id="logo" viewBox="-22 -22 44 44" width="38" height="38" aria-hidden="true"></svg><b>CFM56-7B</b><span>发动机图谱 <small>v1.6 · Depth C02</small></span></div>
   <nav id="modes" aria-label="辅助观察" hidden></nav>
   <div class="headtools"><button id="aux" aria-controls="modes" aria-expanded="false">辅助</button><button id="search" title="搜索部件" aria-label="搜索部件" data-icon="search"><span>查件</span></button><button data-icon="book" id="help" title="资料与说明" aria-label="资料与说明"><span>资料</span></button></div>
  </header>
@@ -447,7 +447,7 @@ header .brand small{font:13px var(--mono);color:#80cfc5}
   </div>
   <aside id="panel" hidden aria-label="选件及原理"></aside>
  </main>
- <footer><div id="moduleList" aria-label="模块索引"></div><div id="foot"><span id="mobilehint">拖动旋转 · 滚轮缩放 · 点选部件</span><span>v1.6 · Depth C01 / 独立几何候选 · 未实测浏览器 · 非维修依据</span></div></footer>
+ <footer><div id="moduleList" aria-label="模块索引"></div><div id="foot"><span id="mobilehint">拖动旋转 · 滚轮缩放 · 点选部件</span><span>v1.6 · Depth C02 / 独立几何候选 · 未实测浏览器 · 非维修依据</span></div></footer>
 </div>
 <dialog id="dialog"><div id="dialogContent"></div></dialog>
 <script>"use strict";
@@ -587,6 +587,40 @@ function lat(p,col,pr,opts={}){
  const n=opts.seg||96;
  return add(p,col,surf(mesh(),pr,n),{pr,cap:section(pr),low:surf(mesh(),pr,Math.round(n*.54)),...opts})
 }
+// Depth C02: limited geometric fillets on selected non-mating profile corners.
+// Teaching approximation, never a measured manufacturing fillet.
+function depthProfile(pr,corners){
+ return pr.flatMap((b,i)=>{
+  const d=corners[i];if(!d)return [b];
+  const a=pr[(i+pr.length-1)%pr.length],c=pr[(i+1)%pr.length],l=hypot(a[0]-b[0],a[1]-b[1]),m=hypot(c[0]-b[0],c[1]-b[1]);
+  if(l<1e-9||m<1e-9)return [b];
+  const e=Math.min(d,l*.23,m*.23),u=[lerp(b[0],a[0],e/l),lerp(b[1],a[1],e/l)],v=[lerp(b[0],c[0],e/m),lerp(b[1],c[1],e/m)];
+  return Array.from({length:5},(_,j)=>{const t=j/4,k=1-t;return [k*k*u[0]+2*k*t*b[0]+t*t*v[0],k*k*u[1]+2*k*t*b[1]+t*t*v[1],b[2]??1]});
+ })
+}
+function depthSurf(pr,segs){
+ const g=mesh(),n=pr.length;
+ const area=pr.reduce((s,a,i)=>{const b=pr[(i+1)%n];return s+a[0]*b[1]-b[0]*a[1]},0);
+ const sign=area>0?-1:1;
+ const normals=pr.map((a,i)=>{const b=pr[(i+1)%n],x=b[0]-a[0],r=b[1]-a[1],l=hypot(x,r);return l>1e-12?[-sign*r/l,sign*x/l]:null});
+ const avg=(a,b)=>{if(!a||!b||a[0]*b[0]+a[1]*b[1]<.88)return b||a||[1,0];const x=a[0]+b[0],r=a[1]+b[1],l=hypot(x,r);return [x/l,r/l]};
+ for(let j=0;j<n;j++){
+  const a=pr[j],b=pr[(j+1)%n],normal=normals[j];if(!normal)continue;
+  const v=avg(normals[(j+n-1)%n],normal),w=avg(normals[(j+1)%n],normal);
+  for(let i=0;i<=segs;i++){
+   const q=TAU*(i/segs-.5),c=cos(q),s=sin(q);
+   const k=vert(g,a[0],a[1]*c,a[1]*s,v[0],v[1]*c,v[1]*s,a[2]??1);
+   vert(g,b[0],b[1]*c,b[1]*s,w[0],w[1]*c,w[1]*s,b[2]??1);
+   // Match the existing rasterizer's winding convention.
+   if(i)quad(g,k-2,k-1,k+1,k);
+  }
+ }
+ return g
+}
+function depthLat(p,col,pr,opts={},corners={}){
+ const q=depthProfile(pr,corners),n=opts.seg||96;
+ return add(p,col,depthSurf(q,n),{pr:q,cap:section(q),low:depthSurf(q,Math.round(n*.54)),...opts,depthGeometry:true})
+}
 function ring(p,col,x,y,w,h,opts={}){
  return lat(p,col,[[x-w/2,y-h/2],[x-w/2,y+h/2],[x+w/2,y+h/2],[x+w/2,y-h/2]],opts)
 }
@@ -634,7 +668,7 @@ function flange(p,x,r,n=52,d=.028,c=ti){
 }
 function foilMesh(x,root,tip,c,kind,hq,sample=null,span=null,fit=null){
  const fan=kind==='fan',rev=['stator','nozzle','ogv','igv'].includes(kind),turbine=['nozzle','hpt','lpt'].includes(kind),strut=kind==='strut';
- let g=mesh(),N=hq?(fan?32:kind==='hpt'?30:15):(fan?12:5),L=hq?(fan?20:kind==='hpt'?12:turbine?7:5):(fan?8:2);
+ let g=mesh(),N=hq?(fan?26:kind==='hpt'?24:12):(fan?8:3),L=hq?(fan?16:kind==='hpt'?9:turbine?5:4):(fan?6:1);
  function xyz(q,t,k){
   if(span)t=lerp(span[0],span[1],t);
   let r=lerp(root,tip,t);
@@ -724,7 +758,7 @@ function disk(p,x,r,inner,w,col){
   lat(p,col,[...outer,...profile.slice(5)],{fanDriveNew:true,shaftDriveOld:true});
   const S=FanShaftJoint;
   lat(p,col,[...outer,[S.x-.003,.106],[S.x,S.face[1]],[S.x,S.face[0]],...profile.slice(7)],{fanDriveNew:true,shaftDriveNew:true});
- }else lat(p,col,profile);
+ }else depthLat(p,col,profile,{}, {3:.0015,4:.0015,9:.0015,10:.0015});
  ring(p,bright,x,r-a*.017,w*1.08,a*.025,{detail:1});
  if(p.id==='fandisk'){
   const a=x-w*.79/2,z=FanShaftJoint.x;
@@ -743,8 +777,8 @@ const FanShaftJoint=Object.freeze({x:.438,face:[.079,.103],ids:['fandisk','fanAx
 {
  let f=(...a)=>part('fan',...a),b=(...a)=>part('bst',...a);
  let p=f('cone','前整流锥','Forward spinner cone','将来流平顺导向叶根。螺旋标记随风扇转动，便于从正前方识别转向。外形和标记为示意。',1);
- let pr=Array.from({length:28},(_,i)=>{let q=i/27;return [-.014+.24*q,.006+.256*q**.67]});
- lat(p,black,[...pr,[.226,.246],[.04,.067],[-.005,.003]],{seg:128});
+ let pr=Array.from({length:55},(_,i)=>{let q=i/54;return [-.014+.24*q,.006+.256*q**.67]});
+ depthLat(p,black,[...pr,[.226,.246],[.04,.067],[-.005,.003]],{seg:128});
  let g=mesh();
  for(let i=0;i<=100;i++){
   let u=i/100,t=u*.91+.026,a=-1.6+7.35*u;
@@ -780,7 +814,7 @@ const FanShaftJoint=Object.freeze({x:.438,face:[.079,.103],ids:['fandisk','fanAx
  p=f('retain','前保持环','Forward retention ring','限制叶根轴向位移。与后部限位结构一起理解叶片和盘的连接，图中只表达相对位置。',1);
  ring(p,brass,.258,.253,.018,.072);bolts(p,.242,.238,24,.007);
  p=f('fc','风扇机匣','Fan case','风扇叶片外部的承力和包容结构。其内表面附近还有衬层，和后方的风扇框架分开建模。',0,'case');
- lat(p,ice,[[.074,1.018],[.074,1.07],[.11,1.074],[.134,1.06],[.494,1.06],[.54,1.033],[.664,1.023],[FanJoint.x,FanJoint.outer],[FanJoint.x,FanJoint.bore],[.51,1.012],[.131,1.023]],{seg:160});
+ depthLat(p,ice,[[.074,1.018],[.074,1.07],[.11,1.074],[.134,1.06],[.494,1.06],[.54,1.033],[.664,1.023],[FanJoint.x,FanJoint.outer],[FanJoint.x,FanJoint.bore],[.51,1.012],[.131,1.023]],{seg:160},{5:.009});
  // Retain the old A1 only for side-by-side comparison. No new bolt count
  // or bolt shape is inferred from the outside diameter.
  {const j=p.items.length;flange(p,.085,1.064,96,.028);for(const b of p.items.slice(j))b.envelopeOld=true}
@@ -968,7 +1002,7 @@ const LPTDriveJoint=Object.freeze({
  // A common aft HPC / combustion-case seam at the existing 1.983 station.
  // The dimensions are inherited normalized teaching geometry, not hardware dimensions.
  lat(p,hot,[[1.983,.376],[2.015,.402],[2.04,.494],[2.09,.51],[2.35,.51],[2.43,.489],[2.43,.463],[2.34,.488],[2.11,.488],[2.04,.471],[2.015,.376],[1.983,.352]],{statorNew:true,coreJointOld:true});
- lat(p,hot,[[1.983,.376],[2.015,.402],[2.04,.494],[2.09,.51],[2.35,.51],[2.43,.489],[2.43,.463],[2.34,.488],[2.11,.488],...J.outerMetal.slice().reverse()],{statorNew:true,coreJointNew:true});
+ depthLat(p,hot,[[1.983,.376],[2.015,.402],[2.04,.494],[2.09,.51],[2.35,.51],[2.43,.489],[2.43,.463],[2.34,.488],[2.11,.488],...J.outerMetal.slice().reverse()],{statorNew:true,coreJointNew:true},{4:.009});
  lat(p,gray,[[1.983,.376],[1.983,.407],[1.994,.407],[1.994,.385],[1.983,.376]],{statorNew:true});
  flange(p,2.076,.508,62,.029);flange(p,2.381,.501,64,.029);
  for(let x of [2.156,2.235,2.314])ring(p,gray,x,.513,.012,.009);
