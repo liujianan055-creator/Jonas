@@ -2817,6 +2817,9 @@ function sectionTone(legacy,material,st,part){
  return ((legacy&0xff000000)|(clamp8(rgb[0])<<16)|(clamp8(rgb[1])<<8)|clamp8(rgb[2]))>>>0;
 }
 
+let naturalMetal=true;
+function neutralMetalColor(col){const r=(col>>>16)&255,g=(col>>>8)&255,b=col&255;const y=Math.round(.2126*r+.7152*g+.0722*b);return ((col&0xff000000)|(y<<16)|(y<<8)|y)>>>0;}
+function neutralStructural(st){return naturalMetal&&st.mode==='structure'&&!st.llpIds;}
 let frozenSignature="";
 function render(st,width,height,quality=1,custom=null){
  let c=custom||cameraFor(st,width,height),{sy,cy,se,ce,sc,dx,dy}=c;
@@ -2828,6 +2831,7 @@ function render(st,width,height,quality=1,custom=null){
  E.begin(width,height,sc,sy,cy,se,ce,dx,dy,cutmode,cos(start),sin(start),cos(end),sin(end),st.plane,1);
  const oilZ=localOilZ(st);
  function emit(g,n,theta,step,off,col,p,enable=1,lum=1,yOff=0){
+  if(neutralStructural(st))col=neutralMetalColor(col);
   if(g&&g.m)E.draw(g.a,g.n,g.b,g.m,n,cos(theta),sin(theta),cos(step),sin(step),off,yOff,oilZ,col,p.index,enable,lum)
  }
  let sectionMaterial;
@@ -2835,7 +2839,7 @@ function render(st,width,height,quality=1,custom=null){
   emit(g,n,theta,step,off,sectionTone(col,sectionMaterial,st,p),p,enable,lum,yOff)
  }
  let freeze=!fine&&width*height<=700000&&!alone&&!isolate(st)&&st.animating&&!st.ghost;
- const signature=freeze?[width,height,sc,dx,dy,sy,cy,se,ce,st.mode,st.view,sectionPalette,st.spread,st.scope,st.angle,st.plane,...c.vis.map(o=>o.index)].join(','):'';
+ const signature=freeze?[width,height,sc,dx,dy,sy,cy,se,ce,st.mode,naturalMetal,st.view,sectionPalette,st.spread,st.scope,st.angle,st.plane,...c.vis.map(o=>o.index)].join(','):'';
  let cached=freeze&&frozenSignature===signature;
  if(cached){E.restore()}
  for(let pass=freeze?(cached?1:0):2;pass<=(freeze?1:2);pass++){
@@ -5713,7 +5717,7 @@ function paint(fast=false){
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  cam=Hot.live()?HotMesh.camera(s,w,h):cameraFor(s,w,h);
  let display={...cam,sc:cam.sc*rat,dx:cam.dx*rat,dy:cam.dy*rat};
- s.animating=fast&&running&&!drag;let r,baseE=E;try{if(window.GpuPilot)E=GpuPilot.wrap(baseE,()=>buffer,()=>workspace,!running&&!Hot.live()&&s.mode==='structure'&&['solid','partial','half','cross','explode'].includes(s.view)&&!s.ghost&&!s.xray&&!s.part);r=Study.draw(Hot.live()?HotMesh.draw:render,s,W,H,fast?0:1,display)}finally{E=baseE;if(window.GpuPilot)GpuPilot.end()}
+ s.animating=fast&&running&&!drag;let r,baseE=E;try{if(window.GpuPilot)E=GpuPilot.wrap(baseE,()=>buffer,()=>workspace,naturalMetal&&!running&&!Hot.live()&&s.mode==='structure'&&['solid','partial','half','cross','explode'].includes(s.view)&&!s.ghost&&!s.xray&&!s.part);r=Study.draw(Hot.live()?HotMesh.draw:render,s,W,H,fast?0:1,display)}finally{E=baseE;if(window.GpuPilot)GpuPilot.end()}
  context.putImageData(new ImageData(r.pixels,W,H),0,0);lastPick=r.ids;
  let px=Math.min(2,devicePixelRatio);
  if(overlay.width!==Math.round(w*px)||overlay.height!==Math.round(h*px)){
@@ -6578,4 +6582,4 @@ function quickRows(p){
  return '<div class="unit"><div class="row"><h3>沿气流选叶排</h3></div><div class="rail">'+rows.map(q=>'<button data-part="'+q.id+'" title="'+q.name+'" class="'+(q===p?'active':q.spin?'rotor':'')+'">'+compact(q)+'</button>').join('')+'</div><div class="tip">R 为动叶，S 为静叶。按气流顺序排列。</div></div>'
 }
 </script>
-<script>document.getElementById('sectionPaletteSelect').onchange=function(){sectionPalette=this.value;invalidate(false)};</script><script src="gpu-pilot.js"></script></body></html>
+<script>document.getElementById('sectionPaletteSelect').onchange=function(){sectionPalette=this.value;invalidate(false)};</script><script src="gpu-pilot.js"></script><script>(()=>{const b=document.createElement('button');b.type='button';b.id='naturalMaterialToggle';b.textContent='材质：金属灰';b.setAttribute('aria-pressed','true');b.title='切换自然金属材质与教学分色（不改变几何）';b.style.cssText='position:absolute;bottom:74px;left:8px;z-index:12;background:#172431;border:1px solid #516575;font-size:12px';b.onclick=()=>{naturalMetal=!naturalMetal;b.textContent=naturalMetal?'材质：金属灰':'材质：教学分色';b.setAttribute('aria-pressed',String(naturalMetal));frozenSignature='';invalidate(false)};document.getElementById('scene').append(b)})();</script></body></html>
