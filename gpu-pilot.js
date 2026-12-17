@@ -141,7 +141,7 @@ function draw(args,buffer,workspace){
  let g=geometry(a,n,b,m,buffer,a<workspace&&b<workspace);
  gl.bindVertexArray(g.vao);gl.uniform4f(uniforms.uRotation,ct,st,cs,ss);gl.uniform3f(uniforms.uOffset,x,y,z);
  const r=(col>>>16&255)/255,gc=(col>>>8&255)/255,bc=(col&255)/255,l=.2126*r+.7152*gc+.0722*bc;
- gl.uniform3f(uniforms.uBase,.23+.65*l+.10*(r-l),.23+.65*l+.10*(gc-l),.24+.65*l+.10*(bc-l));
+ gl.uniform3f(uniforms.uBase,.18+.72*l+.70*(r-l),.18+.72*l+.70*(gc-l),.18+.72*l+.70*(bc-l));
  gl.uniform1f(uniforms.uLum,Number.isFinite(lum)?lum:1);
  gl.uniform1i(uniforms.uClip,clip?cutMode:0);gl.drawElementsInstanced(gl.TRIANGLES,m,gl.UNSIGNED_INT,0,count);
 }
