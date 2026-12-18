@@ -1,0 +1,25 @@
+name: Whole engine rendering baseline
+on:
+  push:
+    branches:
+      - candidate/whole-engine-perf-01
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/whole-engine-perf.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: whole-engine-perf
+          path: whole-engine-perf.json
