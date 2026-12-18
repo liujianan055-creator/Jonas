@@ -1,0 +1,30 @@
+name: Engine renderer verification
+on:
+  push:
+    branches: [candidate/engine-render-v18]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build fallback from checked-in source
+        run: |
+          clang --version
+          clang --target=wasm32 -O3 -ffast-math -nostdlib -fno-builtin -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all -o check.wasm tests/renderer/raster.c
+          sha256sum check.wasm
+          echo "BUILT_WASM $(base64 -w0 check.wasm)"
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Chromium comparison
+        run: node tests/renderer/compare.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: renderer-cases
+          path: evidence/
