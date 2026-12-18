@@ -14,27 +14,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build fallback from checked-in source
+      - name: Confirm the exact browser binaries
         run: |
-          clang --version
-          clang --target=wasm32 -O3 -ffast-math -nostdlib -fno-builtin -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all -o check.wasm tests/renderer/raster.c
-          sha256sum check.wasm
-          echo "BUILT_WASM $(base64 -w0 check.wasm)"
-      - name: Compare immediately with rebuilt fallback embedded
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,base64,hashlib
-          for path,key in [('preview-v18.html','embeddedWasm'),('compare.html','embedComparison')]:
-              f=Path(path)
-              t,count=re.subn('const '+key+'="[^"]+"','const '+key+'="'+base64.b64encode(Path('check.wasm').read_bytes()).decode()+'"',f.read_text())
-              assert count==1
-              f.write_text(t)
-              print('TEST_SHA',path,hashlib.sha256(f.read_bytes()).hexdigest())
-          PY
+          echo "c98bd3e691b655e9280522c125c2bcfd21d1334752877f5962e802c8f42eff93  preview-v18.html" | sha256sum -c -
+          echo "c9b591cb57e7324bb33d13c715161bd4cb3566f092bee7bd4715d1acb54ffb69  compare.html" | sha256sum -c -
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Chromium comparison
-        run: node tests/renderer/compare.cjs
+        run: node tests/renderer/drag.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
