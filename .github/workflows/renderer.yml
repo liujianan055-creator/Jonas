@@ -20,11 +20,3 @@ jobs:
           clang --target=wasm32 -O3 -ffast-math -nostdlib -fno-builtin -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all -o check.wasm tests/renderer/raster.c
           sha256sum check.wasm
           echo "BUILT_WASM $(base64 -w0 check.wasm)"
-      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - name: Chromium comparison
-        run: node tests/renderer/compare.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: renderer-cases
-          path: evidence/

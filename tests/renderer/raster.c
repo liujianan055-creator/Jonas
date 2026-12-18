@@ -52,7 +52,7 @@ API void captureTiles(void){
  level=1;
 }
 API void begin(int w,int h,F sc,F ys,F yc,F es,F ec,F dx,F dy,int ct,F a,F b,F c,F d,F p,F sign){
- level=0;submitted=0;threshold=42000;
+ level=0;submitted=0;threshold=65000;
  W=w;H=h;S=sc;sy=ys;cy=yc;se=es;ce=ec;ox=dx;oy=dy;cut=ct;ca=a;sa=b;cb=c;sb=d;plane=p;ax=sign;
  for(int i=0;i<w*h;i++){depth[i]=-1e7f;picks[i]=0;}
 }
@@ -66,8 +66,21 @@ static inline void tri(const Point *a,const Point *b,const Point *c,U mat,U pid)
  int x0=(int)max(0.f,__builtin_ceilf(min(a->x,min(b->x,c->x)))),x1=(int)min(W-1.f,__builtin_floorf(max(a->x,max(b->x,c->x))));
  int y0=(int)max(0.f,__builtin_ceilf(min(a->y,min(b->y,c->y)))),y1=(int)min(H-1.f,__builtin_floorf(max(a->y,max(b->y,c->y))));
  if(x0>x1||y0>y1)return;
- if(level && ((x0^x1)|(y0^y1))<8 && x1<tiles*8 && y1<(H&~7) &&
-    zmin[(y0>>3)*tiles+(x0>>3)]>max(a->z,max(b->z,c->z))+.02f)return;
+ // Reject only when every tile crossed by the triangle already has
+ // closer coverage on all pixels. Border tiles are not in the hierarchy.
+ if(level && x1<(tiles<<3) && y1<(H&~7)){
+  F high=max(a->z,max(b->z,c->z))+.02f;
+  int i=(y0>>3)*tiles+(x0>>3);
+  if(zmin[i]>high){
+   if(((x0^x1)|(y0^y1))<8)return;
+   if(x1-x0<128 && y1-y0<128){
+    for(int j=y0>>3;j<=(y1>>3);j++)for(int k=x0>>3;k<=(x1>>3);k++)
+     if(zmin[j*tiles+k]<=high)goto visiblePixel;
+    return;
+   }
+  }
+ }
+ visiblePixel:;
  F inv=1.f/det,ux=dy2*inv,vx=-dy1*inv,uy=-dx2*inv,vy=dx1*inv;
  F z1=b->z-a->z,z2=c->z-a->z,nx1=b->nx-a->nx,nx2=c->nx-a->nx,ny1=b->ny-a->ny,ny2=c->ny-a->ny,nz1=b->nz-a->nz,nz2=c->nz-a->nz;
  F s1=b->s-a->s,s2=c->s-a->s,t1=b->t-a->t,t2=c->t-a->t;
@@ -103,10 +116,10 @@ API void draw(Vertex* src,int n,U* ix,int ni,int times,F cr,F sr,F cs,F ss,F xof
  int radial=times<0;
  if(radial)times=-times;
  int mode=enable?cut:0;
- if(submitted>threshold){captureTiles();threshold=submitted+threshold*2;}
+ if(submitted>threshold){captureTiles();threshold=submitted+threshold*4;}
  submitted+=times*(ni/3);
  // Instance bounds are valid for this call only, including temporary cut meshes.
- int check=level && ni>=240 && times>=3;
+ int check=level && ni>=108 && times>=2;
  F x0=0,x1=0,y0=0,y1=0,z0=0,z1=0;
  if(check){
   x0=x1=src[0].x;y0=y1=src[0].y;z0=z1=src[0].z;
@@ -177,11 +190,14 @@ API void shade(int hq,int sel,int tone){
      if(z< -2.2f)shine+=.036f;
      if((picks[q]>>12)!=(p>>12))edge+=.038f;
     }else{
-     ao+=clip((z-.4f*d)/(d*1.5f))*(1.f-clip(z/(.58f*S)));
+     F sx=(j==4||j==8||j==9)?d:(j==5||j==10||j==11)?-d:0;
+     F sy=(j==6||j==8||j==11)?-d:(j==7||j==9||j==10)?d:0;
+     F dot=nx*sx+ny*sy+nz*z;
+     ao+=clip((dot-.35f)*(.88f/d))*(1.f-clip(absf(z)/(.21f*S)));
     }
    }
   }
-  F occ=max(.36f,(1.f-min(.40f,edge))*(1.f-ao*.073f));
+  F occ=max(.36f,(1.f-min(.40f,edge))*(1.f-ao*.098f));
   F diffuse=.38f+.35f*max(0.f,-.52f*nx+.77f*ny+.42f*nz)+.18f*nz+.12f*ny;
   F fill=band(ry-.68f+rx*.22f,3.65f)*.58f+band(ry+.64f-rx*.19f,5.4f)*.38f+band(rx+.80f,4.4f)*.43f+band(ry+.18f,8.f)*.125f;
   F spec=band(ry-.76f+.28f*rx,11.f)*.55f+band(rx-.88f+.16f*ry,9.f)*.40f+band(ry+.72f,11.f)*.25f;
