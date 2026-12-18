@@ -64,8 +64,9 @@ static inline void tri(const Point *a,const Point *b,const Point *c,U mat,U pid)
  F det=dx1*dy2-dy1*dx2;
  if(absf(det)<.002f)return;
  int x0=(int)max(0.f,__builtin_ceilf(min(a->x,min(b->x,c->x)))),x1=(int)min(W-1.f,__builtin_floorf(max(a->x,max(b->x,c->x))));
+ if(x0>x1)return;
  int y0=(int)max(0.f,__builtin_ceilf(min(a->y,min(b->y,c->y)))),y1=(int)min(H-1.f,__builtin_floorf(max(a->y,max(b->y,c->y))));
- if(x0>x1||y0>y1)return;
+ if(y0>y1)return;
  // Reject only when every tile crossed by the triangle already has
  // closer coverage on all pixels. Border tiles are not in the hierarchy.
  if(level && x1<(tiles<<3) && y1<(H&~7)){
@@ -81,6 +82,7 @@ static inline void tri(const Point *a,const Point *b,const Point *c,U mat,U pid)
   }
  }
  visiblePixel:;
+ if(x0==x1 && y0==y1 && depth[y0*W+x0]>max(a->z,max(b->z,c->z))+.02f)return;
  F inv=1.f/det,ux=dy2*inv,vx=-dy1*inv,uy=-dx2*inv,vy=dx1*inv;
  F z1=b->z-a->z,z2=c->z-a->z,nx1=b->nx-a->nx,nx2=c->nx-a->nx,ny1=b->ny-a->ny,ny2=c->ny-a->ny,nz1=b->nz-a->nz,nz2=c->nz-a->nz;
  F s1=b->s-a->s,s2=c->s-a->s,t1=b->t-a->t,t2=c->t-a->t;
@@ -119,7 +121,7 @@ API void draw(Vertex* src,int n,U* ix,int ni,int times,F cr,F sr,F cs,F ss,F xof
  if(submitted>threshold){captureTiles();threshold=submitted+threshold*4;}
  submitted+=times*(ni/3);
  // Instance bounds are valid for this call only, including temporary cut meshes.
- int check=level && ni>=108 && times>=2;
+ int check=(level||mode) && ni>=108 && times>=2;
  F x0=0,x1=0,y0=0,y1=0,z0=0,z1=0;
  if(check){
   x0=x1=src[0].x;y0=y1=src[0].y;z0=z1=src[0].z;
@@ -131,16 +133,23 @@ API void draw(Vertex* src,int n,U* ix,int ni,int times,F cr,F sr,F cs,F ss,F xof
  }
  for(int it=0;it<times;it++){
   if(check){
+   // An entire convex box can be rejected only if all corners lie
+   // strictly inside BOTH removed sector half-spaces (or behind the slice).
+   int clipped=mode!=0;
    F u0=1.e9f,u1=-1.e9f,v0=u0,v1=u1,near=u1;
    for(int j=0;j<8;j++){
     F a=(j&1)?x0:x1,b=(j&2)?y0:y1,c=(j&4)?z0:z1;
     F x=a+xoff,y=b*cr-c*sr+yoff,z=b*sr+c*cr+zoff;
     if(radial){x=b*cr-c*sr+xoff;y=-a+yoff;}
+    if(clipped){
+     if(mode==1)clipped=(z*ca-y*sa>1.e-5f)&&(y*sb-z*cb>1.e-5f);
+     else clipped=ax*(plane-x)>1.e-5f;
+    }
     F h=sy*x+cy*z, u=ox+S*(cy*x-sy*z),v=oy-S*(ce*y-se*h);
     u0=min(u0,u);u1=max(u1,u);v0=min(v0,v);v1=max(v1,v);near=max(near,S*(se*y+ce*h));
    }
-   if(u0>W||u1< -1||v0>H||v1< -1)goto nextInstance;
-   if(u0>=1&&v0>=1&&u1+1<tiles*8&&v1+1<(H&~7)){
+   if(clipped||u0>W||u1< -1||v0>H||v1< -1)goto nextInstance;
+   if(level&&u0>=1&&v0>=1&&u1+1<tiles*8&&v1+1<(H&~7)){
     int l=((int)(u0-1))>>3,r=((int)(u1+1))>>3;
     int lo=((int)(v0-1))>>3,hi=((int)(v1+1))>>3;
     for(int j=lo;j<=hi;j++)for(int k=l;k<=r;k++)if(zmin[j*tiles+k]<=near+.05f)goto visible;
