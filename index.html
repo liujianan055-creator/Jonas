@@ -862,10 +862,10 @@ const FanShaftJoint=Object.freeze({x:.438,face:[.079,.103],ids:['fandisk','fanAx
  // Ends terminate on the actual modeled bypass walls over the whole chord.
  for(let j=0;j<3;j++)add(p,gray,fit(true,!j),{n:4,phase:-j*TAU/12,low:fit(false,!j),frameStruts:true,wide:!j});
  const shell=[[1.139,.962],[1.092,.972],[.937,.986],[.863,1.001],[.743,1.001],[.709,1.014],[FanJoint.x,FanJoint.outer]];
- lat(p,deep,[...FanJoint.duct,...shell],{seg:160,ogvMountOld:true});
- lat(p,deep,[...OGVMount.backing,...F.between(FanJoint.duct,OGVMount.b,1.139),...shell],{seg:160,ogvMountNew:true});
- lat(p,ti,[[FanJoint.x,FanJoint.outer],[FanJoint.x,1.037],[.708,1.037],[.723,1.018],[.709,1.014]]);
- flange(p,1.126,.962,60,.027);
+ lat(p,deep,[...FanJoint.duct,...shell],{seg:160,ogvMountOld:true,frameOuterShell:true});
+ lat(p,deep,[...OGVMount.backing,...F.between(FanJoint.duct,OGVMount.b,1.139),...shell],{seg:160,ogvMountNew:true,frameOuterShell:true});
+ lat(p,ti,[[FanJoint.x,FanJoint.outer],[FanJoint.x,1.037],[.708,1.037],[.723,1.018],[.709,1.014]],{frameOuterShell:true});
+ {const j=p.items.length;flange(p,1.126,.962,60,.027);p.items[j].frameOuterShell=true;}
  taper(p,ice,.966,.327,1.22,.263,.016,{frameLegacy:true});
  p=b('vbv','可变放气活门','Variable bleed valves · VBV','位于增压级与 HPC 之间。打开时部分空气由内涵排向外涵，减轻两台压气部件之间的流量失配。去气流模式可以开关这条支路。');
  box(p,blue,1.036,.58,0,.130,.016,.146,{n:12,phase:PI/12});tube(p,brass,[1.082,.594,-.084],[1.082,.594,.084],.009,{n:12,phase:PI/12});
@@ -2845,6 +2845,14 @@ function neutralMetalColor(col,p,enable){
  const [R,G,B]=v.map(x=>Math.max(0,Math.min(255,Math.round(x))));return ((col&0xff000000)|(R<<16)|(G<<8)|B)>>>0;
 }
 function neutralStructural(st){return naturalMetal&&st.mode==='structure'&&!st.llpIds;}
+// User-approved classic appearance: match the primary fan-case shell exactly;
+// only tagged frame outer surfaces and structural struts, never OGV or mounts.
+function classicFrameSurface(col,p,b,st,allow){
+ if(!materialClassic||!neutralStructural(st)||p.id!=='frame')return col;
+ if(b.frameOuterShell)return neutralMetalColor(ice,{id:'fc'},allow);
+ if(b.frameStruts)return ((col&0xff000000)|0xdce1e4)>>>0;
+ return col;
+}
 // Section display palette; appearance only, not actual alloy identification.
 let sectionPalette='technical';
 function sectionTone(legacy,material,st,part){
@@ -2956,6 +2964,7 @@ function render(st,width,height,quality=1,custom=null){
    if(st.mode==='power'&&st.spool==='drive'&&['rds','hds','hGear','rGear','tgb','gear'].includes(p.id))col=0xdbffbb63;
    let lum=(st.mode==='oil'&&!['agb','shaft'].includes(p.m))?.49:st.mode==='air'?.68:1;
    if(st.llpIds)col=st.llpStatus==='verified'?0xd95de2cf:0xd9eab250;
+   col=classicFrameSurface(col,p,b,st,+allow);
    const one=alone||frontSample(st)||!!sample3(st)||(st.fBolt&&isolated&&b.localFastener);
    if(p.radial&&!b.gbxNew){
     emit(g,-b.n,b.phase+rot,b.step,Third.X+off,col,p,+allow,lum,radialOffset(p,st));
