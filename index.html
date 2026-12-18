@@ -2099,6 +2099,54 @@ const FrontSupportJoint=Object.freeze({
  seatX:.843,seat:[.162,.203],webInX:.874,webIn:[.193,.203],
  webOutX:.903,webOut:[.250,.260],hubX:.917,hub:[.276,.297]
 });
+const SupportWeb=(()=>{
+ const j=FrontSupportJoint,N=12,tick=TAU/N,hr=.32,ha=.079;
+ const x=t=>lerp(j.webInX,j.webOutX,t);
+ const r=(t,side)=>lerp(j.webIn[side],j.webOut[side],t);
+ const point=(t,q,side)=>[x(t),r(t,side)*cos(q),r(t,side)*sin(q)];
+ function make(){
+  const g=mesh(),steps=64;
+  function face(A,B,C,D,flip=false){
+   const u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]);
+   const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+   const l=hypot(...n);if(l<1e-13)return;
+   const norm=n.map(v=>v/l*(flip?-1:1)),k=g.v.length/7;
+   for(const p of [A,B,C,D])vert(g,...p,...norm);
+   if(flip)quad(g,k,k+3,k+2,k+1);else quad(g,k,k+1,k+2,k+3);
+  }
+  function edge(i){
+   const a=i*TAU/steps,c=cos(a),s=sin(a),h=Math.max(abs(c),abs(s));
+   return {outer:[.5+.5*c/h,(tick/2)*s/h],inner:[.5+hr*c,ha*s]};
+  }
+  for(let i=0;i<steps;i++){
+   const a=edge(i),b=edge(i+1),p=(uv,k)=>point(uv[0],uv[1],k);
+   for(let k=0;k<2;k++)face(p(a.outer,k),p(b.outer,k),p(b.inner,k),p(a.inner,k),k===1);
+   face(p(a.inner,0),p(b.inner,0),p(b.inner,1),p(a.inner,1),false);
+   // Only close the axial/radial ends. Sector seams meet adjoining sectors,
+   // so no solid wall is introduced across a shared circumferential boundary.
+   const sameEnd=abs(a.outer[0]-b.outer[0])<1e-9&&(abs(a.outer[0])<1e-9||abs(a.outer[0]-1)<1e-9);
+   if(sameEnd)face(p(a.outer,0),p(a.outer,1),p(b.outer,1),p(b.outer,0),false);
+  }
+  return g;
+ }
+ function intervals(q){
+  const local=q-tick*Math.round(q/tick);
+  if(abs(local)>=ha)return [[0,1]];
+  const d=hr*Math.sqrt(Math.max(0,1-(local/ha)**2));
+  return [[0,.5-d],[.5+d,1]];
+ }
+ function cutProfile(a,b){
+  return [[x(a),r(a,0)],[x(a),r(a,1)],[x(b),r(b,1)],[x(b),r(b,0)]];
+ }
+ function crossArcs(t){
+  if(t<0||t>1)return [];
+  const z=(t-.5)/hr;
+  if(abs(z)>=1)return [[-tick/2,tick/2]];
+  const d=ha*Math.sqrt(Math.max(0,1-z*z));
+  return [[-tick/2,-d],[d,tick/2]];
+ }
+ return Object.freeze({N,tick,hr,ha,x,r,make,intervals,cutProfile,crossArcs});
+})();
 const SumpAssembly=(()=>{
  const keep='fanAx b1seal b1sl b1bf b1iF b1iA b1B b1o b1c b1nut b1s b1jet b2i b2o b2R b2c b2s b2jet igHub igb hGear b3Housing b3Bi b3Bo b3B b3Bc b3Ri b3Ro b3R b3Rc s3lock s3stat'.split(' ');
  const locators=['b1seal','b1s','b1B','b2s','b2R','igHub','igb','b3B','b3R','s3stat'];
@@ -2127,9 +2175,9 @@ const SumpAssembly=(()=>{
  const rim=[[j.webOutX,j.webOut[0]],[.909,.272],[j.hubX,j.hub[0]],
    [j.hubX,j.hub[1]],[.912,.303],[j.webOutX,.303]];
  lat(a,ti,seat,cur);
- add(a,ice,arcBlock(span,tick-opening,13),{...cur,...webConfig,sumpSectorProfile:span});
+ add(a,ice,SupportWeb.make(),{...cur,n:SupportWeb.N,phase:tick*.5,roundSupportWeb:true,sumpSectorProfile:SupportWeb.cutProfile(0,1)});
  lat(a,ti,rim,cur);
- a.desc+=' 教学模型将承力腹板两端接到内、外环；原窗口数量和周向位置仍为示意。';
+ a.desc+=' 教学模型将承力腹板两端接到内、外环；贯穿孔数、孔轴、孔径及周向位置均为教学近似。';
  const hub=byId.igHub;
  hub.desc='风扇框架轮毂的示意装配接口：前侧与 1/2 号支承相接，后侧与 IGB 相邻。保留原后法兰；前段轮廓和与支板的形面未取实物尺寸。';
  lat(hub,gray,[[.917,.276],[.917,.297],[.929,.298],[.952,.299],[.966,.31],[.998,.303],[1.025,.287],[1.045,.274],[1.064,.249],[1.07,.234],[1.058,.235],[1.034,.253],[1.006,.270],[.964,.280],[.944,.279],[.931,.276]],{...q,hubSeatOld:true});
@@ -3149,6 +3197,22 @@ function render(st,width,height,quality=1,custom=null,sink=null){
      }
      rs.sort((a,b)=>a-b);
      for(let i=1;i<rs.length;i+=2)cap(surf(mesh(),[[x-.00001,rs[i-1]],[x-.00001,rs[i]]],64,TAU,false))
+    }
+   }
+   // C28: section the perforated web without filling in its openings.
+   if(b.roundSupportWeb&&allow&&cutmode){
+    const W=SupportWeb,face=(st.fwd||st.sump)?frontColor(p,b):cut;
+    if(cutmode===1){
+     for(const q of [start,end])for(const [a,h] of W.intervals(q-b.phase)){
+      const g=section(W.cutProfile(a,h));
+      if(g.t.length)emitCap(storeMesh(g,true),1,q,0,off,face,p,0,lum);
+     }
+    }else{
+     const x=st.plane-off,t=(x-W.x(0))/(W.x(1)-W.x(0));
+     for(const [a,h] of W.crossArcs(t)){
+      const g=surf(mesh(),[[x-.00001,W.r(t,0)],[x-.00001,W.r(t,1)]],24,h-a,false);
+      if(g.t.length)emitCap(storeMesh(g,true),b.n,b.phase+(a+h)/2,b.step,off,face,p,0,lum);
+     }
     }
    }
    // For split shells only emit the section within their actual half; avoid a full-ring cap.
