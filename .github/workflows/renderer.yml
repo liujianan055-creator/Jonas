@@ -14,21 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Confirm the exact browser binaries
-        run: |
-          echo "4372ca862f462db546cdf841be8430845b42e1b7fadcbb6993546075d8f181b4  preview-v19.html" | sha256sum -c -
-          echo "90ccd405061d6a957e5ae93de9ec03d8bf11126906036f0985aed9e0f7ee2e37  compare.html" | sha256sum -c -
-          echo "622b6379a70dcc1a456b51fbed798d8c26beb2668f94eb53c91227d3e9169052  stator.html" | sha256sum -c -
-          echo "505425503f7d073e02bd8a82dd7ff4e3096ae262f28bc31580fb5fa56af5b1c5  mounts.html" | sha256sum -c -
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - name: Paired drag against v1.8 at unchanged resolution
-        run: node tests/renderer/render-drag.cjs
-      - name: Chromium comparison
-        if: always()
-        run: node tests/renderer/check-preview.cjs
-      - name: Studies
-        if: always()
-        run: node tests/renderer/check-studies.cjs
+      - name: Live GitHub Pages hash and browser tests
+        run: node tests/renderer/live.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
