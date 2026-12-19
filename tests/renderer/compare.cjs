@@ -4,11 +4,11 @@ const out='evidence';fs.mkdirSync(out,{recursive:true});
 const url=name=>pathToFileURL(path.resolve(name)).href;
 const devices=[['desktop',1280,920,1],['phone',390,844,3],['tablet',1024,1366,2],['large',1920,1080,1]];
 const report=[];
-const baseline=fs.existsSync('c01-reference.html')?'c01-reference.html':'index.html';
-const pageFile=fs.existsSync('preview-v18.html')?'preview-v18.html':'index.html';
+const baseline=fs.existsSync('v18-reference.html')?'v18-reference.html':'index.html';
+const pageFile=fs.existsSync('preview-v19.html')?'preview-v19.html':'index.html';
 const median=vs=>Number([...vs].sort((a,b)=>a-b)[Math.floor(vs.length/2)].toFixed(2));
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
  try{
  for(const [device,width,height,dpr] of devices){
   for(const backend of ['old','cpu','gpu']){
@@ -17,10 +17,10 @@ const median=vs=>Number([...vs].sort((a,b)=>a-b)[Math.floor(vs.length/2)].toFixe
    page.on('pageerror',e=>{errors.push(e.message);console.log('TestFail',e.message,e.stack?.slice(0,300))});
    page.on('console',m=>{if(m.type()==='error')console.log('TestFail',m.text().slice(0,350))});
    const gpu=backend==='gpu';
-   await page.goto(url(backend==='old'?baseline:pageFile)+'?renderer='+backend);
+   await page.goto(url(backend==='old'?baseline:pageFile)+'?renderer='+(backend==='old'?'cpu':backend));
    await page.waitForFunction(()=>typeof ready!=='undefined'&&ready&&typeof cam!=='undefined'&&cam,{},{timeout:30000});
    const start=await page.evaluate(()=>({ms:Math.round(performance.now()),n:parts.length,info:typeof EngineRenderer!=='undefined'?EngineRenderer.info:null,css:[scene.clientWidth,scene.clientHeight]}));
-   console.log('START',device,backend,JSON.stringify(start));assert.equal(start.n,249);
+   console.log('START',device,backend,JSON.stringify(start));assert.equal(start.n,backend==='old'?249:253);
    if(gpu)assert(start.info?.active,JSON.stringify(start.info));
    const cases=gpu?['solid','partial','half','cross','explode','ghost','frame']:['solid','partial','half','cross','explode','frame'];
    for(const k of cases){
@@ -67,7 +67,7 @@ const median=vs=>Number([...vs].sort((a,b)=>a-b)[Math.floor(vs.length/2)].toFixe
     for(const view of ['solid','partial','half']){
      await page.evaluate(view=>{s=state={...defaultState(),view,labels:false};paint(false)},view);
      const pic=await page.locator('#scene').screenshot({path:out+'/'+backend+'-'+view+'.jpg',type:'jpeg',quality:90});
-     if(view==='partial')console.log('PIC_'+backend+' '+pic.toString('base64'))
+
     }
    }
    // Timed RAF sequence. This is a browser callback cadence, not a hardware FPS guarantee.

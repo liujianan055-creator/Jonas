@@ -1,15 +1,15 @@
 'use strict';
 // Paired browser drag and steady-state render. Includes the actual default labels.
 const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
-const file=fs.existsSync('preview-v18.html')?'preview-v18.html':'index.html';
+const file=fs.existsSync('preview-v19.html')?'preview-v19.html':'index.html';
 const quant=(a,q)=>+a.slice().sort((x,y)=>x-y)[Math.floor((a.length-1)*q)].toFixed(2);
 const data=[];
 (async()=>{
-const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  for(const [device,width,height,dpr] of [['desktop',1280,920,1],['phone',390,844,3],['tablet',1024,1366,2],['large',1920,1080,1]]){
   const pages=[];
-  for(const [kind,name] of [['old','c01-reference.html'],['cpu',file]]){
+  for(const [kind,name] of [['old','v18-reference.html'],['cpu',file]]){
    const p=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,isMobile:device==='phone'||device==='tablet',hasTouch:device==='phone'||device==='tablet'});
    p.on('pageerror',e=>{throw e});
    await p.goto(pathToFileURL(name).href+'?renderer=cpu');
@@ -28,7 +28,7 @@ try{
     await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+r.width*.18,y,{steps:20});await p.mouse.up();
     await p.waitForFunction(()=>done&&samples.length>=4,{},{timeout:13000});
     const a=await p.evaluate(()=>({rows:samples,settle:done-samples.at(-1)[1],angle:s.yaw-x0,n:parts.length}));
-    assert(a.n===249&&Math.abs(a.angle)>.05);item.results.push(a);
+    assert(a.n===(kind==='old'?249:253)&&Math.abs(a.angle)>.05);item.results.push(a);
     data.push({device,kind,start,i,...a});
   }
   for(const {kind,p,start,results} of pages){

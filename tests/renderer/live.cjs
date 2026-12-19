@@ -1,42 +1,58 @@
 'use strict';
-// Release verification for the existing public GitHub Pages project only.
-// Run from the checkout that carries the intended release digests.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs');
+const urls=require('./published-digests.json');
 const base='https://liujianan055-creator.github.io/Jonas/';
-const expected=JSON.parse(fs.readFileSync('tests/renderer/published-digests.json'));
+const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
 (async()=>{
- const browser=await chromium.launch({headless:true});
- try {
-  const p=await browser.newPage({viewport:{width:1280,height:920}}),errors=[];
-  p.on('pageerror',e=>errors.push(e.message));
-  for(const file of ['index.html','compare.html','progress.html','c01-reference.html']){
-    let server;const url=base+file;
-    const res=await p.request.get(url,{headers:{'Cache-Control':'no-cache'},timeout:30000});
-    assert.equal(res.status(),200,url);
-    server=crypto.createHash('sha256').update(await res.body()).digest('hex');
-    console.log('PUBLIC',file,res.status(),server,server===expected[file]);assert.equal(server,expected[file],file)
+ const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+ const errs=[];fs.mkdirSync('evidence',{recursive:true});
+ try{
+  const p=await browser.newPage({viewport:{width:1280,height:920}});
+  p.on('pageerror',e=>{console.error('TestFail',e.message);errs.push(e.message)});
+  for(const [file,digest] of Object.entries(urls)){
+   let ok=false;
+   for(let i=0;i<20;i++){
+    const r=await p.request.get(base+file,{headers:{'Cache-Control':'no-cache'}});
+    if(r.ok()&&hash(await r.body())===digest){ok=true;break}
+    await p.waitForTimeout(9000)
+   }
+   assert(ok,'pending/incorrect bytes at '+file);
+   console.log('PUBLIC SHA OK',file,digest.slice(0,12))
   }
-  const main=await p.goto(base+'index.html');assert.equal(main.status(),200);
+  const res=await p.goto(base+'index.html');
+  assert.equal(hash(await res.body()),urls['index.html']);
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
-  assert((await p.locator('body').innerText()).includes('v1.8'));
-  const angle=await p.evaluate(()=>s.yaw);
-  const r=await p.locator('#model').boundingBox(),x=r.x+r.width*.41,y=r.y+r.height*.49;
-  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+90,y,{steps:7});await p.mouse.up();
-  await p.waitForFunction(v=>!drag&&Math.abs(s.yaw-v)>.1,angle);
-  console.log('PUBLIC main rotation',await p.evaluate(()=>[s.view,s.yaw,parts.length,canvas.dataset.renderer]));
-  await p.goto(base+'compare.html#all/cut');
-  await p.waitForFunction(()=>document.getElementById('progress').hidden);
-  await p.locator('#after').click();assert.equal(await p.locator('#split').inputValue(),'0');
-  await p.locator('#before').click();assert.equal(await p.locator('#split').inputValue(),'100');
+  const first=await p.evaluate(()=>[parts.length,s.yaw,EngineRenderer.active,!!(lastPick||EngineRenderer.testIds()).some(Boolean)]);
+  assert(first[0]===253&&first[3]);
+  const b=await p.locator('#model').boundingBox();
+  await p.mouse.move(b.x+b.width*.43,b.y+b.height*.5);await p.mouse.down();await p.mouse.move(b.x+b.width*.6,b.y+b.height*.5,{steps:9});await p.mouse.up();
+  await p.waitForFunction(y=>Math.abs(s.yaw-y)>.03,first[1]);
+  const slots=await p.evaluate(()=>{
+   s=state={...defaultState(),view:'cross',yaw:-Math.PI/2,el:0,plane:.361};paint(false);
+   return new Set(Array.from(lastPick||EngineRenderer.testIds()).filter(i=>i>>>12===byId.fanrow.index).map(i=>i&4095)).size
+  });
+  assert.equal(slots,24);console.log('PUBLIC ENGINE',first,slots);
+  await p.screenshot({path:'evidence/online.png'});
+  await p.goto(base+'compare.html#all/cross');await p.waitForFunction(()=>document.getElementById('progress').hidden);
+  assert.equal(await p.locator('#viewpoint').inputValue(),'cross');await p.locator('#after').click();assert.equal(await p.locator('#split').inputValue(),'0');
+  const delta=await p.evaluate(()=>{
+   let [a,b]=['old','now'].map(k=>{let c=document.getElementById(k);return c.getContext('2d').getImageData(0,0,c.width,c.height).data});
+   return a.reduce((n,v,i)=>n+(v!==b[i]),0)
+  });
+  assert(delta>1000);console.log('PUBLIC COMPARE',delta);
+  await p.setViewportSize({width:390,height:844});
+  for(const [f,n] of [['mounts.html','mount-aft-links'],['stator.html','hpc-rear-casing-seats'],['stator.html#mro/n1-bearing-drive/half','n1-bearing-drive']]){
+   await p.goto(base+f);await p.waitForFunction(n=>typeof ready!=='undefined'&&ready&&s.nav===n&&cam&&!!(lastPick||EngineRenderer.testIds()).some(Boolean),n);
+   console.log('PUBLIC STUDY',n)
+  }
   await p.goto(base+'progress.html');
-  await p.locator('[data-id=old]').click();
-  await p.waitForFunction(()=>document.getElementById('pold').naturalWidth===1280&&!document.getElementById('pold').hidden);
-  await p.locator('[data-id=cpu]').click();
-  await p.waitForFunction(()=>document.getElementById('pcpu').naturalWidth===1280&&!document.getElementById('pcpu').hidden);
-  await p.locator('[data-id=gpu]').click();
-  await p.waitForFunction(()=>document.getElementById('pgpu').naturalWidth===1280&&!document.getElementById('pgpu').hidden);
-  await p.locator('.primary').click();await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
-  assert.equal(p.url(),base+'index.html'); assert.deepEqual(errors,[]);
-  console.log('PUBLIC comparison, all three captures and fixed model link passed')
+  for(const width of [390,1280]){
+   await p.setViewportSize({width,height:844});
+   await p.waitForFunction(()=>document.images.length>=4&&Array.from(document.images).every(m=>m.complete&&m.naturalWidth>100));
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   console.log('PUBLIC PROGRESS',width,await p.locator('img').count());
+   await p.screenshot({path:'evidence/progress-'+width+'.png',fullPage:true})
+  }
+  assert.deepEqual(errs,[]);console.log('PUBLIC VERIFIED')
  }finally{await browser.close()}
 })().catch(e=>{console.error('TestFail',e);process.exitCode=1})
