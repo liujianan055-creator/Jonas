@@ -12,7 +12,9 @@ typedef float F;
 static U target[PIX], surface[PIX], picks[PIX], normals[PIX];
 static F depth[PIX];
 typedef struct {F x,y,z,nx,ny,nz,tone;} Vertex;
-typedef struct {F x,y,z,nx,ny,nz,tone,s,t;int c;} Point;
+typedef struct {F x,y,z,nx,ny,nz,tone,s,t;int c; int l,r,t0,b0;} Point;
+static inline int imax(int a,int b){return a>b?a:b;}
+static inline int imin(int a,int b){return a<b?a:b;}
 static Point work[32000];
 static int W,H;
 static F S,sy,cy,se,ce,ox,oy,ca,sa,cb,sb,ax,plane;
@@ -58,15 +60,19 @@ API void begin(int w,int h,F sc,F ys,F yc,F es,F ec,F dx,F dy,int ct,F a,F b,F c
 }
 static inline U channel(F x){return (U)min(255.f,max(0.f,x));}
 static inline U pack(F x,F y,F z){return 0xff000000u|(channel(z)<<16)|(channel(y)<<8)|channel(x);}
+// A vertex is shared by several triangles. Compute the inclusive integer
+// bounds once in draw(). Rounding is monotone, so max(floor(x_i)) and
+// floor(max(x_i)) agree, including at pixel centres. Keep clipping and
+// fragment interpolation on the original floating-point coordinates.
 static inline void tri(const Point *a,const Point *b,const Point *c,U mat,U pid){
  if(a->c&b->c&c->c)return;
+ int x0=imax(0,imin(a->l,imin(b->l,c->l))),x1=imin(W-1,imax(a->r,imax(b->r,c->r)));
+ if(x0>x1)return;
+ int y0=imax(0,imin(a->t0,imin(b->t0,c->t0))),y1=imin(H-1,imax(a->b0,imax(b->b0,c->b0)));
+ if(y0>y1)return;
  F dx1=b->x-a->x, dy1=b->y-a->y,dx2=c->x-a->x,dy2=c->y-a->y;
  F det=dx1*dy2-dy1*dx2;
  if(absf(det)<.002f)return;
- int x0=(int)max(0.f,__builtin_ceilf(min(a->x,min(b->x,c->x)))),x1=(int)min(W-1.f,__builtin_floorf(max(a->x,max(b->x,c->x))));
- if(x0>x1)return;
- int y0=(int)max(0.f,__builtin_ceilf(min(a->y,min(b->y,c->y)))),y1=(int)min(H-1.f,__builtin_floorf(max(a->y,max(b->y,c->y))));
- if(y0>y1)return;
  // Reject only when every tile crossed by the triangle already has
  // closer coverage on all pixels. Border tiles are not in the hierarchy.
  if(level && x1<(tiles<<3) && y1<(H&~7)){
@@ -164,6 +170,8 @@ API void draw(Vertex* src,int n,U* ix,int ni,int times,F cr,F sr,F cs,F ss,F xof
    if(radial){x=v.y*cr-v.z*sr+xoff;y=-v.x+yoff;}
    F h=sy*x+cy*z;
    o->x=ox+S*(cy*x-sy*z);o->y=oy-S*(ce*y-se*h);o->z=S*(se*y+ce*h);
+   o->r=(int)o->x;o->l=o->r+(o->x>(F)o->r);o->r-=(o->x<(F)o->r);
+   o->b0=(int)o->y;o->t0=o->b0+(o->y>(F)o->b0);o->b0-=(o->y<(F)o->b0);
    F ny=v.ny*cr-v.nz*sr,nz=v.ny*sr+v.nz*cr,nh=sy*v.nx+cy*nz;
    if(radial){v.nx=ny;ny=-src[i].nx;nh=sy*v.nx+cy*nz;}
    o->nx=cy*v.nx-sy*nz;o->ny=ce*ny-se*nh;o->nz=se*ny+ce*nh;o->tone=v.tone*light;

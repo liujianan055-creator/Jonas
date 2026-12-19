@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),a=require('node:ass
    });
    console.log('STUDY',route,...stats);a.equal(stats[0],backend==='gpu');a(stats[2]>1&&!stats[3]&&stats[4]<=1);
    if(backend==='gpu'&&[0,2].includes(i)){
-    const name=route.split('/')[0];
+    const name=route.replace('/','-');
     const pic=await p.locator('#scene').screenshot({path:'evidence/'+name+'.jpg',type:'jpeg',quality:88});
     const b64=pic.toString('base64');for(let j=0;j<b64.length;j+=5000)console.log('SHOT',name,j,b64.slice(j,j+5000));
    }
