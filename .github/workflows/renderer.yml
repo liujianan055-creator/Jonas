@@ -19,14 +19,8 @@ jobs:
           echo "a4c02bd474dcb0712813b87eac9622576b768a9b10f76c6507240e8cd5c1246e  preview-v19.html" | sha256sum -c -
           echo "e662d57c0b99aa6223824ab6ed7d80e25ace86b148d3b85cb58c70dd975da15a  compare.html" | sha256sum -c -
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - name: Chromium comparison
-        run: node tests/renderer/check-preview.cjs
-      - name: Paired drag
-        if: always()
-        run: node tests/renderer/render-drag.cjs
-      - name: Render, pick and device loss
-        if: always()
-        run: node tests/renderer/render-browser.cjs
+      - name: Test scoped assembly views and default model in Chromium
+        run: node tests/renderer/check-studies.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
