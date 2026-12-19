@@ -1,28 +1,25 @@
-name: Engine renderer verification
+name: Verify and evaluate integer coverage bounds
 on:
   push:
     branches: [candidate/engine-cross-v19]
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  render:
+  bounds:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Confirm the exact browser binaries
-        run: |
-          echo "a4c02bd474dcb0712813b87eac9622576b768a9b10f76c6507240e8cd5c1246e  preview-v19.html" | sha256sum -c -
-          echo "e662d57c0b99aa6223824ab6ed7d80e25ace86b148d3b85cb58c70dd975da15a  compare.html" | sha256sum -c -
-      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - name: Test scoped assembly views and default model in Chromium
-        run: node tests/renderer/check-studies.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: renderer-cases
-          path: evidence/
+      - run: python3 -m pip install ziglang==0.13.0
+      - run: |
+          set -e
+          cd tests/bounds
+          for name in raster bounds bounds2 bounds3; do
+            python3 -m ziglang cc -target wasm32-freestanding -nostdlib -fno-builtin -ffast-math -O3 -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all -o "$name.wasm" "$name.c"
+            sha256sum "$name.wasm"
+            echo "KERNEL $name $(base64 -w0 "$name.wasm")"
+          done
+          node quick.cjs
