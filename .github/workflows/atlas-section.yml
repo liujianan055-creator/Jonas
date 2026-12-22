@@ -1,0 +1,22 @@
+name: Validate synchronized engine views and real drag
+on:
+  push:
+    branches: [candidate/engine-section-v110]
+    paths: ['preview-v110.html','tests/section/**','.github/workflows/atlas-section.yml','compare.html','mounts.html','stator.html']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [motion-browser, render-browser, check-studies]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright && npx playwright install chromium
+      - run: node tests/section/${{ matrix.test }}.cjs
