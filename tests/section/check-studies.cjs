@@ -1,3 +1,4 @@
+const current=require('fs').existsSync('preview-v110.html')?'preview-v110.html':'index.html';
 const {chromium}=require('playwright'),fs=require('node:fs'),a=require('node:assert/strict'),{pathToFileURL:url}=require('node:url');
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
@@ -6,8 +7,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),a=require('node:ass
  for(const [backend,w,h] of [['cpu',390,844],['gpu',1080,800]]){
  const p=await browser.newPage({viewport:{width:w,height:h},isMobile:w===390,hasTouch:w===390});
  p.on('pageerror',e=>{errors.push(e.message);console.log('TestFail',e.message,e.stack?.slice(0,210))});
- for(const [file,cases] of [['mounts.html',['mount-aft-links/solid','mount-load-path/half','mount-aft-links/explode']],['stator.html',['hpc-rear-casing-seats/explode','hpc-rear-casing-split/half','n1-bearing-drive/half','hpc-rear-casing-seats/half']],['preview-v110.html',['sm53-pressure-seal/half','lpt-frame/half','trf-strut-seat/half','booster-s4-inner-seat/explode','ogv-inner-seat/half','hpc-aft-clamp/half','lpt4-rail/half']]]){
-  await p.goto(url(file).href+'?renderer='+backend+(file==='preview-v110.html'?'#mro/'+cases[0]:''));
+ for(const [file,cases] of [['mounts.html',['mount-aft-links/solid','mount-load-path/half','mount-aft-links/explode']],['stator.html',['hpc-rear-casing-seats/explode','hpc-rear-casing-split/half','n1-bearing-drive/half','hpc-rear-casing-seats/half']],[current,['sm53-pressure-seal/half','lpt-frame/half','trf-strut-seat/half','booster-s4-inner-seat/explode','ogv-inner-seat/half','hpc-aft-clamp/half','lpt4-rail/half']]]){
+  await p.goto(url(file).href+'?renderer='+backend+(file===current?'#mro/'+cases[0]:''));
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
   for(const [i,route] of cases.entries()){
    if(i)await p.evaluate(k=>location.hash='mro/'+k,route);

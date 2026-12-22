@@ -4,7 +4,7 @@ const out='evidence';fs.mkdirSync(out,{recursive:true});
 const url=name=>pathToFileURL(path.resolve(name)).href;
 const devices=[['desktop',1280,920,1],['phone',390,844,3],['tablet',1024,1366,2],['large',1920,1080,1]];
 const report=[];
-const baseline=fs.existsSync('v19-reference.html')?'v19-reference.html':'index.html';
+const baseline=fs.existsSync('v19-reference.html')?'v19-reference.html':fs.existsSync('v1.9-stable.html')?'v1.9-stable.html':'index.html';
 const pageFile=fs.existsSync('preview-v110.html')?'preview-v110.html':'index.html';
 const median=vs=>Number([...vs].sort((a,b)=>a-b)[Math.floor(vs.length/2)].toFixed(2));
 (async()=>{

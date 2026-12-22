@@ -8789,24 +8789,32 @@ const MotionLayers=(()=>{
     e=new WebAssembly.Instance(data.module).exports;
     const base=e.__heap_base.value;
     ptr=base+data.mesh.byteLength;
-    capacity=700000;
-    e.memory.grow(Math.ceil((data.mesh.byteLength+capacity*20)/65536));
+    // Reserve space for covered samples, not a full 700k-pixel layer.
+    // Only grow when this layer covers more of the screen after a zoom.
+    capacity=65536;
+    e.memory.grow(Math.max(0,Math.ceil((ptr+capacity*20-e.memory.buffer.byteLength)/65536)));
     new Uint8Array(e.memory.buffer,base,data.mesh.byteLength).set(data.mesh);
     commands=data.commands;
     for(const c of commands){c[0]+=base;c[2]+=base}
     self.postMessage({ready:true,bytes:e.memory.buffer.byteLength});return
    }
    const {args,id}=data;
-   if(args[0]*args[1]>capacity)throw Error('Motion surface too large');
+   if(args[0]*args[1]>700000)throw Error('Motion surface too large');
    e.begin(...args);
    for(const c of commands)e.draw(...c);
-   const n=e.fragments(ptr,capacity);
-   if(n<0)throw Error('Depth fragment overflow');
+   let n=e.fragments(ptr,capacity);
+   while(n<0){
+    const limit=args[0]*args[1];
+    if(capacity>=limit)throw Error('Depth fragment overflow');
+    capacity=Math.min(capacity*2,limit);
+    e.memory.grow(Math.max(0,Math.ceil((ptr+capacity*20-e.memory.buffer.byteLength)/65536)));
+    n=e.fragments(ptr,capacity)
+   }
    const bytes=n*20;
    const result=data.reuse&&data.reuse.byteLength>=bytes?data.reuse:
     new ArrayBuffer(Math.ceil(bytes/65536)*65536);
    new Uint8Array(result,0,bytes).set(new Uint8Array(e.memory.buffer,ptr,bytes));
-   self.postMessage({id,n,result},[result])
+   self.postMessage({id,n,result,bytes:e.memory.buffer.byteLength},[result])
   }
  }
  function prepare(st,w,h,display,count){
@@ -8873,7 +8881,7 @@ const MotionLayers=(()=>{
   if(explicit==='0')return 0;
   if(explicit==='3'||explicit==='4')return +explicit;
   if((navigator.hardwareConcurrency||1)<4||(navigator.deviceMemory||4)<4)return 0;
-  return navigator.hardwareConcurrency>=6?4:3
+  return 3
  }
  function cancel(){
   next=null;if(busy&&!busy.cancelled){busy.cancelled=true;stats.cancelled++}
@@ -8899,12 +8907,17 @@ const MotionLayers=(()=>{
   }
  }
  function receive(i,l){
-  if(l.ready){readyCount++;stats.bytes+=l.bytes;return}
+  if(l.ready){
+   readyCount++;stats.bytes+=l.bytes;
+   if(readyCount===workers.length)clearTimeout(timer);
+   return
+  }
   if(!busy||l.id!==busy.id)return;
   session.pool[i]=l.result;busy.layers[i]=l;
   if(--busy.remaining)return;
   clearTimeout(timer);
   const frame=busy;busy=null;
+  stats.bytes=frame.layers.reduce((n,l)=>n+l.bytes,0);
   if(!frame.cancelled){
    const r=resolve(frame.args,frame.layers);
    frame.done(r);stats.frames++;stats.last=performance.now()-frame.start
@@ -8930,6 +8943,7 @@ const MotionLayers=(()=>{
     session={key:key(s),args:packet.args,pool:[]};stats.bytes=0;
     stats.triangles=packet.triangles;stats.draws=packet.draws;
     url=URL.createObjectURL(new Blob(['('+workerMain.toString()+')()'],{type:'text/javascript'}));
+    timer=setTimeout(()=>failure(Error('Motion startup timeout')),5000);
     for(const [i,p] of packet.packets.entries()){
      const worker=new Worker(url);workers.push(worker);
      worker.onmessage=e=>{if(worker===workers[i])try{receive(i,e.data)}catch(err){failure(err)}};
