@@ -8,7 +8,11 @@ typedef float F;
 #define absf(a) __builtin_fabsf(a)
 #define root(a) __builtin_sqrtf(a)
 #define clip(a) min(1.f,max(0.f,a))
+#ifdef ATLAS_LANE
+#define PIX 700000
+#else
 #define PIX 3300000
+#endif
 static U target[PIX], surface[PIX], picks[PIX], normals[PIX];
 static F depth[PIX];
 typedef struct {F x,y,z,nx,ny,nz,tone;} Vertex;
@@ -19,7 +23,11 @@ static F S,sy,cy,se,ce,ox,oy,ca,sa,cb,sb,ax,plane;
 static int cut;
 API U colorPtr(void){return (U)target;}
 API U idPtr(void){return (U)picks;}
+#ifdef ATLAS_LANE
+#define FAST_PIX 1
+#else
 #define FAST_PIX 702000
+#endif
 static F depth0[FAST_PIX];
 static U mat0[FAST_PIX],pick0[FAST_PIX],norm0[FAST_PIX];
 API void retain(void){
@@ -58,6 +66,12 @@ API void begin(int w,int h,F sc,F ys,F yc,F es,F ec,F dx,F dy,int ct,F a,F b,F c
 }
 static inline U channel(F x){return (U)min(255.f,max(0.f,x));}
 static inline U pack(F x,F y,F z){return 0xff000000u|(channel(z)<<16)|(channel(y)<<8)|channel(x);}
+// Keep the original scalar evaluation order even if the optimizer can
+// reassociate other terms. Depth ties also decide part and slot picking.
+static inline F layerDepth(F z,F a,F b){
+#pragma clang fp reassociate(off)
+ return (z+a)+b;
+}
 static inline void tri(const Point *a,const Point *b,const Point *c,U mat,U pid){
  if(a->c&b->c&c->c)return;
  F dx1=b->x-a->x, dy1=b->y-a->y,dx2=c->x-a->x,dy2=c->y-a->y;
@@ -101,7 +115,7 @@ static inline void tri(const Point *a,const Point *b,const Point *c,U mat,U pid)
   }
   for(int x=xs,k=y*W+xs;x<=xe;x++,k++,u+=ux,v+=vx){
    if(u<-.00004f||v<-.00004f||u+v>1.00004f)continue;
-   F z=a->z+z1*u+z2*v;
+   F z=layerDepth(a->z,z1*u,z2*v);
    if(z<=depth[k])continue;
    if(test&&(a->s+s1*u+s2*v>0)&&(a->t+t1*u+t2*v>0))continue;
    F nx=a->nx+nx1*u+nx2*v,ny=a->ny+ny1*u+ny2*v,nz=a->nz+nz1*u+nz2*v;
@@ -230,3 +244,18 @@ API void shade(int hq,int sel,int tone){
  }
 }
 
+
+API U depthPtr(void){return (U)depth;}
+API U surfacePtr(void){return (U)surface;}
+API U normalPtr(void){return (U)normals;}
+#ifdef ATLAS_LANE
+typedef struct { U i; F depth; U surface,normals,id; } Sample;
+API int fragments(Sample* dst,int capacity){
+ int n=0;
+ for(int i=0;i<W*H;i++)if(picks[i]){
+  if(n==capacity)return -1;
+  dst[n++]=(Sample){i,depth[i],surface[i],normals[i],picks[i]};
+ }
+ return n;
+}
+#endif

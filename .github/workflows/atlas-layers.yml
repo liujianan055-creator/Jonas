@@ -1,4 +1,4 @@
-name: Verify the unchanged rasterizer with a compact motion buffer
+name: Verify scalar interpolation order
 on:
   push:
     branches: [candidate/engine-section-v110]
@@ -15,11 +15,16 @@ jobs:
       - run: |
           set -eu
           cd tests/parallel
-          for kind in engine lane; do
-            cp base.c raster.c
-            if [ "$kind" = "lane" ]; then sed -i 's/PIX 3300000/PIX 700000/' raster.c; fi
-            python3 -m ziglang cc -target wasm32-freestanding -nostdlib -fno-builtin -ffast-math -O3 -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all -Wl,-Map=layout.txt -o "$kind.wasm" raster.c
+          for kind in engine lane reverse reverseLane; do
+            opt=""
+            cp raster.c compile.c
+            case "$kind" in
+              lane|reverseLane) opt="-DATLAS_LANE";;
+            esac
+            case "$kind" in
+              reverse*) sed -i 's/z1\*u,z2\*v/z2*v,z1*u/' compile.c;;
+            esac
+            python3 -m ziglang cc -target wasm32-freestanding -nostdlib -fno-builtin -ffast-math -O3 -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all $opt -o "$kind.wasm" compile.c
             sha256sum "$kind.wasm"
-            grep -E 'depth|picks|normals|surface|target|\.bss\.(H|W)$' layout.txt || cat layout.txt
             echo "BUILT $kind $(base64 -w0 "$kind.wasm")"
           done
