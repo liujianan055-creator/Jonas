@@ -2,7 +2,7 @@ name: Build isolated depth layers
 on:
   push:
     branches: [candidate/engine-section-v110]
-    paths: ['tests/parallel/raster.c', '.github/workflows/atlas-layers.yml']
+    paths: ['tests/parallel/layers.c', 'tests/parallel/raster.c', '.github/workflows/atlas-layers.yml']
 permissions:
   contents: read
 jobs:
@@ -16,10 +16,10 @@ jobs:
           set -eu
           cd tests/parallel
           for kind in engine lane base; do
-            opt=""; src=raster.c
+            opt=""; src="raster.c layers.c"
             if [ "$kind" = "lane" ]; then opt="-DATLAS_LANE"; fi
             if [ "$kind" = "base" ]; then src=base.c; fi
-            python3 -m ziglang cc -target wasm32-freestanding -nostdlib -fno-builtin -ffast-math -O3 -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all $opt -o "$kind.wasm" "$src"
+            python3 -m ziglang cc -target wasm32-freestanding -nostdlib -fno-builtin -ffast-math -O3 -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all $opt -o "$kind.wasm" $src
             sha256sum "$kind.wasm"
             echo "BUILT $kind $(base64 -w0 "$kind.wasm")"
           done

@@ -14,12 +14,13 @@ typedef float F;
 #else
 #define PIX 3300000
 #endif
-static U target[PIX], surface[PIX], picks[PIX], normals[PIX];
-static F depth[PIX];
+static U target[PIX];
+U surface[PIX], picks[PIX], normals[PIX];
+F depth[PIX];
 typedef struct {F x,y,z,nx,ny,nz,tone;} Vertex;
 typedef struct {F x,y,z,nx,ny,nz,tone,s,t;int c;} Point;
 static Point work[32000];
-static int W,H;
+int W,H;
 static F S,sy,cy,se,ce,ox,oy,ca,sa,cb,sb,ax,plane;
 static int cut;
 API U colorPtr(void){return (U)target;}
@@ -238,20 +239,3 @@ API void shade(int hq,int sel,int tone){
   target[k]=pack(r,g,b);
  }
 }
-
-
-// Imported fragments stay unshaded until depth has been resolved in submission order.
-API U depthPtr(void){return (U)depth;}
-API U surfacePtr(void){return (U)surface;}
-API U normalPtr(void){return (U)normals;}
-#ifdef ATLAS_LANE
-typedef struct { U i; F depth; U surface,normals,id; } Sample;
-API int fragments(Sample* dst,int capacity){
- int n=0;
- for(int i=0;i<W*H;i++)if(picks[i]){
-  if(n==capacity)return -1;
-  dst[n++]=(Sample){i,depth[i],surface[i],normals[i],picks[i]};
- }
- return n;
-}
-#endif
