@@ -24,22 +24,11 @@ static F S,sy,cy,se,ce,ox,oy,ca,sa,cb,sb,ax,plane;
 static int cut;
 API U colorPtr(void){return (U)target;}
 API U idPtr(void){return (U)picks;}
-// Imported fragments stay unshaded until depth has been resolved in submission order.
-API U depthPtr(void){return (U)depth;}
-API U surfacePtr(void){return (U)surface;}
-API U normalPtr(void){return (U)normals;}
 #ifdef ATLAS_LANE
-typedef struct { U i; F depth; U surface,normals,id; } Sample;
-API int fragments(Sample* dst,int capacity){
- int n=0;
- for(int i=0;i<W*H;i++)if(picks[i]){
-  if(n==capacity)return -1;
-  dst[n++]=(Sample){i,depth[i],surface[i],normals[i],picks[i]};
- }
- return n;
-}
+#define FAST_PIX 1
 #else
 #define FAST_PIX 702000
+#endif
 static F depth0[FAST_PIX];
 static U mat0[FAST_PIX],pick0[FAST_PIX],norm0[FAST_PIX];
 API void retain(void){
@@ -52,7 +41,6 @@ API void restore(void){
   depth[i]=depth0[i];picks[i]=pick0[i];surface[i]=mat0[i];normals[i]=norm0[i];
  }
 }
-#endif
 // Conservative depth hierarchy. A stale minimum can only cause extra work:
 // depth grows monotonically until the next begin. Never reuse across cameras.
 static F zmin[PIX/64+4096];
@@ -251,3 +239,19 @@ API void shade(int hq,int sel,int tone){
  }
 }
 
+
+// Imported fragments stay unshaded until depth has been resolved in submission order.
+API U depthPtr(void){return (U)depth;}
+API U surfacePtr(void){return (U)surface;}
+API U normalPtr(void){return (U)normals;}
+#ifdef ATLAS_LANE
+typedef struct { U i; F depth; U surface,normals,id; } Sample;
+API int fragments(Sample* dst,int capacity){
+ int n=0;
+ for(int i=0;i<W*H;i++)if(picks[i]){
+  if(n==capacity)return -1;
+  dst[n++]=(Sample){i,depth[i],surface[i],normals[i],picks[i]};
+ }
+ return n;
+}
+#endif

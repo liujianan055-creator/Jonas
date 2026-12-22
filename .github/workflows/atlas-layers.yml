@@ -15,10 +15,11 @@ jobs:
       - run: |
           set -eu
           cd tests/parallel
-          for kind in engine lane; do
-            opt=""
+          for kind in engine lane base; do
+            opt=""; src=raster.c
             if [ "$kind" = "lane" ]; then opt="-DATLAS_LANE"; fi
-            python3 -m ziglang cc -target wasm32-freestanding -nostdlib -fno-builtin -ffast-math -O3 -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all $opt -o "$kind.wasm" raster.c
+            if [ "$kind" = "base" ]; then src=base.c; fi
+            python3 -m ziglang cc -target wasm32-freestanding -nostdlib -fno-builtin -ffast-math -O3 -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all $opt -o "$kind.wasm" "$src"
             sha256sum "$kind.wasm"
             echo "BUILT $kind $(base64 -w0 "$kind.wasm")"
           done
