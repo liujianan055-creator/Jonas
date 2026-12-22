@@ -22,6 +22,8 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   const res=await p.goto(base+'index.html');
   assert.equal(hash(await res.body()),urls['index.html']);
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
+  assert.equal(await p.locator('.brand small').textContent(),'v1.10');
+  console.log('PUBLIC VERSION v1.10');
   const first=await p.evaluate(()=>[parts.length,s.yaw,EngineRenderer.active,!!(lastPick||EngineRenderer.testIds()).some(Boolean)]);
   assert(first[0]===253&&first[3]);
   const b=await p.locator('#model').boundingBox();
@@ -33,8 +35,8 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   });
   assert.equal(slots,24);console.log('PUBLIC ENGINE',first,slots);
   await p.screenshot({path:'evidence/online.png'});
-  await p.goto(base+'compare.html#all/cross');await p.waitForFunction(()=>document.getElementById('progress').hidden);
-  assert.equal(await p.locator('#viewpoint').inputValue(),'cross');await p.locator('#after').click();assert.equal(await p.locator('#split').inputValue(),'0');
+  await p.goto(base+'compare.html#all/oblique');await p.waitForFunction(()=>document.getElementById('progress').hidden);
+  assert.equal(await p.locator('#viewpoint').inputValue(),'oblique');await p.locator('#after').click();assert.equal(await p.locator('#split').inputValue(),'0');
   const delta=await p.evaluate(()=>{
    let [a,b]=['old','now'].map(k=>{let c=document.getElementById(k);return c.getContext('2d').getImageData(0,0,c.width,c.height).data});
    return a.reduce((n,v,i)=>n+(v!==b[i]),0)
@@ -48,8 +50,13 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   await p.goto(base+'progress.html');
   for(const width of [390,1280]){
    await p.setViewportSize({width,height:844});
-   await p.waitForFunction(()=>document.images.length>=4&&Array.from(document.images).every(m=>m.complete&&m.naturalWidth>100));
+   await p.waitForFunction(()=>document.images.length===8&&Array.from(document.images).every(m=>m.complete&&m.naturalWidth>100));
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   for(const [title,route] of [['纵剖','cut'],['分解','explode'],['外观','solid'],['局部剖','oblique']]){
+    await p.getByRole('button',{name:title,exact:true}).click();
+    assert.equal(await p.locator('#compare').getAttribute('href'),'compare.html#all/'+route);
+    assert.equal(await p.locator('.view:not([hidden]) img').count(),2)
+   }
    console.log('PUBLIC PROGRESS',width,await p.locator('img').count());
    await p.screenshot({path:'evidence/progress-'+width+'.png',fullPage:true})
   }

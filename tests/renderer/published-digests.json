@@ -1,8 +1,10 @@
 {
-  "index.html": "a4c02bd474dcb0712813b87eac9622576b768a9b10f76c6507240e8cd5c1246e",
-  "compare.html": "e662d57c0b99aa6223824ab6ed7d80e25ace86b148d3b85cb58c70dd975da15a",
-  "mounts.html": "e4a245a1806031eab6289b8a1062f5fabc1a10bad9f0da66a2c6976d24f849ae",
-  "stator.html": "7ccd4d731cc5da7791ff1a9eb2d0c2e4e65eec41ccaad733494e97aa3f0a0b5d",
-  "progress.html": "5132c11ffc7a7cac9f5e2cd8b57acf751b14748b6101c0ed8efc028ed8a9e637",
-  "v1.8-stable.html": "c98bd3e691b655e9280522c125c2bcfd21d1334752877f5962e802c8f42eff93"
+  "index.html": "5c88a131ce1044e3b6ac1d8d129bc3bc5facdc11e175fe4828530f0b769e2e2e",
+  "compare.html": "dee7278bcaaf8699d5855f8c1cd064378bf0faccecb3224bac81317cbd8edfaf",
+  "progress.html": "32d5cce88d82dabeb56f6bfa1b81bab77bda3cf2a731070a3bf19e950b7074aa",
+  "mounts.html": "388e23a39e2b3c0987c6201d8c5ec7af8d0efc986bced412b5c4eadd4dcca7cc",
+  "stator.html": "b1cb0d0038e44db5a93686f9733ec35fa603e041505f9086b3c732b55e3451b5",
+  "v1.9-stable.html": "a4c02bd474dcb0712813b87eac9622576b768a9b10f76c6507240e8cd5c1246e",
+  "compare-v19.html": "e662d57c0b99aa6223824ab6ed7d80e25ace86b148d3b85cb58c70dd975da15a",
+  "progress-v19.html": "5132c11ffc7a7cac9f5e2cd8b57acf751b14748b6101c0ed8efc028ed8a9e637"
 }
