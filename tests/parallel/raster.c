@@ -8,28 +8,18 @@ typedef float F;
 #define absf(a) __builtin_fabsf(a)
 #define root(a) __builtin_sqrtf(a)
 #define clip(a) min(1.f,max(0.f,a))
-// A lane only draws the moving whole engine. It never allocates HD or animation buffers.
-#ifdef ATLAS_LANE
-#define PIX 700000
-#else
 #define PIX 3300000
-#endif
-static U target[PIX];
-U surface[PIX], picks[PIX], normals[PIX];
-F depth[PIX];
+static U target[PIX], surface[PIX], picks[PIX], normals[PIX];
+static F depth[PIX];
 typedef struct {F x,y,z,nx,ny,nz,tone;} Vertex;
 typedef struct {F x,y,z,nx,ny,nz,tone,s,t;int c;} Point;
 static Point work[32000];
-int W,H;
+static int W,H;
 static F S,sy,cy,se,ce,ox,oy,ca,sa,cb,sb,ax,plane;
 static int cut;
 API U colorPtr(void){return (U)target;}
 API U idPtr(void){return (U)picks;}
-#ifdef ATLAS_LANE
-#define FAST_PIX 1
-#else
 #define FAST_PIX 702000
-#endif
 static F depth0[FAST_PIX];
 static U mat0[FAST_PIX],pick0[FAST_PIX],norm0[FAST_PIX];
 API void retain(void){
@@ -239,3 +229,4 @@ API void shade(int hq,int sel,int tone){
   target[k]=pack(r,g,b);
  }
 }
+
