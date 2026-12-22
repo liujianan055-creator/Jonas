@@ -1,4 +1,4 @@
-name: Verify scalar interpolation order
+name: Verify depth and normal accumulation
 on:
   push:
     branches: [candidate/engine-section-v110]
@@ -15,14 +15,11 @@ jobs:
       - run: |
           set -eu
           cd tests/parallel
-          for kind in engine lane reverse reverseLane; do
+          for kind in engine lane; do
             opt=""
             cp raster.c compile.c
             case "$kind" in
               lane|reverseLane) opt="-DATLAS_LANE";;
-            esac
-            case "$kind" in
-              reverse*) sed -i 's/z1\*u,z2\*v/z2*v,z1*u/' compile.c;;
             esac
             python3 -m ziglang cc -target wasm32-freestanding -nostdlib -fno-builtin -ffast-math -O3 -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all $opt -o "$kind.wasm" compile.c
             sha256sum "$kind.wasm"

@@ -72,6 +72,10 @@ static inline F layerDepth(F z,F a,F b){
 #pragma clang fp reassociate(off)
  return (z+a)+b;
 }
+static inline F lengthSquared(F nx,F ny,F nz){
+#pragma clang fp reassociate(off)
+ return ((ny*ny+.000001f)+nx*nx)+nz*nz;
+}
 static inline void tri(const Point *a,const Point *b,const Point *c,U mat,U pid){
  if(a->c&b->c&c->c)return;
  F dx1=b->x-a->x, dy1=b->y-a->y,dx2=c->x-a->x,dy2=c->y-a->y;
@@ -119,7 +123,7 @@ static inline void tri(const Point *a,const Point *b,const Point *c,U mat,U pid)
    if(z<=depth[k])continue;
    if(test&&(a->s+s1*u+s2*v>0)&&(a->t+t1*u+t2*v>0))continue;
    F nx=a->nx+nx1*u+nx2*v,ny=a->ny+ny1*u+ny2*v,nz=a->nz+nz1*u+nz2*v;
-   F fac=(nz<0?-127.f:127.f)/root(nx*nx+ny*ny+nz*nz+.000001f);
+   F fac=(nz<0?-127.f:127.f)/root(lengthSquared(nx,ny,nz));
    F tone=a->tone+u*(b->tone-a->tone)+v*(c->tone-a->tone);
    normals[k]=((U)(nx*fac+127.5f))|((U)(ny*fac+127.5f)<<8)|((U)(nz*fac+127.5f)<<16)|((U)(tone*255.f)<<24);
    surface[k]=mat;depth[k]=z;picks[k]=pid;
