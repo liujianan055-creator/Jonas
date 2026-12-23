@@ -1,0 +1,22 @@
+name: Check whole engine and matched views
+on:
+  push:
+    branches: [candidate/whole-perspective-01]
+    paths: ['preview-v111.html', 'tests/lens/*.cjs', '.github/workflows/lens-qa.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lens, preview, studies, hq]
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tests/lens/${{ matrix.check }}.cjs
