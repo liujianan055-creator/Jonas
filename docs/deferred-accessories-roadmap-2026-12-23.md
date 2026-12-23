@@ -8,3 +8,6 @@ Do not start until core engine geometry, assembly, 3D depth, clarity and renderi
 - External fuel, oil, pneumatic, hydraulic lines and important electrical harnesses.
 - Verify geometry, mounting, routing and connections against applicable technical references; mark unverified details, do not invent. Reserve interfaces where practical without diverting current work.
 - Final integration, validation and offline export after core and accessory work. Documentation only; no model or release changes.
+
+## AGB optimization (deferred)
+Improve existing accessory gearbox housing geometry, proportions, mounting interfaces, internal gears, shafts and bearings, accessory drive interfaces, IGB/TGB/AGB power transmission, independent exploded/cutaway views and animated transmission. Verify against applicable technical references; do not invent internal geometry or gear ratios. No current model changes.
