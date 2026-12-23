@@ -8,3 +8,6 @@ Owner approved AMP Aero-style hierarchical disassembly as current core priority,
 - Documentation only; no model changes in this commit.
 
 - Add Booster (LPC) as a separately selectable module in the engine hierarchy, with independent assembled/exploded views and verified rotor/stator stages, interfaces and fan/LP shaft relationships. Apply the same four-level disassembly standards; preserve existing geometry and avoid duplicate parts.
+
+## Booster and Fan Frame scope refinement
+Owner screenshot reference: AMP Aero ATA 72-23, Booster (LP compressor) and fan frame. Visible assemblies: booster case/IGV (108 IGVs); stage 2 (74 blades/136 vanes); stage 3 (78/136); stage 4 (74/136); booster spool (LLP); VBV (12 doors, unison ring, 2 actuators); fan frame outer ring; fan frame (12 struts). Ninth assembly not visible. Counts and LLP designation are reference claims only, verify applicable technical data before implementation. Include independently selectable assemblies and hierarchical disassembly; retain existing geometry and avoid duplicates.
