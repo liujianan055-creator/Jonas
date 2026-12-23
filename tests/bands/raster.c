@@ -152,8 +152,15 @@ static inline void tri(const Point *a,const Point *b,const Point *c,U mat,U pid)
    if(u<-.00004f||v<-.00004f||u+v>1.00004f)continue;
    F z=layerDepth(a->z,z1*u,z2*v);
    if(z<=depth[k])continue;
+#ifdef ATLAS_BAND
+   // Band bounds change optimizer decisions. Match the scalar kernel's
+   // rounding order for plane tests and quantized normal components.
+   if(test&&(layerDepth(a->s,s1*u,s2*v)>0)&&(layerDepth(a->t,t1*u,t2*v)>0))continue;
+   F nx=layerDepth(a->nx,nx1*u,nx2*v),ny=layerDepth(a->ny,ny1*u,ny2*v),nz=layerDepth(a->nz,nz1*u,nz2*v);
+#else
    if(test&&(a->s+s1*u+s2*v>0)&&(a->t+t1*u+t2*v>0))continue;
    F nx=a->nx+nx1*u+nx2*v,ny=a->ny+ny1*u+ny2*v,nz=a->nz+nz1*u+nz2*v;
+#endif
    F fac=(nz<0?-127.f:127.f)/root(lengthSquared(nx,ny,nz));
    F tone=a->tone+u*(b->tone-a->tone)+v*(c->tone-a->tone);
    normals[k]=((U)(nx*fac+127.5f))|((U)(ny*fac+127.5f)<<8)|((U)(nz*fac+127.5f)<<16)|((U)(tone*255.f)<<24);
