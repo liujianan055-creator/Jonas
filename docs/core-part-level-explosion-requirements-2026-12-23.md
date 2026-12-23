@@ -6,3 +6,5 @@ Owner approved AMP Aero-style hierarchical disassembly as current core priority,
 - Highlight selected module and retain other modules as optional transparent spatial context.
 - Validate assembled and exploded views from multiple angles, geometry fidelity, reversible transforms, desktop/mobile clarity and performance; compare against reference behavior without copying proprietary assets. Preserve current core rendering/geometry priorities and defer ACC expansion until later.
 - Documentation only; no model changes in this commit.
+
+- Add Booster (LPC) as a separately selectable module in the engine hierarchy, with independent assembled/exploded views and verified rotor/stator stages, interfaces and fan/LP shaft relationships. Apply the same four-level disassembly standards; preserve existing geometry and avoid duplicate parts.
