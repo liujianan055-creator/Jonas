@@ -1,0 +1,27 @@
+name: Verify perspective raster kernels
+on:
+  push:
+    branches: [candidate/whole-perspective-01]
+    paths: ['tests/lens/raster.c', '.github/workflows/lens-build.yml']
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install ziglang==0.13.0
+      - run: |
+          set -eu
+          cd tests/lens
+          for kind in engine lane band; do
+            opt=""
+            case "$kind" in
+              lane) opt="-DATLAS_LANE";;
+              band) opt="-DATLAS_BAND";;
+            esac
+            python3 -m ziglang cc -target wasm32-freestanding -nostdlib -fno-builtin -ffast-math -O3 -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__heap_base -Wl,--strip-all $opt -o "$kind.wasm" raster.c
+            sha256sum "$kind.wasm"
+            echo "BUILT $kind $(base64 -w0 "$kind.wasm")"
+          done
