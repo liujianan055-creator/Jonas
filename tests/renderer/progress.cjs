@@ -33,6 +33,14 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
    assert.equal(await p.locator('.stator-list [data-eye]').count(),n);
    console.log('ASSEMBLY',group,n);
   }
+  for(const [nav,display,family,group] of [["fan","fan-view","fan","fan-shaft"],["hpt-rotor","d-hpt-rotor","sm52","sm52-row"],["lr-4","d-lr-4","sm54s4","sm54s4-nozzle"],["lpt-frame","trf-view","trf","trf-structure"]]){
+   await p.goto(file);
+   await p.locator('.other-views a[data-jump="'+group+'"]').click();
+   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
+   const details=await p.evaluate(()=>[s.nav,s.displayKey,s.hierarchyFamily,s.hpcAssemblyKey,s.hpcHierarchyLevel,!!s.presentationContext,
+    [...(EngineRenderer.active?EngineRenderer.testIds():lastPick)].some(Boolean),document.documentElement.scrollWidth-innerWidth]);
+   console.log('ASSEMBLY_LINK',group,JSON.stringify(details));assert.deepEqual(details,[nav,display,family,group,300,true,true,0]);
+  }
   assert.deepEqual(net,[]);assert.deepEqual(errors,[]);console.log('OFFLINE_PROGRESS_PASS',Object.keys(digests).length)
   // The links live on the website. A local file: document has an opaque
   // origin and Chromium may navigate to adjacent HTML instead of downloading.
