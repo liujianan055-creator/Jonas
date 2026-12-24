@@ -24,3 +24,14 @@ Owner-approved priority revision (2026-12-23): P0 module index, assembly/part hi
 - Fan isolation leaves model tiny: fit camera to visible selected Module/Assembly/Part bounds and usable viewport, center it, restore parent framing on navigation. Test mobile and desktop.
 - Booster selection leaves opaque engine overlapping displaced geometry: default module isolation for all modules, optional explicitly enabled ghosted whole-engine context; selected part opaque, relevant peers ghosted. Audit duplicate geometry, parent/child visibility and transforms. No overlapping original and exploded copies. Restore full engine on return.
 - Unify top Explosion entry and lower four-level controls into one state machine; lower controls appear as contextual controls, not independent mode. Synchronize levels, slider, reset and exit; verify reversible transitions and navigation. These three P0 defects precede further part expansion; retain existing picking/hide/restore requirements. Test Fan, Booster, HPC and all modules, mobile/desktop, online/offline release parity. Screenshot observations only; root causes require code inspection. Preserve fixed preview URL and main development branch. Documentation only.
+
+## 2026-12-24 latest owner-approved scheduling revision (supersedes earlier index-first and ACC-later scheduling)
+1. Fix the three P0 interaction defects above first.
+2. Complete ACC/accessory drive and associated accessories.
+3. Complete front/rear engine mounts.
+4. Complete Electrical: harnesses, sensors, connectors and relevant interfaces.
+5. Supplement important externals and piping, correct unintended intersections.
+6. Consolidate Module/Assembly/Part navigation and index UI after geometry scope is complete.
+7. Finish part-level reversible explosion, picking, ghosting, hide/restore and visual polish.
+8. Validate performance and release online and offline packages.
+Maintain stable part IDs, parent-child assembly relationships, module ownership and local transforms during every modeling stage; defer index UI reorganization, not underlying data integrity. Preserve existing working interactions and fix regressions. Verify technical data and flag unverified geometry. No change to fixed preview URL or main development line. This is a scheduling/documentation update only.
