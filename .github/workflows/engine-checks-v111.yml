@@ -1,29 +1,39 @@
-name: Review offline package and assembly selection
+name: Check standalone and extracted offline readers on Windows
 on:
   push:
     branches: [candidate/engine-checks-v111]
+    paths: ['.github/workflows/engine-checks-v111.yml', 'tests/renderer/windows.cjs']
 permissions:
   contents: read
 jobs:
-  inspect:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        check: [progress]
-    runs-on: ubuntu-latest
-    timeout-minutes: 16
+        browser: [msedge, chrome]
+    env:
+      ENGINE_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - name: Verify all four portable documents
-        if: matrix.check == 'offline'
+      - run: npm install --no-save playwright
+      - name: Open the unchanged download in a local folder
+        shell: pwsh
         run: |
-          unzip -q CFM56-7B-v1.11-offline.zip -d portable
-          for f in index.html compare.html mounts.html stator.html; do cmp "$f" "portable/$f"; done
-      - run: node tests/renderer/${{ matrix.check }}.cjs
-      - name: Operate the extracted reader with network disabled
-        if: matrix.check == 'offline'
-        run: node tests/renderer/offline.cjs v1.10-stable.html portable/index.html
+          $ErrorActionPreference = 'Stop'
+          $suffix = if ($env:ENGINE_BROWSER -eq 'msedge') { 'Microsoft\Edge\Application\msedge.exe' } else { 'Google\Chrome\Application\chrome.exe' }
+          $exe = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | ForEach-Object { Join-Path $_ $suffix } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $exe) { throw 'Installed browser not found' }
+          $env:CHROMIUM_EXECUTABLE = $exe
+          Expand-Archive -LiteralPath CFM56-7B-v1.11-offline.zip -DestinationPath '发动机 离线测试/整套'
+          node tests/renderer/windows.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/renderer/offline.cjs v1.10-stable.html '发动机 离线测试/整机 v1.11.html'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/renderer/offline.cjs v1.10-stable.html '发动机 离线测试/整套/index.html'
