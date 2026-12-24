@@ -19,3 +19,8 @@ Bidirectional Module/Assembly/Part tree, 3D picking and detail panel synchroniza
 
 
 Owner-approved priority revision (2026-12-23): P0 module index, assembly/part hierarchy, reversible multilevel explosion and synchronized individual picking/hide/restore. P1 reduce unintended intersections and correct assembly relationships; modestly supplement important externals, not exhaustive piping. P2 defer further broad geometry/rendering polish; preserve current quality and fix regressions. Detailed ACC/accessories remain later. This supersedes earlier geometry-first scheduling.
+
+## 2026-12-24 owner-approved P0 interaction defects
+- Fan isolation leaves model tiny: fit camera to visible selected Module/Assembly/Part bounds and usable viewport, center it, restore parent framing on navigation. Test mobile and desktop.
+- Booster selection leaves opaque engine overlapping displaced geometry: default module isolation for all modules, optional explicitly enabled ghosted whole-engine context; selected part opaque, relevant peers ghosted. Audit duplicate geometry, parent/child visibility and transforms. No overlapping original and exploded copies. Restore full engine on return.
+- Unify top Explosion entry and lower four-level controls into one state machine; lower controls appear as contextual controls, not independent mode. Synchronize levels, slider, reset and exit; verify reversible transitions and navigation. These three P0 defects precede further part expansion; retain existing picking/hide/restore requirements. Test Fan, Booster, HPC and all modules, mobile/desktop, online/offline release parity. Screenshot observations only; root causes require code inspection. Preserve fixed preview URL and main development branch. Documentation only.
