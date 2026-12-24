@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [offline, hierarchy, rotor, stator, progress]
+        check: [offline, hierarchy, rotor, stator, progress, sleeve, hpt, lpt, dock, trf, check-preview, motion-browser, check-studies, lens]
     runs-on: ubuntu-latest
     timeout-minutes: 16
     steps:

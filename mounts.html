@@ -579,6 +579,35 @@ header .brand small{font:13px var(--mono);color:#80cfc5}
 .stator-item.off{opacity:1}
 .stator-item.off .pick{opacity:.57}
 .stator-item.off .stator-count,.stator-item.off .eye{color:#ffd299}
+
+/* D254: compact Removed Parts stays inside the existing directory or tool
+   strip. No new canvas row, no model overlay, no geometry/render changes. */
+#removedParts.removed-in-panel{position:relative;inset:auto;width:auto;max-width:none;max-height:55%;min-height:0;flex:0 0 auto;margin:4px 6px;padding:4px 6px;box-shadow:none;display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y}
+#removedParts.removed-in-panel .removed-top,#removedParts.removed-in-panel .removed-actions{flex-shrink:0;gap:3px}
+#removedParts.removed-in-panel .removed-top button{height:30px;min-height:30px;width:100%;justify-content:flex-start;color:var(--active)}
+#removedParts.removed-in-panel .removed-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y;margin:2px 0}
+#removedParts.removed-in-panel .removed-row{min-height:35px;gap:4px}
+#removedParts.removed-in-panel .removed-row strong,#removedParts.removed-in-panel .removed-row small{white-space:normal;overflow-wrap:anywhere;line-height:1.25;text-overflow:clip}
+#removedParts.removed-in-panel .removed-actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+#removedParts.removed-in-panel .removed-actions button{height:30px;min-height:30px;flex:none;padding-inline:6px}
+#panel:has(> #removedParts.removed-in-panel:not([hidden])) > .scroll{flex:1 1 auto;min-height:0}
+.tools.removed-dock-ready{padding-right:78px!important}
+.tools.removed-dock-ready #views{min-width:0;flex:1 1 auto;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.tools.removed-dock-ready #views button{flex:none}
+.tools.removed-dock-ready .sidebuttons{flex-shrink:0}
+.tools.removed-dock-ready #viewportSelection.docked{right:78px}
+.tools.removed-dock-active #views,.tools.removed-dock-active .sidebuttons,.tools.removed-dock-active #viewportSelection.docked{visibility:hidden}
+#removedParts.removed-in-tools{position:absolute;inset:0 7px 0 auto;max-width:70px;width:auto;padding:3px;border:1px solid #456477;border-radius:10px;box-shadow:none;background:#0e1823;display:flex;align-items:center;color:#e7f0f6;overflow:hidden}
+#removedParts.removed-in-tools .removed-top{flex:none;flex-wrap:nowrap}
+#removedParts.removed-in-tools button{height:34px;min-height:34px;padding-inline:5px;flex:none}
+#removedParts.removed-in-tools .removed-top button{color:var(--active)}
+#removedParts.removed-in-tools.removed-expanded{left:7px;max-width:none;gap:5px}
+#removedParts.removed-in-tools .removed-list{display:flex;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;touch-action:pan-x;margin:0;align-items:center}
+#removedParts.removed-in-tools .removed-row{flex:0 0 auto;max-width:none;border:0;border-right:1px solid #304859;padding:0 5px;align-items:center}
+#removedParts.removed-in-tools .removed-row strong,#removedParts.removed-in-tools .removed-row small{overflow:visible;text-overflow:clip;white-space:nowrap;font-size:11px;line-height:1.2}
+#removedParts.removed-in-tools .removed-actions{flex:none;gap:2px;flex-wrap:nowrap;overflow:auto;scrollbar-width:thin;max-width:35%}
+#removedParts.removed-in-tools .removed-actions button{height:30px;min-height:30px}
+@media(max-height:480px){#removedParts.removed-in-tools button{height:28px;min-height:28px}#removedParts.removed-in-panel .removed-top button,#removedParts.removed-in-panel .removed-actions button{min-height:26px;height:26px}}
 </style>
 </head>
 <body>
@@ -5889,6 +5918,15 @@ const trfHierarchyGroups=[
 ];
 const trfHierarchyById=new Map(trfHierarchyGroups.flatMap(g=>g.ids.map(id=>[id,g])));
 const trfWholePart=p=>!!p&&trfHierarchyById.has(p.id)&&trfHierarchyById.get(p.id).key!=='trf-structure';
+// D255: the three load-path observation regions are one teaching assembly,
+// not three newly claimed removable parts. The raw maintenance views survive.
+const trfFrameMember=p=>globalThis.__cfmTRFFrameWhole!==false&&globalThis.__cfmTRFHierarchy!==false&&!!p&&trfHierarchyById.get(p.id)?.key==='trf-structure';
+const trfFrameMembers=p=>trfFrameMember(p)?trfHierarchyGroups[0].ids.slice():[];
+const trfFrameId=p=>trfFrameMember(p)?'trfOuterCase':null;
+const trfFrameMode=(st,p)=>trfFrameMember(p)&&st.hierarchyFamily==='trf'&&hpcHierarchyActive(st)&&st.displayKey==='trf-view'&&!!st.displayIds?.includes(p.id);
+const trfFrameStudy=st=>st.scope==='part'&&st.trfframe&&trfFrameMember(st.part);
+const trfFrameMaskApplies=(st,p)=>!trfFrameMember(p)||hpcInstanceScope(st)&&(!st.nav||!!st.displayKey||!Nav.nodes[st.nav]?.aux);
+
 const trfHierarchyIds=ids=>ids?.length===trfHierarchyById.size&&ids.every(id=>trfHierarchyById.has(id));
 const trfAssemblyRows=[[trfHierarchyGroups[0].ids,trfHierarchyGroups[1].ids,trfHierarchyGroups[6].ids],
  [trfHierarchyGroups[2].ids,trfHierarchyGroups[3].ids,trfHierarchyGroups[4].ids,trfHierarchyGroups[5].ids]];
@@ -6006,8 +6044,77 @@ const trfAssemblyPlan=trfRowsPlan(trfAssemblyRows),trfPartPlan=trfRowsPlan(trfPa
   // A main-view mask must not empty a diagnostic view that uses the same ID.
   return hpcInstanceScope(st)&&(!st.nav||!!st.displayKey||!Nav.nodes[st.nav]?.aux);
  }
- const wholeObservationId=p=>trfWholePart(p)?p.id:sm55WholeId(p)||combustorWholeId(p)||sm61WholeId(p)||hpcRotorWholeId(p)||(hpcStatorWholePart(p)||frontBearingRow(p)||frontSumpWholePart(p)||fanWholePart(p)||boosterWholePart(p)||vbvDoorRow(p)||ogvWholePart(p)?p.id:null);
- const wholeObservationMembers=p=>hpcRotorWholePart(p)?hpcRotorWholeMembers(p):sm55WholeId(p)?sm55WholeMembers(p):trfWholePart(p)||hpcStatorWholePart(p)||frontBearingRow(p)||frontSumpWholePart(p)||fanWholePart(p)||boosterWholePart(p)||sm61WholeId(p)||vbvDoorRow(p)||ogvWholePart(p)?[p.id]:combustorWholeMembers(p);
+ // D246: original SM52 bodies remain independent observation IDs. The
+ // rotor row has two distinct teaching populations; whole-row visibility
+ // is recorded per population, just like D222's individual slot masks.
+ const hptRotorWholePart=p=>globalThis.__cfmHPTRotorWhole!==false&&!!p&&sm52HierarchyById.has(p.id);
+ const hptRotorWholeRow=p=>hptRotorWholePart(p)&&hptRotorObservationRow(p);
+ const hptRotorWholeMode=(st,p)=>hptRotorWholePart(p)&&st.mode==='structure'&&st.scope==='nav'&&sm52LearningKeys.has(st.displayKey)&&!!st.displayIds?.includes(p.id);
+ const hptRotorMaskApplies=(st,p)=>!hptRotorWholePart(p)||hpcInstanceScope(st)&&(!st.nav||!!st.displayKey||!Nav.nodes[st.nav]?.aux);
+ // D247: integral forward support + inducer retain separate observation
+ // IDs, but share one physical body mask and full-body learning view.
+ // A brazed nozzle doublet is the smallest selectable physical segment.
+ const sm51WholePart=p=>globalThis.__cfmSM51Whole!==false&&!!p&&sm51HierarchyById.has(p.id);
+ const sm51WholeMembers=p=>!sm51WholePart(p)?[]:['foreinner','inducer'].includes(p.id)?['foreinner','inducer']:[p.id];
+ const sm51WholeId=p=>sm51WholeMembers(p)[0]||null;
+ const sm51WholeRow=p=>sm51WholePart(p)&&hptSegmentObservation(p);
+ const sm51WholeMode=(st,p)=>sm51WholePart(p)&&st.mode==='structure'&&st.scope==='nav'&&st.displayKey==='d-nozzle'&&!!st.displayIds?.includes(p.id);
+ const sm51WholeLabel=p=>sm51WholeRow(p)?p.name+'整排（21双联段）':sm51WholeId(p)==='foreinner'?'前内支承及一体引气器':p.name;
+ const sm51MaskApplies=(st,p)=>!sm51WholePart(p)||hpcInstanceScope(st)&&(!st.nav||!!st.displayKey||!Nav.nodes[st.nav]?.aux);
+ const sm51BodyStudy=st=>st.scope==='part'&&st.sm51body&&sm51WholeMembers(st.part).length>1;
+ // D248: original four shroud assembly identities; complete carrier and
+ // three independent repeated hardware masks, not invented physical parts.
+ const sm53WholePart=p=>globalThis.__cfmSM53Whole!==false&&globalThis.__cfmSM53ShroudHierarchy!==false&&!!p&&sm53ShroudById.has(p.id);
+ const sm53WholeRow=p=>sm53WholePart(p)&&shroudObservationRow(p);
+ const sm53WholeMode=(st,p)=>sm53WholePart(p)&&st.mode==='structure'&&st.scope==='nav'&&st.displayKey==='d-shroud-ring'&&!!st.displayIds?.includes(p.id);
+ const sm53MaskApplies=(st,p)=>!sm53WholePart(p)||hpcInstanceScope(st)&&(!st.nav||!!st.displayKey||!Nav.nodes[st.nav]?.aux);
+ // D249: six existing LPT inlet identities. Each of the 24 four-vane
+ // nozzle segments is independent of the five separate continuous parts.
+ const sm53InletWholePart=p=>globalThis.__cfmSM53InletWhole!==false&&globalThis.__cfmSM53InletHierarchy!==false&&!!p&&sm53InletById.has(p.id);
+ const sm53InletWholeRow=p=>sm53InletWholePart(p)&&lpt1LearningSegment(p);
+ const sm53InletWholeMode=(st,p)=>sm53InletWholePart(p)&&st.mode==='structure'&&st.scope==='nav'&&st.displayKey==='d-lpt-inlet'&&!!st.displayIds?.includes(p.id);
+ const sm53InletMaskApplies=(st,p)=>!sm53InletWholePart(p)||hpcInstanceScope(st)&&(!st.nav||!!st.displayKey||!Nav.nodes[st.nav]?.aux);
+ // D250: the original first-stage blade and crown are one learning body.
+ const sm54S1WholePart=p=>globalThis.__cfmSM54S1Whole!==false&&globalThis.__cfmSM54Stage1Hierarchy!==false&&!!p&&sm54Stage1ById.has(p.id);
+ const sm54S1WholeMembers=p=>!sm54S1WholePart(p)?[]:['lr1','lc1'].includes(p.id)?['lr1','lc1']:[p.id];
+ const sm54S1WholeId=p=>sm54S1WholeMembers(p)[0]||null;
+ const sm54S1WholeRow=p=>sm54S1WholePart(p)&&lptStage1Observed(p);
+ const sm54S1WholeMode=(st,p)=>sm54S1WholePart(p)&&st.mode==='structure'&&st.scope==='nav'&&st.displayKey==='d-lr-1'&&!!st.displayIds?.includes(p.id);
+ const sm54S1MaskApplies=(st,p)=>!sm54S1WholePart(p)||hpcInstanceScope(st)&&(!st.nav||!!st.displayKey||!Nav.nodes[st.nav]?.aux);
+ const sm54S1BodyStudy=st=>st.scope==='part'&&st.sm54s1body&&sm54S1WholeMembers(st.part).length>1;
+ const sm54S1WholeLabel=p=>sm54S1WholeId(p)==='lr1'?'一级完整动叶整排（含同片叶冠）':sm54S1WholeRow(p)?p.name+'整组（24封严段）':p.name;
+ // D251: retain the two stable observation IDs for each complete rotor
+ // blade and each brazed nozzle segment. The row mask is independent of
+ // each original stage-specific slot/marker and of the other rows.
+ const sm54S2WholePart=p=>globalThis.__cfmSM54S2Whole!==false&&globalThis.__cfmSM54Stage2Hierarchy!==false&&!!p&&sm54Stage2ById.has(p.id);
+ const sm54S2WholeMembers=p=>!sm54S2WholePart(p)?[]:['lr2','lc2'].includes(p.id)?['lr2','lc2']:['ln2','lis2'].includes(p.id)&&rearNozzleLearningSegment(p)?['ln2','lis2']:[p.id];
+ const sm54S2WholeId=p=>sm54S2WholeMembers(p)[0]||null;
+ const sm54S2WholeRow=p=>sm54S2WholePart(p)&&(lptStage2Observed(p)||rearNozzleLearningSegment(p));
+ const sm54S2WholeMode=(st,p)=>sm54S2WholePart(p)&&st.mode==='structure'&&st.scope==='nav'&&st.displayKey==='d-lr-2'&&!!st.displayIds?.includes(p.id);
+ const sm54S2MaskApplies=(st,p)=>!sm54S2WholePart(p)||hpcInstanceScope(st)&&(!st.nav||!!st.displayKey||!Nav.nodes[st.nav]?.aux);
+ const sm54S2BodyStudy=st=>st.scope==='part'&&st.sm54s2body&&!lpt1SegmentStudy(st)&&sm54S2WholeMembers(st.part).length>1;
+ const sm54S2WholeLabel=p=>sm54S2WholeId(p)==='lr2'?'二级完整动叶整排（含同片叶冠）':sm54S2WholeId(p)==='ln2'?'二级完整导向器整排（含同段钎焊内气封）':sm54S2WholeRow(p)?p.name+'整组（18封严段）':p.name;
+ // D252: third-stage rows have independent identities and the original 20 seven-vane segments.
+ // D253: fourth-stage rows have independent identities and the original 22 six-vane segments.
+ const sm54S3WholePart=p=>globalThis.__cfmSM54S3Whole!==false&&globalThis.__cfmSM54Stage3Hierarchy!==false&&!!p&&sm54Stage3ById.has(p.id);
+ const sm54S4WholePart=p=>globalThis.__cfmSM54S4Whole!==false&&globalThis.__cfmSM54Stage4Hierarchy!==false&&!!p&&sm54Stage4ById.has(p.id);
+ const sm54S3WholeMembers=p=>!sm54S3WholePart(p)?[]:['lr3','lc3'].includes(p.id)?['lr3','lc3']:['ln3','lis3'].includes(p.id)&&rearNozzleLearningSegment(p)?['ln3','lis3']:[p.id];
+ const sm54S4WholeMembers=p=>!sm54S4WholePart(p)?[]:['lr4','lc4'].includes(p.id)?['lr4','lc4']:['ln4','lis4'].includes(p.id)&&rearNozzleLearningSegment(p)?['ln4','lis4']:[p.id];
+ const sm54S3WholeId=p=>sm54S3WholeMembers(p)[0]||null;
+ const sm54S4WholeId=p=>sm54S4WholeMembers(p)[0]||null;
+ const sm54S3WholeRow=p=>sm54S3WholePart(p)&&(lptStage3Observed(p)||rearNozzleLearningSegment(p));
+ const sm54S4WholeRow=p=>sm54S4WholePart(p)&&(lptStage4Observed(p)||rearNozzleLearningSegment(p));
+ const sm54S3WholeMode=(st,p)=>sm54S3WholePart(p)&&st.mode==='structure'&&st.scope==='nav'&&st.displayKey==='d-lr-3'&&!!st.displayIds?.includes(p.id);
+ const sm54S4WholeMode=(st,p)=>sm54S4WholePart(p)&&st.mode==='structure'&&st.scope==='nav'&&st.displayKey==='d-lr-4'&&!!st.displayIds?.includes(p.id);
+ const sm54S3MaskApplies=(st,p)=>!sm54S3WholePart(p)||hpcInstanceScope(st)&&(!st.nav||!!st.displayKey||!Nav.nodes[st.nav]?.aux);
+ const sm54S4MaskApplies=(st,p)=>!sm54S4WholePart(p)||hpcInstanceScope(st)&&(!st.nav||!!st.displayKey||!Nav.nodes[st.nav]?.aux);
+ const sm54S3BodyStudy=st=>st.scope==='part'&&st.sm54s3body&&!lpt1SegmentStudy(st)&&sm54S3WholeMembers(st.part).length>1;
+ const sm54S4BodyStudy=st=>st.scope==='part'&&st.sm54s4body&&!lpt1SegmentStudy(st)&&sm54S4WholeMembers(st.part).length>1;
+ const sm54S3WholeLabel=p=>sm54S3WholeId(p)==='lr3'?'三级完整动叶整排（含同片叶冠）':sm54S3WholeId(p)==='ln3'?'三级完整导向器整排（含同段钎焊内气封）':sm54S3WholeRow(p)?p.name+'整组（20封严段）':p.name;
+ const sm54S4WholeLabel=p=>sm54S4WholeId(p)==='lr4'?'四级完整动叶整排（含同片叶冠）':sm54S4WholeId(p)==='ln4'?'四级完整导向器整排（含同段钎焊内气封）':sm54S4WholeRow(p)?p.name+'整组（22封严段）':p.name;
+ const wholeObservationId=p=>trfFrameId(p)||(trfWholePart(p)?p.id:sm55WholeId(p)||combustorWholeId(p)||sm61WholeId(p)||hpcRotorWholeId(p)||sm51WholeId(p)||sm54S1WholeId(p)||sm54S2WholeId(p)||sm54S4WholeId(p)||sm54S3WholeId(p)||(sm53InletWholePart(p)||sm53WholePart(p)||hptRotorWholePart(p)||hpcStatorWholePart(p)||frontBearingRow(p)||frontSumpWholePart(p)||fanWholePart(p)||boosterWholePart(p)||vbvDoorRow(p)||ogvWholePart(p)?p.id:null));
+ const wholeObservationMembers=p=>trfFrameMember(p)?trfFrameMembers(p):sm54S4WholePart(p)?sm54S4WholeMembers(p):sm54S3WholePart(p)?sm54S3WholeMembers(p):sm54S2WholePart(p)?sm54S2WholeMembers(p):sm54S1WholePart(p)?sm54S1WholeMembers(p):sm51WholePart(p)?sm51WholeMembers(p):hpcRotorWholePart(p)?hpcRotorWholeMembers(p):sm55WholeId(p)?sm55WholeMembers(p):trfWholePart(p)||sm53InletWholePart(p)||sm53WholePart(p)||hptRotorWholePart(p)||hpcStatorWholePart(p)||frontBearingRow(p)||frontSumpWholePart(p)||fanWholePart(p)||boosterWholePart(p)||sm61WholeId(p)||vbvDoorRow(p)||ogvWholePart(p)?[p.id]:combustorWholeMembers(p);
+ const wholeObservationKey=(p,st={})=>{const id=wholeObservationId(p);return id?id+':whole'+(hptRotorWholeRow(p)?':'+(st.count===76?76:80):''):null};
  const hpcRotorBodyStudy=st=>st.scope==='part'&&st.hpcRotorBody&&hpcRotorWholeMembers(st.part).length>1;
  const sm55PairStudy=st=>st.scope==='part'&&st.sm55pair&&sm55WholeMembers(st.part).length>1;
  // D236: one pre-existing closed rolling body per model slot in each front row.
@@ -6027,6 +6134,23 @@ const trfAssemblyPlan=trfRowsPlan(trfAssemblyRows),trfPartPlan=trfRowsPlan(trfPa
  const ogvLearning=st=>globalThis.__cfmOGVLearning!==false&&st.mode==='structure'&&st.scope==='nav'&&['booster-view','d-duct'].includes(st.displayKey)&&!!st.displayIds?.includes('ogv');
  const ogvObservationMode=(st,p)=>ogvLearning(st)&&ogvObservationRow(p);
  const ogvObservationDetail=st=>st.scope==='blade'&&st.ogvpiece&&ogvObservationRow(st.part)&&Number.isInteger(st.slot)&&st.slot>=0&&st.slot<76;
+ // D245: the existing twelve D181 hollow sleeve placements. Keep the
+ // support ring independent, and only expand individual sleeves in the
+ // explicit fan-shaft learning group, not the legacy overall views.
+ const separatorSleeveRow=p=>globalThis.__cfmSeparatorSleeves!==false&&p?.id==='frontSleeves'&&p.items.length===1&&p.items[0].n===12&&abs(p.items[0].phase)<1e-9&&abs(p.items[0].step-TAU/12)<1e-9;
+ const separatorSleeveBatch=(p,b)=>separatorSleeveRow(p)&&b===p.items[0];
+ const separatorSleeveMode=(st,p)=>separatorSleeveRow(p)&&st.mode==='structure'&&st.scope==='nav'&&['fan-view','d-fan-shaft'].includes(st.displayKey)&&!!st.displayIds?.includes(p.id);
+ const separatorSleeveDetail=st=>st.scope==='blade'&&st.separatorpiece&&separatorSleeveRow(st.part)&&Number.isInteger(st.slot)&&st.slot>=0&&st.slot<12;
+ const separatorSleeveExpand=(st,p)=>separatorSleeveRow(p)&&(st.displayKey==='d-fan-shaft'||st.hpcAssemblyKey==='fan-shaft');
+ // Copy the original constant-section end annulus into the cutting plane;
+ // do not triangulate across the hollow bore or extrapolate a new profile.
+ function separatorSleeveCross(g,x){
+  const v=new Float32Array(buffer,g.a,g.n*7),t=new Uint32Array(buffer,g.b,g.m);let lo=Infinity,hi=-Infinity;
+  for(let i=0;i<v.length;i+=7){lo=Math.min(lo,v[i]);hi=Math.max(hi,v[i])}if(!(x>lo&&x<hi))return null;
+  const face=mesh();for(let i=0;i<t.length;i+=3){const q=[t[i]*7,t[i+1]*7,t[i+2]*7];if(q.some(j=>Math.abs(v[j]-hi)>1e-7))continue;
+   const a=face.v.length/7;for(const j of q)vert(face,x,v[j+1],v[j+2],1,0,0);face.t.push(a,a+1,a+2);
+  }return face.t.length?face:null;
+ }
  const vbvDoorRow=p=>globalThis.__cfmVBVDoorInstances!==false&&p?.id==='vbv'&&p.items.length===1&&p.items[0].vbvDoor&&p.items[0].n===12&&abs(p.items[0].phase-TAU/24)<1e-9&&abs(p.items[0].step-TAU/12)<1e-9;
  const vbvDoorBatch=(p,b)=>vbvDoorRow(p)&&b===p.items[0];
  const vbvDoorMode=(st,p)=>vbvDoorRow(p)&&st.mode==='structure'&&st.scope==='nav'&&['booster-view','d-vbv'].includes(st.displayKey)&&!!st.displayIds?.includes(p.id);
@@ -6169,7 +6293,7 @@ function hpcHierarchyPosition(st,p,level=st.hpcHierarchyLevel){
   const q=fanHierarchyParts[p.id]||{};x+=(q.x||0)*d;y+=(q.y||0)*d;
   // Only D214's real, individually mapped 24 repeated pieces may move
   // radially. No invented disk subdivision or individual rolling elements.
-  radial=fanObservationRow(p)?(q.radial||0)*d:(frontBearingMode(st,p)||st.hpcHierarchyReference&&frontBearingRow(p))?.05*d:0;
+  radial=separatorSleeveExpand(st,p)?.045*d:fanObservationRow(p)?(q.radial||0)*d:(frontBearingMode(st,p)||st.hpcHierarchyReference&&frontBearingRow(p))?.05*d:0;
   return {x:x||0,y:y||0,radial:radial||0}
  }
  if(hierarchyFamily(st)==='booster'){
@@ -6218,10 +6342,16 @@ function fanPullOffset(st,p,i){return hpcPullSpan*fanPullValue(st,p,i)/100}
 function presentationFocus(st){
  if(!presentationContextActive(st))return null;
  const p=st.part&&(st.displayIds.includes(st.part.id)||hpcPullStageStudy(st)&&st.part.id==='hd3')?st.part:null;
+ if(p&&sm54S3WholeMode(st,p)&&sm54S3WholeMembers(p).length>1&&st.slot<0)return {ids:new Set(sm54S3WholeMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
+ if(p&&sm54S4WholeMode(st,p)&&sm54S4WholeMembers(p).length>1&&st.slot<0)return {ids:new Set(sm54S4WholeMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
+ if(p&&sm54S2WholeMode(st,p)&&sm54S2WholeMembers(p).length>1&&st.slot<0)return {ids:new Set(sm54S2WholeMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
+ if(p&&sm54S1WholeMode(st,p)&&sm54S1WholeMembers(p).length>1&&st.slot<0)return {ids:new Set(sm54S1WholeMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
+ if(p&&sm51WholeMode(st,p)&&hpcHierarchyActive(st)&&sm51WholeMembers(p).length>1)return {ids:new Set(sm51WholeMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
  if(p&&hpcRotorWholeMode(st,p)&&hpcHierarchyActive(st)&&hpcRotorWholeMembers(p).length>1)return {ids:new Set(hpcRotorWholeMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
  if(p&&st.hierarchyFamily==='combustor'&&hpcHierarchyActive(st)&&combustorWholeMembers(p).length>1)return {ids:new Set(combustorWholeMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
+ if(p&&trfFrameMode(st,p))return {ids:new Set(trfFrameMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
  if(p&&st.hierarchyFamily==='sm55'&&hpcHierarchyActive(st)&&sm55WholeMembers(p).length>1)return {ids:new Set(sm55WholeMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
- const leaf=st.instanceParts&&p&&hpcInstanceSlot(p,st.slot)&&(!lptRotorObserved(p)||lptRotorMode(st,p))&&(!sm55RollerObservationRow(p)||sm55RollerMode(st,p))&&(!swirlerObservationRow(p)||swirlerMode(st,p))&&(!sacNozzleRow(p)||sacNozzleMode(st,p))&&(!frontBearingRow(p)||frontBearingMode(st,p))&&(!sm61FastenerRow(p)||sm61FastenerMode(st,p))&&(!vbvDoorRow(p)||vbvDoorMode(st,p))&&(!ogvObservationRow(p)||ogvObservationMode(st,p));
+ const leaf=st.instanceParts&&p&&hpcInstanceSlot(p,st.slot)&&(!lptRotorObserved(p)||lptRotorMode(st,p))&&(!sm55RollerObservationRow(p)||sm55RollerMode(st,p))&&(!swirlerObservationRow(p)||swirlerMode(st,p))&&(!sacNozzleRow(p)||sacNozzleMode(st,p))&&(!frontBearingRow(p)||frontBearingMode(st,p))&&(!sm61FastenerRow(p)||sm61FastenerMode(st,p))&&(!vbvDoorRow(p)||vbvDoorMode(st,p))&&(!ogvObservationRow(p)||ogvObservationMode(st,p))&&(!separatorSleeveRow(p)||separatorSleeveMode(st,p));
  const pair=leaf&&pairedLearningIn(st,p,st.slot);
  if(pair)return {ids:new Set([p.index,pair.index]),instance:p.index,instances:new Set([p.index,pair.index]),slot:st.slot};
  return {ids:new Set((p?[p.id]:hpcHierarchyScopeIds(st)|| (hpcPullStageStudy(st)?[...st.displayIds,'hd3']:st.displayIds)).map(id=>byId[id]?.index).filter(Boolean)),instance:leaf?p.index:0,slot:leaf?st.slot:-1}
@@ -6282,8 +6412,8 @@ function include(p,st){
  if(explode2R(st)&&!Number.isInteger(p.front2R))return false;
  if(explode3(st)&&explode3(st)!==p.station3)return false;
  if(!st.fwd&&!st.gbx&&!st.frameProof&&!st.sump&&!st.junction&&!st.hpcRotor&&!st.hpcStator&&!st.hotJunction&&!st.rearJunction&&!st.treeActive&&st.scope==='module'&&st.module!==p.m)return false;
- if(isolate(st))return hpcRotorBodyStudy(st)?hpcRotorWholeMembers(st.part).includes(p.id):combustorCaseStudy(st)?combustorCaseIds.includes(p.id):sm55PairStudy(st)?sm55WholeMembers(st.part).includes(p.id):lptRotorDetail(st)?p===st.part||p===lptBladePair(st.part,st.slot):lptSegmentAssembly(st)?lptSegmentMember(st,p)&&!st.hidden.has(p.id):st.part===p;
- if(st.hidden.has(p.id)||st.instanceParts&&st.removedInstances?.size&&wholeObservationId(p)&&st.removedInstances.has(wholeObservationId(p)+':whole')&&hpcStatorMaskApplies(st,p))return false;
+ if(isolate(st))return trfFrameStudy(st)?trfFrameMembers(st.part).includes(p.id):sm54S4BodyStudy(st)?sm54S4WholeMembers(st.part).includes(p.id):sm54S3BodyStudy(st)?sm54S3WholeMembers(st.part).includes(p.id):sm54S2BodyStudy(st)?sm54S2WholeMembers(st.part).includes(p.id):sm54S1BodyStudy(st)?sm54S1WholeMembers(st.part).includes(p.id):sm51BodyStudy(st)?sm51WholeMembers(st.part).includes(p.id):hpcRotorBodyStudy(st)?hpcRotorWholeMembers(st.part).includes(p.id):combustorCaseStudy(st)?combustorCaseIds.includes(p.id):sm55PairStudy(st)?sm55WholeMembers(st.part).includes(p.id):lptRotorDetail(st)?p===st.part||p===lptBladePair(st.part,st.slot):lptSegmentAssembly(st)?lptSegmentMember(st,p)&&!st.hidden.has(p.id):st.part===p;
+ if(st.hidden.has(p.id)||st.instanceParts&&st.removedInstances?.size&&wholeObservationId(p)&&st.removedInstances.has(wholeObservationKey(p,st))&&hpcStatorMaskApplies(st,p)&&hptRotorMaskApplies(st,p)&&sm51MaskApplies(st,p)&&sm53MaskApplies(st,p)&&sm53InletMaskApplies(st,p)&&sm54S1MaskApplies(st,p)&&sm54S2MaskApplies(st,p)&&sm54S3MaskApplies(st,p)&&sm54S4MaskApplies(st,p)&&trfFrameMaskApplies(st,p))return false;
  if(st.mode==='power'&&st.spool!=='both'&&st.spool!=='drive')return p.spin===+st.spool;
  if(st.mode==='power'&&st.spool==='drive')return ['igb','hp','hpFront','hGear','igCouple','rGear','rds','tgb','hds','gear','starter','edp','idg','fp','hr1','pressure'].includes(p.id);
  if(st.mode==='power'&&st.spool==='both'&&p.spin===0&&!p.orbit&&!p.radial)return false;
@@ -6319,7 +6449,7 @@ function ogvSeatHalf(st){
 // The ordinary SM56 structure and the explicit C69 study each support
 // both meridians. Do not share this gate with unrelated local foil rows.
 function trfFrameView(st){
- return globalThis.__cfmTRFLocalMeridians!==false&&st.mode==='structure'&&st.scope==='nav'&&['lpt-frame','trf-strut-seat','trf-root-blend'].includes(st.nav)&&
+ return globalThis.__cfmTRFLocalMeridians!==false&&st.mode==='structure'&&(trfFrameStudy(st)||st.scope==='nav'&&['lpt-frame','trf-strut-seat','trf-root-blend'].includes(st.nav))&&
   !st.sump&&!st.fwd&&!st.rearJunction&&!st.envelope;
 }
 function trfLoadPath(st){
@@ -6569,9 +6699,9 @@ function cameraFor(st,w,h){
    const g=item.g,vs=g.v||new Float32Array(buffer,g.a,g.n*7);
    for(let i=0;i<vs.length;i+=7)pt(g.v?vs[i]:Axial.inv(vs[i]),vs[i+1],vs[i+2]);
   }
- }else if(frontBearingDetail(st)||sm55RollerDetail(st)||sm61FastenerDetail(st)||vbvDoorDetail(st)||ogvObservationDetail(st)){
+ }else if(frontBearingDetail(st)||sm55RollerDetail(st)||sm61FastenerDetail(st)||vbvDoorDetail(st)||ogvObservationDetail(st)||separatorSleeveDetail(st)){
   // Canonical orientation of one existing roller, not the entire orbital row.
-  for(const item of st.part.items.filter(b=>frontBearingBatch(st.part,b)||sm55RollerBatch(st.part,b)||sm61FastenerBatch(st.part,b)||vbvDoorBatch(st.part,b)||ogvObservationBatch(st.part,b))){
+  for(const item of st.part.items.filter(b=>frontBearingBatch(st.part,b)||sm55RollerBatch(st.part,b)||sm61FastenerBatch(st.part,b)||vbvDoorBatch(st.part,b)||ogvObservationBatch(st.part,b)||separatorSleeveBatch(st.part,b))){
    const g=item.g,vs=g.v||new Float32Array(buffer,g.a,g.n*7);
    for(let i=0;i<vs.length;i+=7)pt(g.v?vs[i]:Axial.inv(vs[i]),vs[i+1],vs[i+2]);
   }
@@ -6992,9 +7122,10 @@ function hptRotorObservationBatch(p,b){return hptRotorObservationRow(p)&&b.varia
 function shroudObservationCount(p){return ({shroud:42,cclip:42,hanger:14})[p?.id]||0}
 function shroudObservationRow(p){return globalThis.__cfmSM53ShroudHierarchy!==false&&shroudObservationCount(p)>0}
 function shroudObservationBatch(p,b){const n=shroudObservationCount(p);return shroudObservationRow(p)&&b.n===n&&!!b.prArc&&abs(b.phase)<1e-9&&abs(b.step-TAU/n)<1e-9}
-function teachingInstanceCount(p){return vbvDoorRow(p)?12:sm61FastenerRow(p)?24:frontBearingRow(p)?frontBearingCount(p):sacNozzleRow(p)?sacNozzleCount(p):swirlerObservationRow(p)?swirlerCount(p):sm55RollerObservationRow(p)?sm55RollerCount(p):lptRotorObserved(p)?lptRotorCount(p):shroudObservationRow(p)?shroudObservationCount(p):fanObservationRow(p)?24:p?.row?.n||0}
-function teachingInstanceRow(p){return ogvObservationRow(p)||vbvDoorRow(p)||sm61FastenerRow(p)||frontBearingRow(p)||sacNozzleRow(p)||swirlerObservationRow(p)||sm55RollerObservationRow(p)||hpcInstanceRow(p)||boosterInstanceRow(p)||boosterVaneObservationRow(p)||fanObservationRow(p)||hptRotorObservationRow(p)||shroudObservationRow(p)||lptRotorObserved(p)}
+function teachingInstanceCount(p){return separatorSleeveRow(p)?12:vbvDoorRow(p)?12:sm61FastenerRow(p)?24:frontBearingRow(p)?frontBearingCount(p):sacNozzleRow(p)?sacNozzleCount(p):swirlerObservationRow(p)?swirlerCount(p):sm55RollerObservationRow(p)?sm55RollerCount(p):lptRotorObserved(p)?lptRotorCount(p):shroudObservationRow(p)?shroudObservationCount(p):fanObservationRow(p)?24:p?.row?.n||0}
+function teachingInstanceRow(p){return separatorSleeveRow(p)||ogvObservationRow(p)||vbvDoorRow(p)||sm61FastenerRow(p)||frontBearingRow(p)||sacNozzleRow(p)||swirlerObservationRow(p)||sm55RollerObservationRow(p)||hpcInstanceRow(p)||boosterInstanceRow(p)||boosterVaneObservationRow(p)||fanObservationRow(p)||hptRotorObservationRow(p)||shroudObservationRow(p)||lptRotorObserved(p)}
 function teachingInstanceBatch(p,b){
+ if(separatorSleeveRow(p))return separatorSleeveBatch(p,b);
  if(ogvObservationRow(p))return ogvObservationBatch(p,b);
  if(vbvDoorRow(p))return vbvDoorBatch(p,b);
  if(sm61FastenerRow(p))return sm61FastenerBatch(p,b);
@@ -7018,7 +7149,7 @@ function hpcRemovalMap(st){
  if(hpcInstanceScope(st))for(const key of st.removedInstances||[]){
   const [id,raw]=key.split(':'),p=byId[id],slot=Number(raw);
   if(!hpcInstanceSlot(p,slot)||key!==hpcInstanceKey(p,slot,st)||hptRotorObservationRow(p)&&slot>=(st.count===76?76:80))continue;
-  if(lptRotorObserved(p)&&!lptRotorMode(st,p)||sm55RollerObservationRow(p)&&!sm55RollerMode(st,p)||swirlerObservationRow(p)&&!swirlerMode(st,p)||sacNozzleRow(p)&&!sacNozzleMode(st,p)||frontBearingRow(p)&&!frontBearingMode(st,p)||sm61FastenerRow(p)&&!sm61FastenerMode(st,p)||vbvDoorRow(p)&&!vbvDoorMode(st,p)||ogvObservationRow(p)&&!ogvObservationMode(st,p))continue;const pair=pairedNozzle(p,slot)||lptBladePair(p,slot);if(pairedNozzle(p,slot)&&!nozzleLearningMode(st,p))continue;
+  if(lptRotorObserved(p)&&!lptRotorMode(st,p)||sm55RollerObservationRow(p)&&!sm55RollerMode(st,p)||swirlerObservationRow(p)&&!swirlerMode(st,p)||sacNozzleRow(p)&&!sacNozzleMode(st,p)||frontBearingRow(p)&&!frontBearingMode(st,p)||sm61FastenerRow(p)&&!sm61FastenerMode(st,p)||vbvDoorRow(p)&&!vbvDoorMode(st,p)||ogvObservationRow(p)&&!ogvObservationMode(st,p)||separatorSleeveRow(p)&&!separatorSleeveMode(st,p))continue;const pair=pairedNozzle(p,slot)||lptBladePair(p,slot);if(pairedNozzle(p,slot)&&!nozzleLearningMode(st,p))continue;
   for(const k of pair?[id,pair.id]:[id]){if(!m.has(k))m.set(k,new Set());m.get(k).add(slot)}
  }
  return m
@@ -7028,12 +7159,12 @@ function render(st,width,height,quality=1,custom=null,sink=null){
  const out=sink||E;
  let c=custom||cameraFor(st,width,height),{sy,cy,se,ce,sc,dx,dy}=c;
  let alone=st.scope==='blade',fine=quality>0;
- const rollerDetail=sm55RollerDetail(st),swirlDetail=swirlerDetail(st),sacDetail=sacNozzleDetail(st),frontDetail=frontBearingDetail(st),fastDetail=sm61FastenerDetail(st),vbvDetail=vbvDoorDetail(st),ogvDetail=ogvObservationDetail(st);
- let cutmode=alone&&!rollerDetail&&!swirlDetail&&!sacDetail&&!frontDetail&&!fastDetail&&!vbvDetail&&!ogvDetail||st.view==='solid'||st.view==='explode'?0:st.view==='cross'?2:1;
+ const rollerDetail=sm55RollerDetail(st),swirlDetail=swirlerDetail(st),sacDetail=sacNozzleDetail(st),frontDetail=frontBearingDetail(st),fastDetail=sm61FastenerDetail(st),vbvDetail=vbvDoorDetail(st),ogvDetail=ogvObservationDetail(st),sepDetail=separatorSleeveDetail(st);
+ let cutmode=alone&&!rollerDetail&&!swirlDetail&&!sacDetail&&!frontDetail&&!fastDetail&&!vbvDetail&&!ogvDetail&&!sepDetail||st.view==='solid'||st.view==='explode'?0:st.view==='cross'?2:1;
  // The default sector can swallow a lone rolling element. In sample mode
  // sweep the cutting edge from its upper flank toward the center instead.
  const [halfStart,halfEnd]=halfAngles(st);
- let start=st.view==='half'?halfStart:lpt1SegmentStudy(st)?rad(-5+(180-st.angle)/18):st.fBolt?rad((180-st.angle)*.006):(frontSample(st)||sample3(st)||swirlDetail||sacDetail||frontDetail||fastDetail||vbvDetail||ogvDetail)?rad((180-st.angle)*.045):isolate(st)&&st.part?.id==='b2jet'?rad((180-st.angle)*.014):rad(-12),end=st.view==='half'?halfEnd:start+rad(st.angle);
+ let start=st.view==='half'?halfStart:lpt1SegmentStudy(st)?rad(-5+(180-st.angle)/18):st.fBolt?rad((180-st.angle)*.006):(frontSample(st)||sample3(st)||swirlDetail||sacDetail||frontDetail||fastDetail||vbvDetail||ogvDetail||sepDetail)?rad((180-st.angle)*.045):isolate(st)&&st.part?.id==='b2jet'?rad((180-st.angle)*.014):rad(-12),end=st.view==='half'?halfEnd:start+rad(st.angle);
  out.begin(width,height,sc,sy,cy,se,ce,dx,dy,cutmode,cos(start),sin(start),cos(end),sin(end),Axial.x(st.plane),1,c.lens?.distance||0,c.lens?.aim||0);
  const oilZ=localOilZ(st);
  // Crop only the ordinary magnified WASM fast frame while rotors are stopped. No
@@ -7299,7 +7430,7 @@ function render(st,width,height,quality=1,custom=null,sink=null){
    const plugOld=st.rearJunction==='plug-prior'||st.envelope==='baseline';
    if(b.plugOld&&!plugOld||b.plugNew&&plugOld)continue;
    const strutOld=['struts-prior','baseline','plug-prior','prior'].includes(st.rearJunction)||st.envelope==='baseline';
-   const trfSeat=trfLoadPath(st)||['trf-strut-seat','trf-root-blend'].includes(st.nav)&&(st.scope==='nav'||st.scope==='part');
+   const trfSeat=trfFrameStudy(st)||trfLoadPath(st)||['trf-strut-seat','trf-root-blend'].includes(st.nav)&&(st.scope==='nav'||st.scope==='part');
    if(b.trfSeatStudy&&!trfSeat||b.trfStrutOld&&(!strutOld||trfSeat)||b.trfStrutNew&&(strutOld||trfSeat))continue;
    const caseOld=st.rearJunction==='prior'||st.rearJunction==='baseline';
    if(b.lptCaseOld&&!caseOld||b.lptCaseNew&&caseOld)continue;
@@ -7338,14 +7469,14 @@ function render(st,width,height,quality=1,custom=null,sink=null){
    if(pass!==2&&(((p.spin||p.orbit||p.radial)&&!b.pr)?1:0)!==pass)continue;
    if(sacDetail&&!sacNozzleBatch(p,b))continue;
    if(b.oneOnly&&(!alone||ogvDetail||lptRotorDetail(st)||hptNozzlePair(p)||st.instanceParts&&boosterVaneObservationRow(p)))continue; // HPT single vane is an airfoil observation, not a separable platform.
-   if(alone&&!b.foil&&!b.attachment&&!['fanrow','hptblade'].includes(p.id)&&!fanObservationBatch(p,b)&&!shroudObservationBatch(p,b)&&!(lptRotorDetail(st)&&lptRotorBatch(p,b))&&!(rollerDetail&&sm55RollerBatch(p,b))&&!(swirlDetail&&swirlerBatch(p,b))&&!(sacDetail&&sacNozzleBatch(p,b))&&!(frontDetail&&frontBearingBatch(p,b))&&!(fastDetail&&sm61FastenerBatch(p,b))&&!(vbvDetail&&vbvDoorBatch(p,b)))continue;
+   if(alone&&!b.foil&&!b.attachment&&!['fanrow','hptblade'].includes(p.id)&&!fanObservationBatch(p,b)&&!shroudObservationBatch(p,b)&&!(lptRotorDetail(st)&&lptRotorBatch(p,b))&&!(rollerDetail&&sm55RollerBatch(p,b))&&!(swirlDetail&&swirlerBatch(p,b))&&!(sacDetail&&sacNozzleBatch(p,b))&&!(frontDetail&&frontBearingBatch(p,b))&&!(fastDetail&&sm61FastenerBatch(p,b))&&!(vbvDetail&&vbvDoorBatch(p,b))&&!(sepDetail&&separatorSleeveBatch(p,b)))continue;
    if(b.detail===3&&!alone&&st.zoom<3)continue;
    // Restoring all 596 simplified LPT roots globally in the moving
    // fallback slowed the whole-engine cut. Restore them in focused views.
    if(b.detail>0&&tiny&&!(b.lptFastRoot&&focusLPTRoots))continue;
    if(quality<0&&b.detail>0)continue;
    let g=(fine||alone||isolated)?b.g:((ordinaryOGV&&!ogvSeat&&b.ogvSeatFast)||b.low||b.g);
-   if(st.nav==='trf-root-blend'&&trfSeat&&b.rootBlendStudy&&st.trfRootPrior!==true)
+   if((st.nav==='trf-root-blend'||trfFrameStudy(st))&&trfSeat&&b.rootBlendStudy&&st.trfRootPrior!==true)
     g=(fine||alone||isolated)?b.rootBlendStudy.g:b.rootBlendStudy.low;
    let col=st.mode==='power'&&p.spin?(p.spin===1?0xd15dbbfa:0xd9fdb468):st.hpcRotor==='baseline'?b.col:(b.hpcGroupColor||b.col);
    if(st.mode==='power'&&st.spool==='drive'&&['rds','hds','hGear','rGear','tgb','gear'].includes(p.id))col=0xdbffbb63;
@@ -7354,9 +7485,9 @@ function render(st,width,height,quality=1,custom=null,sink=null){
    col=classicFrameSurface(col,p,b,st,+allow);
    const one=alone||frontSample(st)||!!sample3(st)||(fanShimSingle(st)&&b.fanShimSeat)||(fanSpacerSingle(st)&&b.fanSpacerSeat)||swirlerSingle(st)||(st.fBolt&&isolated&&b.localFastener);
    hpcSlots=null;hpcShared=false;hpcPullRow=false;hpcHierarchyRow=false;
-   if(hpcInstancePicking&&!one&&teachingInstanceRow(p)&&(!lptRotorObserved(p)||lptRotorMode(st,p))&&(!sm55RollerObservationRow(p)||sm55RollerMode(st,p))&&(!swirlerObservationRow(p)||swirlerMode(st,p))&&(!sacNozzleRow(p)||sacNozzleMode(st,p))&&(!frontBearingRow(p)||frontBearingMode(st,p))&&(!sm61FastenerRow(p)||sm61FastenerMode(st,p))&&(!vbvDoorRow(p)||vbvDoorMode(st,p))&&(!ogvObservationRow(p)||ogvObservationMode(st,p))){
+   if(hpcInstancePicking&&!one&&teachingInstanceRow(p)&&(!lptRotorObserved(p)||lptRotorMode(st,p))&&(!sm55RollerObservationRow(p)||sm55RollerMode(st,p))&&(!swirlerObservationRow(p)||swirlerMode(st,p))&&(!sacNozzleRow(p)||sacNozzleMode(st,p))&&(!frontBearingRow(p)||frontBearingMode(st,p))&&(!sm61FastenerRow(p)||sm61FastenerMode(st,p))&&(!vbvDoorRow(p)||vbvDoorMode(st,p))&&(!ogvObservationRow(p)||ogvObservationMode(st,p))&&(!separatorSleeveRow(p)||separatorSleeveMode(st,p))){
     const repeated=teachingInstanceBatch(p,b);
-    if(repeated){hpcSlots=hpcRemoved?.get(p.id)||null;hpcPullRow=p.id==='hr3'&&hasHpcPull||boosterPullRows?.has(p.id)||fanPullRows?.has(p.id);hpcHierarchyRow=hasHierarchy&&(hierarchyFamily(st)==='combustor'?(swirlerMode(st,p)||sacNozzleMode(st,p)):hierarchyFamily(st)==='sm55'?sm55RollerMode(st,p):hierarchyFamily(st)==='sm61'?(frontBearingMode(st,p)||sm61FastenerMode(st,p)):(hierarchyFamily(st)==='sm54s1'||hierarchyFamily(st)==='sm54s2'||hierarchyFamily(st)==='sm54s3'||hierarchyFamily(st)==='sm54s4')?lptRotorObserved(p):hierarchyFamily(st)==='sm53'?shroudObservationRow(p):hierarchyFamily(st)==='sm52'?hptRotorObservationRow(p):hierarchyFamily(st)==='booster'?(boosterInstanceRow(p)||vbvDoorMode(st,p)||ogvObservationMode(st,p)):hierarchyFamily(st)==='fan'?(fanObservationRow(p)||frontBearingMode(st,p)):/^hr[1-9]$/.test(p.id))}
+    if(repeated){hpcSlots=hpcRemoved?.get(p.id)||null;hpcPullRow=p.id==='hr3'&&hasHpcPull||boosterPullRows?.has(p.id)||fanPullRows?.has(p.id);hpcHierarchyRow=hasHierarchy&&(hierarchyFamily(st)==='combustor'?(swirlerMode(st,p)||sacNozzleMode(st,p)):hierarchyFamily(st)==='sm55'?sm55RollerMode(st,p):hierarchyFamily(st)==='sm61'?(frontBearingMode(st,p)||sm61FastenerMode(st,p)):(hierarchyFamily(st)==='sm54s1'||hierarchyFamily(st)==='sm54s2'||hierarchyFamily(st)==='sm54s3'||hierarchyFamily(st)==='sm54s4')?lptRotorObserved(p):hierarchyFamily(st)==='sm53'?shroudObservationRow(p):hierarchyFamily(st)==='sm52'?hptRotorObservationRow(p):hierarchyFamily(st)==='booster'?(boosterInstanceRow(p)||vbvDoorMode(st,p)||ogvObservationMode(st,p)):hierarchyFamily(st)==='fan'?(fanObservationRow(p)||frontBearingMode(st,p)||separatorSleeveMode(st,p)&&separatorSleeveExpand(st,p)):/^hr[1-9]$/.test(p.id))}
     else if(b.n===1)hpcShared=true;
    }
 
@@ -7549,7 +7680,7 @@ function render(st,width,height,quality=1,custom=null,sink=null){
     // The segment has two original vane slots. Both platforms select its
     // first vane slot, so floor(slot/2) reliably opens the complete pair.
     for(let j=0;j<b.n;j++)emit(g,1,b.phase+j*b.step,0,off,col,p,+allow,lum,statorY(p,st),2*j);
-   }else emit(g,one?1:b.n,one?0:b.phase+(b.gbxNew?0:rot),b.step,off,col,p,+allow,lum,statorY(p,st),acousticStudy?(b.acousticSlot??0):alone&&(fanObservationBatch(p,b)||shroudObservationBatch(p,b)||lptRotorDetail(st)&&lptRotorBatch(p,b)||rollerDetail&&sm55RollerBatch(p,b)||swirlDetail&&swirlerBatch(p,b)||sacDetail&&sacNozzleBatch(p,b)||frontDetail&&frontBearingBatch(p,b)||fastDetail&&sm61FastenerBatch(p,b)||vbvDetail&&vbvDoorBatch(p,b)||ogvDetail&&ogvObservationBatch(p,b))&&hpcInstanceSlot(p,st.slot)?st.slot:0);
+   }else emit(g,one?1:b.n,one?0:b.phase+(b.gbxNew?0:rot),b.step,off,col,p,+allow,lum,statorY(p,st),acousticStudy?(b.acousticSlot??0):alone&&(fanObservationBatch(p,b)||shroudObservationBatch(p,b)||lptRotorDetail(st)&&lptRotorBatch(p,b)||rollerDetail&&sm55RollerBatch(p,b)||swirlDetail&&swirlerBatch(p,b)||sacDetail&&sacNozzleBatch(p,b)||frontDetail&&frontBearingBatch(p,b)||fastDetail&&sm61FastenerBatch(p,b)||vbvDetail&&vbvDoorBatch(p,b)||ogvDetail&&ogvObservationBatch(p,b)||sepDetail&&separatorSleeveBatch(p,b))&&hpcInstanceSlot(p,st.slot)?st.slot:0);
    // Follow the existing actual high/low source body, not the old analytic
    // envelope. The legacy front oil and 3B/3R studies keep their original routes.
    if(installedSections&&allow&&cutmode&&frontBearingBatch(p,b)&&(frontBearingMode(st,p)||frontDetail)&&!st.ghost&&!st.xray){
@@ -7560,6 +7691,14 @@ function render(st,width,height,quality=1,custom=null,sink=null){
     }else{
      const face=foilSlice(g,Axial.x(st.plane)-off);
      if(face)emitCap(storeMesh(face,true,true),frontDetail?1:b.n,frontDetail?0:b.phase+rot,b.step,off,0xffa2cce7,p,0,lum,statorY(p,st),frontDetail?st.slot:0);
+    }
+   }
+   if(installedSections&&allow&&cutmode&&separatorSleeveBatch(p,b)&&!st.ghost&&!st.xray&&(sepDetail||separatorSleeveMode(st,p)&&cutmode===2)){
+    if(cutmode===1){
+     for(const {face,theta} of SectorCuts.faces(g,{...b,n:1,phase:0},0,start,end))emitCap(storeMesh(face,true,true),1,theta,0,off,cut,p,0,lum,statorY(p,st),st.slot);
+    }else{
+     const face=separatorSleeveCross(g,Axial.x(st.plane)-off);
+     if(face)emitCap(storeMesh(face,true,true),sepDetail?1:b.n,sepDetail?0:b.phase+rot,b.step,off,cut,p,0,lum,statorY(p,st),sepDetail?st.slot:0);
     }
    }
    const ogvLearningCap=installedSections&&cutmode&&ogvObservationBatch(p,b)&&(ogvObservationMode(st,p)||ogvDetail)&&!st.ghost&&!st.xray;
@@ -10635,16 +10774,16 @@ const Nav=(()=>{
   if(d.key==='hpc-view'&&globalThis.__cfmHPCStatorWhole!==false&&hpcHierarchyActive(s)&&hpcStatorWholeGroups.includes(s.hpcAssemblyKey)){
    return statorGroupRows(hpcHierarchyGroup(s.hpcAssemblyKey,s))
   }
-  if((d.key==='hpc-view'&&globalThis.__cfmHPCRotorWhole!==false&&hpcRotorWholeGroups.includes(s.hpcAssemblyKey)||['trf-view','d-sm55','combustion-view','d-sm61'].includes(d.key)||d.key==='booster-view'&&(globalThis.__cfmVBVDoorInstances!==false&&['vbv-doors','exit-guide'].includes(s.hpcAssemblyKey)||globalThis.__cfmBoosterWhole!==false&&boosterWholeGroups.includes(s.hpcAssemblyKey))||d.key==='fan-view'&&(globalThis.__cfmFrontBearingInstances!==false&&['fan-bearing1','fan-bearing2'].includes(s.hpcAssemblyKey)||globalThis.__cfmFrontSumpWhole!==false&&['fan-supports','fan-feed'].includes(s.hpcAssemblyKey)||globalThis.__cfmFanWhole!==false&&fanWholeGroups.includes(s.hpcAssemblyKey)))&&hpcHierarchyActive(s)){
+  if((d.key==='d-lr-4'&&globalThis.__cfmSM54S4Whole!==false&&sm54Stage4Groups.some(g=>g.key===s.hpcAssemblyKey)||d.key==='d-lr-3'&&globalThis.__cfmSM54S3Whole!==false&&sm54Stage3Groups.some(g=>g.key===s.hpcAssemblyKey)||d.key==='d-lr-2'&&globalThis.__cfmSM54S2Whole!==false&&sm54Stage2Groups.some(g=>g.key===s.hpcAssemblyKey)||d.key==='d-lr-1'&&globalThis.__cfmSM54S1Whole!==false&&sm54Stage1Groups.some(g=>g.key===s.hpcAssemblyKey)||d.key==='d-lpt-inlet'&&globalThis.__cfmSM53InletWhole!==false&&sm53InletGroups.some(g=>g.key===s.hpcAssemblyKey)||d.key==='d-shroud-ring'&&globalThis.__cfmSM53Whole!==false&&sm53ShroudGroups.some(g=>g.key===s.hpcAssemblyKey)||d.key==='d-nozzle'&&globalThis.__cfmSM51Whole!==false&&sm51HierarchyGroups.some(g=>g.key===s.hpcAssemblyKey)||d.key==='d-hpt-rotor'&&globalThis.__cfmHPTRotorWhole!==false&&['sm52-drive','sm52-row'].includes(s.hpcAssemblyKey)||d.key==='hpc-view'&&globalThis.__cfmHPCRotorWhole!==false&&hpcRotorWholeGroups.includes(s.hpcAssemblyKey)||['trf-view','d-sm55','combustion-view','d-sm61'].includes(d.key)||d.key==='booster-view'&&(globalThis.__cfmVBVDoorInstances!==false&&['vbv-doors','exit-guide'].includes(s.hpcAssemblyKey)||globalThis.__cfmBoosterWhole!==false&&boosterWholeGroups.includes(s.hpcAssemblyKey))||d.key==='fan-view'&&(globalThis.__cfmFrontBearingInstances!==false&&['fan-bearing1','fan-bearing2'].includes(s.hpcAssemblyKey)||globalThis.__cfmFrontSumpWhole!==false&&['fan-supports','fan-feed'].includes(s.hpcAssemblyKey)||globalThis.__cfmFanWhole!==false&&fanWholeGroups.includes(s.hpcAssemblyKey)))&&hpcHierarchyActive(s)){
    const group=hpcHierarchyGroup(s.hpcAssemblyKey,s),groups=group?[group]:hierarchyGroups(s);
-   const originalAssembly=d.key==='hpc-view'&&globalThis.__cfmHPCRotorWhole!==false&&({shaft:'d-hpc-ax',spool12:'d-hpc-spool12',disk3:'d-hpc-disk3',spool49:'d-hpc-spool49',cdp:'d-hpc-ax'}[s.hpcAssemblyKey])||d.key==='booster-view'&&globalThis.__cfmBoosterWhole!==false&&({'booster-spool':'d-boost-rot','booster-stator':'d-boost-stat',splitter:'d-duct','frame-hub':'d-hub','aft-fixed-seal':'d-hub'}[s.hpcAssemblyKey]);
+   const originalAssembly=d.key==='d-hpt-rotor'&&globalThis.__cfmHPTRotorWhole!==false&&({'sm52-drive':'d-hpt-drive','sm52-row':'d-hpt-row'}[s.hpcAssemblyKey])||d.key==='hpc-view'&&globalThis.__cfmHPCRotorWhole!==false&&({shaft:'d-hpc-ax',spool12:'d-hpc-spool12',disk3:'d-hpc-disk3',spool49:'d-hpc-spool49',cdp:'d-hpc-ax'}[s.hpcAssemblyKey])||d.key==='booster-view'&&globalThis.__cfmBoosterWhole!==false&&({'booster-spool':'d-boost-rot','booster-stator':'d-boost-stat',splitter:'d-duct','frame-hub':'d-hub','aft-fixed-seal':'d-hub'}[s.hpcAssemblyKey]);
    return (originalAssembly?'<div class="row">'+displayAnchor(originalAssembly,'查看原装配专题')+'</div>':'')+groups.map(g=>'<details class="display-record" open><summary>'+g.name+'</summary>'+g.ids.map(id=>{
-    const p=byId[id],off=s.hidden.has(id)||s.removedInstances?.has(wholeObservationId(p)+':whole'),note=hpcRotorWholeMode(s,p)&&hpcRotorWholeMembers(p).length>1?' · 同一完整实体观察区':hpcRotorWholeMode(s,p)&&hpcRotorWholeRow(p)?' · '+teachingInstanceCount(p)+'模型实例 / 整排':d.key==='combustion-view'&&combustorCaseIds.includes(id)?' · 同一焊接机匣观察区':d.key==='combustion-view'&&['swirl','noz','ign'].includes(id)?(id==='swirl'&&swirlerMode(s,p)?' · 20个模型实例':sacNozzleMode(s,p)?' · '+sacNozzleCount(p)+'个模型实例':' · 整排观察'):ogvObservationMode(s,p)?' · 76原叶片及内平台':vbvDoorMode(s,p)?' · 12块原关闭位门':sm61FastenerMode(s,p)?' · 24个模型工位':frontBearingMode(s,p)?' · '+frontBearingCount(p)+'个模型实例':boosterWholeMode(s,p)&&['frame','fanMidBox','coreStruts','igHub'].includes(id)?' · 框架共动观察区':boosterWholeMode(s,p)&&id==='bdrum'?' · 完整转鼓':boosterWholeMode(s,p)&&boosterWholeRow(p)?' · '+teachingInstanceCount(p)+'模型实例 / 整排':fanWholeMode(s,p)&&['fc','liner'].includes(id)?' · 同装配共动观察':fanWholeMode(s,p)&&['frontSep','frontSleeves'].includes(id)?' · 分离器共动观察':fanWholeMode(s,p)&&fanObservationRow(p)?' · 24模型实例 / 整排':fanWholeMode(s,p)&&id==='fandisk'?' · 完整盘体':frontSumpWholeMode(s,p)&&id==='b1jet'?' · 双喷嘴整组观察':frontSumpWholeMode(s,p)&&['b1c','b2c','b1sl'].includes(id)?' · 完整原实体':d.key==='d-sm55'&&sm55Owner[id]?' · 关联观察区':'';
+    const p=byId[id],off=s.hidden.has(id)||s.removedInstances?.has(wholeObservationKey(p,s)),note=trfFrameMode(s,p)?' · 共动承力框架观察区':sm54S4WholeMode(s,p)?(sm54S4WholeId(p)==='lr4'?' · 同一完整动叶及叶冠':sm54S4WholeId(p)==='ln4'?' · 同段导向器及钎焊内气封':sm54S4WholeRow(p)?' · 22完整封严段 / 整组':' · 原完整实体'):sm54S3WholeMode(s,p)?(sm54S3WholeId(p)==='lr3'?' · 同一完整动叶及叶冠':sm54S3WholeId(p)==='ln3'?' · 同段导向器及钎焊内气封':sm54S3WholeRow(p)?' · 20完整封严段 / 整组':['lw3','lm3'].includes(id)?' · 原整排观察':' · 原完整实体'):sm54S2WholeMode(s,p)?(sm54S2WholeId(p)==='lr2'?' · 同一完整动叶及叶冠':sm54S2WholeId(p)==='ln2'?' · 同段导向器及钎焊内气封':sm54S2WholeRow(p)?' · 18完整封严段 / 整组':['lw2','lm2'].includes(id)?' · 原整排观察':' · 原完整实体'):sm54S1WholeMode(s,p)?(sm54S1WholeId(p)==='lr1'?' · 同一完整动叶及叶冠':sm54S1WholeRow(p)?' · 24完整封严段 / 整组':['lw1','lm1'].includes(id)?' · 原整排观察':' · 原完整实体'):sm53InletWholeMode(s,p)?(sm53InletWholeRow(p)?' · 24完整四叶段 / 整排':' · 原独立完整件'):sm53WholeMode(s,p)&&sm53WholeRow(p)?' · '+shroudObservationCount(p)+'模型实例 / 整组':sm53WholeMode(s,p)&&id==='hptsup'?' · 原连续完整支承':sm51WholeMode(s,p)&&sm51WholeMembers(p).length>1?' · 同一前内支承观察区':sm51WholeMode(s,p)&&sm51WholeRow(p)?' · 21双联段 / 整排':hptRotorWholeMode(s,p)&&hptRotorWholeRow(p)?' · '+count(p,s)+'模型实例 / 当前整排':hptRotorWholeMode(s,p)&&id==='seal'?' · 原完整前旋转封严盘':hptRotorWholeMode(s,p)&&id==='hptdisk'?' · 原整体盘体':separatorSleeveMode(s,p)?' · 12原中空套筒 / 整组':hpcRotorWholeMode(s,p)&&hpcRotorWholeMembers(p).length>1?' · 同一完整实体观察区':hpcRotorWholeMode(s,p)&&hpcRotorWholeRow(p)?' · '+teachingInstanceCount(p)+'模型实例 / 整排':d.key==='combustion-view'&&combustorCaseIds.includes(id)?' · 同一焊接机匣观察区':d.key==='combustion-view'&&['swirl','noz','ign'].includes(id)?(id==='swirl'&&swirlerMode(s,p)?' · 20个模型实例':sacNozzleMode(s,p)?' · '+sacNozzleCount(p)+'个模型实例':' · 整排观察'):ogvObservationMode(s,p)?' · 76原叶片及内平台':vbvDoorMode(s,p)?' · 12块原关闭位门':sm61FastenerMode(s,p)?' · 24个模型工位':frontBearingMode(s,p)?' · '+frontBearingCount(p)+'个模型实例':boosterWholeMode(s,p)&&['frame','fanMidBox','coreStruts','igHub'].includes(id)?' · 框架共动观察区':boosterWholeMode(s,p)&&id==='bdrum'?' · 完整转鼓':boosterWholeMode(s,p)&&boosterWholeRow(p)?' · '+teachingInstanceCount(p)+'模型实例 / 整排':fanWholeMode(s,p)&&['fc','liner'].includes(id)?' · 同装配共动观察':fanWholeMode(s,p)&&['frontSep','frontSleeves'].includes(id)?' · 分离器共动观察':fanWholeMode(s,p)&&fanObservationRow(p)?' · 24模型实例 / 整排':fanWholeMode(s,p)&&id==='fandisk'?' · 完整盘体':frontSumpWholeMode(s,p)&&id==='b1jet'?' · 双喷嘴整组观察':frontSumpWholeMode(s,p)&&['b1c','b2c','b1sl'].includes(id)?' · 完整原实体':d.key==='d-sm55'&&sm55Owner[id]?' · 关联观察区':'';
     return '<div class="item '+(off?'off':'')+'">'+chip(p)+'<button class="pick" data-display-part="'+id+'" aria-pressed="'+(s.part?.id===id)+'"><span>'+p.name+note+'</span><small>'+p.en+'</small></button><button class="eye" data-eye="'+id+'" aria-label="显示或隐藏'+p.name+'">'+icon(off?'blind':'eye')+'</button></div>'
    }).join('')+'</details>').join('')
   }
   return d.children.map(k=>{const a=displayNodes[k];return '<button class="display-assembly" data-display="'+k+'" aria-pressed="'+Boolean(s.part&&a.ids.includes(s.part.id))+'"><span>'+a.cn+'<small>'+a.en+'</small></span><b>›</b></button>'}).join('')+
-   d.direct.map(id=>{const p=byId[id],off=s.hidden.has(id)||s.removedInstances?.has(wholeObservationId(p)+':whole');return '<div class="item '+(off?'off':'')+'">'+chip(p)+'<button class="pick" data-display-part="'+id+'" aria-pressed="'+(s.part?.id===id)+'"><span>'+p.name+'</span><small>'+p.en+'</small></button><button class="eye" data-eye="'+id+'" aria-label="显示或隐藏'+p.name+'">'+icon(off?'blind':'eye')+'</button></div>'}).join('');
+   d.direct.map(id=>{const p=byId[id],off=s.hidden.has(id)||s.removedInstances?.has(wholeObservationKey(p,s));return '<div class="item '+(off?'off':'')+'">'+chip(p)+'<button class="pick" data-display-part="'+id+'" aria-pressed="'+(s.part?.id===id)+'"><span>'+p.name+'</span><small>'+p.en+'</small></button><button class="eye" data-eye="'+id+'" aria-label="显示或隐藏'+p.name+'">'+icon(off?'blind':'eye')+'</button></div>'}).join('');
  }
  function pullPanel(d,p){
   if(d.key!=='d-hpc-stage-3'&&!hpcPullCan(s,p,s.slot))return '';
@@ -10705,10 +10844,10 @@ const Nav=(()=>{
   return '<section class="hpc-hierarchy"><h3>'+name+' · 连续可逆四级展示</h3><p class="note">'+(sm61?'IGB锥齿轮与连接件、3B支承壳及球轴承、3R滚子轴承分三组展示。径向锥齿轮保留自身局部轴。教学位移非维修拆卸路径。':combustor?'承压机匣前后段、内机匣和扩压器共同移动并共同选择/隐藏。导流罩、头部、旋流器、内外火焰筒及关联喷嘴与点火器逐级展开；不表示真实拆卸顺序。S9保留原SM41维修归属但不重复HPC学习实体。':sm55?'低压轴、通气管、旋转分离器、静止出口、4R、5R及后支承实际关联组。4R内圈与其前封严齿、后通气管与封严齿、调节套与教学油膜分别共动。4R外圈和前旋转油封属于N2侧，不表示两轴同步。教学位移非维修路径。':trf?'后框架承力外圈、轮毂与支板始终共同移动。整流罩与保持件、旋转封严、集油罩、进油盖组、油管及喷管尾锥分组观察。教学位移非维修路径。':stage4?'四级LPT转静子四级观察：完整导向器与同段钎焊内气封、外静止封严、叶片与同片叶冠、盘和旋转环分别展开。教学位移非维修路径。':stage3?'三级LPT转静子四级观察：完整导向器与同段钎焊内气封、外静止封严、动叶及相邻件、盘和旋转环分别展开。教学位移非维修路径。':stage2?'二级LPT转静子四级观察：完整导向器与同段钎焊内气封、外静止封严、动叶及相邻件、盘和旋转环分别展开。教学位移非维修路径。':stage1?'一级LPT转子与外静止封严，按实际观察总成四级展开。叶片、根部与叶冠共动；轮盘、旋转环、保持环、相邻防磨片和减振块按现有独立几何分离。非维修拆卸顺序。':inlet?'一级LPT导向器局部试点：导向器整排、内侧封严与保持件、外侧导管与后挡板按原部件分组观察。维修归属SM53不变；不代表真实拆装顺序。':sm53?'SM53护环安装件局部试点：连续支承与挂架/护环/卡夹组合先分离，子件再按真实教模身份展开。LPT一级导向器仍属SM53维修模块，学习入口不变。':sm52?'SM52局部试点：前后轴及封严、盘及叶片保持组件；保留实际稳定位号及原盘槽。位移是教学观察，不是维修路径。':sm51?'SM51局部试点：前内支承与一体引气器保持共同移动，完整双联段及后支承组连续展开。教学位移不是维修拆卸方向或尺寸。':fan?'Fan模块、实际装配及既有独立零件依次展开。风扇盘与盘缘观察区、机匣与耐磨层、分离器与套筒保持共同身份或组内关系。位移是教学观察，不是维修路径。':'模块整体、真实总成、已有独立动叶依次展开展示。一体转鼓观察区共同移动；静子共有结构不虚构拆件。位移不是维修路径。')+'</p><div class="engchips">'+[0,100,200,300].map((n,i)=>go('hierarchy-level-'+n,['装配','模块','总成','零件'][i],v===n)).join('')+'</div><label>层级进度 <output data-hierarchy-value>'+hpcHierarchyLevelName(v)+' · '+v+'/300</output><input aria-label="'+name+'层级进度" type="range" min="0" max="300" step="1" value="'+v+'" data-hierarchy-range></label><div class="engchips">'+go('hierarchy-focus','聚焦当前总成')+go('hierarchy-reset',sm61||combustor||sm55||trf||sm51||sm52||sm53||inlet||stage1||stage2||stage3||stage4?'层级全部归位':fan?'层级及单件全部归位':'层级及单片全部归位')+go('hierarchy-toggle','退出四级展示',true)+'</div><details class="hpc-assembly-groups" '+(d.key===hierarchyRoot(s)?'open':'')+'><summary>实际总成选择'+(group?' · '+group.name:'')+'</summary><div class="engchips">'+go('hierarchy-group-all',name+' 全部',!group)+hierarchyGroups(s).map(g=>go('hierarchy-group-'+g.key,g.name.split('·').at(-1).trim(),group?.key===g.key)).join('')+'</div></details><p class="note">'+(sm61?'零件级：16个原实体、15个观察位置；3B与3R的17/18个教学滚动体逐个径向展示。螺柱与螺母保留24原教学工位，零件级沿轴向及径向分离，逐件选择/隐藏/恢复，螺母基体与六角外层同件。真实尺寸、载荷、径向轮自身支承与适用构型待核。':combustor?'零件级：13个已有ID，对应10个观察位置；承压机匣四观察区一体，旋流器、喷嘴、点火器支持模型实例逐件观察；喷嘴共有供油环不随单件移动，原独立旋流器中孔剖切保留。真实孔道、维修可拆性、尺寸和构型待核。':sm55?'零件级：22个既有实体对应19个观察位置。4R/5R现有21/19滚子按主体和两端三网格同身份逐件径向展示；整列仍可选，保持架整体不拆分。三对关联区域共动、同一隐藏恢复身份；油膜非钢件、齿观察区非新增可拆件。实物尺寸、配合、锁止、数量及适用构型待核。':trf?'零件级：承力框架的三个已有观察实体不拆开，16个支板区域不是实机可拆零件数量。其它12个已有实体各自完整展开；旋转封严并非集油罩的一部分，油管各为整件。学习归属包含外部喷管/尾锥，不改变原维修归属。真实尺寸、连接界面与维修拆装路径待核。':stage4?'零件级：22个六叶片导向器与钎焊内气封完整段、134个模型动叶及同片叶冠、22段独立外静止封严。原图谱无独立防磨减振排，不推定实物配置。':stage3?'零件级：20个七叶片导向器与钎焊内气封完整段、150个模型动叶及同片叶冠、20段独立外静止封严。防磨减振件仍整排，实物锁止及适用构型待核。':stage2?'零件级：18个六叶片导向器与钎焊内气封完整段、150个模型动叶及同片叶冠、18段独立外静止封严。防磨减振件仍整排，实物锁止及适用构型待核。':stage1?'零件级：162个模型动叶（叶身、根、平台与整体叶冠共同观察），24段外静止封严（基体和衬层共动）。防磨片/减振块仍按原整排观察，数量和适用构型待核。':inlet?'零件级：24个四叶片导向器完整段，各段内外平台及两道外定位唇共同径向移动；五件独立封严、保持件、导管、挡板不共移动或隐藏。间隙、真实锁止与适用构型待核。':sm53?'零件级：42护环段（基体与内衬共动）、14挂架（主壳及两端已有教学边共动）、42个连续C形卡夹独立观察。数量、锁止及真实槽面待核，位移不是维修路径。':sm52?'零件级：叶身、平台、专属叶根及现有表面观察细节一起径向展开；盘体及槽间材料不随单片移动。76片来源个案，80片为教学示例；序号不是实物件号。':sm51?'零件级：21双联段各自沿同一段中心径向展示，内外平台及两片叶身不分离。静止封严、W形封严、护罩按已核观察组展开；不代表HPT整模块已完成。':fan?'96个已有叶片（含根）、平台、完整改型垫片和垫块分别展开展示；保持环、轴系及轴承原独立部件分组可逆展开。油路关联组件、机匣衬层及声衬按现有组合观察，不推定真实拆装。':booster?'三排原动叶和专属叶根逐片径向教学展开；连续转鼓、承力框架各观察区共同移动。OGV原叶片及内平台同一身份、逐片径向观察，内环及周边封严保持整组；VBV原12块关闭位曲面门逐件径向教学展开，固定中间盒内壁保持原身份；四排静叶已有单片叶身观察及显隐，共用环不被拆开。':'零位保留手动单片状态；按「层级及单片全部归位」同时清除两种展示位移。零件级目前优先九排实际转子动叶；静叶仍按实际教学排/共有结构展示。')+'</p></section>'
  }
  function displayPanel(d,p){
-  const segment=nozzleLearningSegment(p),lpt1=lpt1LearningSegment(p),rear=rearNozzleLearningSegment(p),row=p&&(teachingInstanceRow(p)||segment)&&(!lptRotorObserved(p)||d.key===lptRotorRoot(p))&&(!sm55RollerObservationRow(p)||sm55RollerMode(s,p))&&(!swirlerObservationRow(p)||swirlerMode(s,p))&&(!sacNozzleRow(p)||sacNozzleMode(s,p))&&(!frontBearingRow(p)||frontBearingMode(s,p))&&(!sm61FastenerRow(p)||sm61FastenerMode(s,p))&&(!vbvDoorRow(p)||vbvDoorMode(s,p))&&(!ogvObservationRow(p)||ogvObservationMode(s,p)),rearStage=rear?Number(p.id.at(-1)):0,rearVanes=rear?lptSegmentVanes(byId['ln'+rearStage]):0;
+  const segment=nozzleLearningSegment(p),lpt1=lpt1LearningSegment(p),rear=rearNozzleLearningSegment(p),row=p&&(teachingInstanceRow(p)||segment)&&(!lptRotorObserved(p)||d.key===lptRotorRoot(p))&&(!sm55RollerObservationRow(p)||sm55RollerMode(s,p))&&(!swirlerObservationRow(p)||swirlerMode(s,p))&&(!sacNozzleRow(p)||sacNozzleMode(s,p))&&(!frontBearingRow(p)||frontBearingMode(s,p))&&(!sm61FastenerRow(p)||sm61FastenerMode(s,p))&&(!vbvDoorRow(p)||vbvDoorMode(s,p))&&(!ogvObservationRow(p)||ogvObservationMode(s,p))&&(!separatorSleeveRow(p)||separatorSleeveMode(s,p)),rearStage=rear?Number(p.id.at(-1)):0,rearVanes=rear?lptSegmentVanes(byId['ln'+rearStage]):0;
   const vane=boosterVaneObservationRow(p),stator=hpcStatorWholeMode(s,p)&&hpcStatorWholeRow(p);
-  const instance=segment?'<details class="display-instances" open><summary>'+(rear?(rearVanes===7?'七':'六')+'叶片及钎焊内气封完整段':lpt1?'四叶片完整导向器段':'钎焊双叶片完整段')+'（模型序号） · '+lptSegmentCount(p)+'</summary><div>'+Array.from({length:lptSegmentCount(p)},(_,i)=>'<button data-display-instance="'+p.id+':'+(lptSegmentSlotBase+i)+'" aria-pressed="'+(s.slot===lptSegmentSlotBase+i)+'" class="'+(typeof removedPresent==='function'&&removedPresent(p,lptSegmentSlotBase+i)?'off':'')+'">'+(i+1)+'</button>').join('')+'</div></details><p class="note">'+(rear?'每段'+(rearVanes===7?'七':'六')+'片叶身、内外平台、前后外定位唇及同段钎焊内气封基体/衬层，共'+(rearVanes+6)+'个已有网格；两个维修零件ID独立保留，共同选段、隐藏及恢复。非实物拆卸路径，序号非实际件号。':lpt1?'每段四片叶身、内外平台及两道外定位唇，八个实际网格共享一个身份；独立内气封不随段隐藏。非实物拆卸路径，序号非实际件号。':'每段包含两片叶身与内、外平台；四个实际网格共享一个装配身份。学习隐藏整段，不表示钎焊单叶可拆。序号非实际件号。')+'</p>':row?'<details class="display-instances" open><summary>'+(ogvObservationMode(s,p)?'OGV叶片与内平台（模型观察序号）':vbvDoorMode(s,p)?'VBV关闭位门编号（教学非件号）':sm61FastenerMode(s,p)?'夹紧件工位编号（非实机数量/件号）':frontBearingMode(s,p)?'滚动体观察编号（非实机数量/件号）':sacNozzleMode(s,p)?p.name+'观察编号（非实机数量/件号）':swirlerMode(s,p)?'旋流器观察编号（非实机数量/件号）':sm55RollerMode(s,p)?'滚子观察编号（非实机数量/件号）':vane?'叶身观察编号（非实机件号）':(fanObservationRow(p)||shroudObservationRow(p)||p.id.startsWith('los')&&d.key===lptRotorRoot(p))?'模型内单件编号（非实机件号）':'模型内单片编号')+' · '+count(p,s)+'</summary><div>'+Array.from({length:count(p,s)},(_,i)=>'<button data-display-instance="'+p.id+':'+i+'" aria-pressed="'+(s.slot===i)+'" class="'+(typeof removedPresent==='function'&&removedPresent(p,i)?'off':'')+'">'+(i+1)+'</button>').join('')+'</div></details>':'';
-  const selected=p?(ogvObservationMode(s,p)?'<p class="note">原叶片与内平台同一观察身份，内环及围框封严留在原归属。外观/分解及纵剖显示C71内平台和凹口；父组横/局部剖保留既有原几何，单片独显可实际剖切。教学径向位移不是维修拆卸方向。</p>':vbvDoorMode(s,p)?'<p class="note">关闭位的原曲面门；隐藏和分离只用于观察，不表示打开VBV或真实拆卸路径。相邻中间盒内壁始终为独立固定结构。</p>':'')+'<p class="note">已选择：'+p.name+(s.slot>=0?' · 第 '+(segment?nozzleLearningIndex(p,s.slot)+1:s.slot+1)+(segment?' 段':vbvDoorMode(s,p)?' 扇门':sm61FastenerMode(s,p)?' 件':frontBearingMode(s,p)?' 个滚动体':sacNozzleMode(s,p)?' 件':swirlerMode(s,p)?' 个旋流器':sm55RollerMode(s,p)?' 个滚子':shroudObservationRow(p)?' 件':' 片'):'')+'。学习分组与原维修模块归属分别保留。</p>':'';
+  const instance=segment?'<details class="display-instances" open><summary>'+(rear?(rearVanes===7?'七':'六')+'叶片及钎焊内气封完整段':lpt1?'四叶片完整导向器段':'钎焊双叶片完整段')+'（模型序号） · '+lptSegmentCount(p)+'</summary><div>'+Array.from({length:lptSegmentCount(p)},(_,i)=>'<button data-display-instance="'+p.id+':'+(lptSegmentSlotBase+i)+'" aria-pressed="'+(s.slot===lptSegmentSlotBase+i)+'" class="'+(typeof removedPresent==='function'&&removedPresent(p,lptSegmentSlotBase+i)?'off':'')+'">'+(i+1)+'</button>').join('')+'</div></details><p class="note">'+(rear?'每段'+(rearVanes===7?'七':'六')+'片叶身、内外平台、前后外定位唇及同段钎焊内气封基体/衬层，共'+(rearVanes+6)+'个已有网格；两个维修零件ID独立保留，共同选段、隐藏及恢复。非实物拆卸路径，序号非实际件号。':lpt1?'每段四片叶身、内外平台及两道外定位唇，八个实际网格共享一个身份；独立内气封不随段隐藏。非实物拆卸路径，序号非实际件号。':'每段包含两片叶身与内、外平台；四个实际网格共享一个装配身份。学习隐藏整段，不表示钎焊单叶可拆。序号非实际件号。')+'</p>':row?'<details class="display-instances" open><summary>'+(separatorSleeveMode(s,p)?'分离器套筒（模型观察序号）':ogvObservationMode(s,p)?'OGV叶片与内平台（模型观察序号）':vbvDoorMode(s,p)?'VBV关闭位门编号（教学非件号）':sm61FastenerMode(s,p)?'夹紧件工位编号（非实机数量/件号）':frontBearingMode(s,p)?'滚动体观察编号（非实机数量/件号）':sacNozzleMode(s,p)?p.name+'观察编号（非实机数量/件号）':swirlerMode(s,p)?'旋流器观察编号（非实机数量/件号）':sm55RollerMode(s,p)?'滚子观察编号（非实机数量/件号）':vane?'叶身观察编号（非实机件号）':(fanObservationRow(p)||shroudObservationRow(p)||p.id.startsWith('los')&&d.key===lptRotorRoot(p))?'模型内单件编号（非实机件号）':'模型内单片编号')+' · '+count(p,s)+'</summary><div>'+Array.from({length:count(p,s)},(_,i)=>'<button data-display-instance="'+p.id+':'+i+'" aria-pressed="'+(s.slot===i)+'" class="'+(typeof removedPresent==='function'&&removedPresent(p,i)?'off':'')+'">'+(i+1)+'</button>').join('')+'</div></details>':'';
+  const selected=p?(separatorSleeveMode(s,p)?'<p class="note">原中空套筒与支承环独立显示，保留装机相位；零件级位移仅用于教学，真实节流、锁止及配合待核。</p>':ogvObservationMode(s,p)?'<p class="note">原叶片与内平台同一观察身份，内环及围框封严留在原归属。外观/分解及纵剖显示C71内平台和凹口；父组横/局部剖保留既有原几何，单片独显可实际剖切。教学径向位移不是维修拆卸方向。</p>':vbvDoorMode(s,p)?'<p class="note">关闭位的原曲面门；隐藏和分离只用于观察，不表示打开VBV或真实拆卸路径。相邻中间盒内壁始终为独立固定结构。</p>':'')+'<p class="note">已选择：'+p.name+(s.slot>=0?' · 第 '+(segment?nozzleLearningIndex(p,s.slot)+1:s.slot+1)+(segment?' 段':separatorSleeveMode(s,p)?' 个套筒':vbvDoorMode(s,p)?' 扇门':sm61FastenerMode(s,p)?' 件':frontBearingMode(s,p)?' 个滚动体':sacNozzleMode(s,p)?' 件':swirlerMode(s,p)?' 个旋流器':sm55RollerMode(s,p)?' 个滚子':shroudObservationRow(p)?' 件':' 片'):'')+'。学习分组与原维修模块归属分别保留。</p>':'';
   const actual=segment?'<details class="display-record"><summary>零件详情 / 维修归属</summary><p>'+(rear?'SM54 · LPT Stage '+rearStage+' Nozzle / Inner Air Seal':lpt1?'SM53 · HPT Shroud & LPT Stage 1 Nozzle':'SM51 · HPT Nozzle')+'</p><p>'+p.desc+'</p><p>完整段的实物接缝、封严片、冷却结构、适用尺寸和件号待核。</p><div class="nav-record">'+Catalog.record(p)+'</div></details>':p?'<details class="display-record"><summary>零件详情 / 维修归属</summary>'+detail(p)+'</details>':'';
   return '<h2>'+d.cn+'</h2><div class="en">'+d.en+'</div><div class="engchips">'+go('assemble','复原装配')+go('xray',s.xray?'恢复实体':'透明外层',s.xray)+(s.view==='solid'&&s.scope==='nav'&&d.key!=='mount-view'?go('context-focus',s.presentationContext?'退出整机参照':'整机半透明参照',!!s.presentationContext):'')+'</div>'+(s.presentationContext?'<p class="note">选中件不透明，其余已显示零件为半透明的整机位置参照。点击其他实体可切换选择，保留相机；退出参照恢复局部观察。</p>':'')+selected+(sm52LearningKeys.has(d.key)?'<div class="engchips">'+go('80','80片教学示例',s.count!==76)+go('76','76片个案对照',s.count===76)+'</div><p class="note">两个数量模式的模型实例身份分别记录，不代表可互换真实构型。</p>':'')+hierarchyPanel(d,p)+pullPanel(d,p)+boosterPullPanel(d,p)+fanPullPanel(d,p)+(s.presentationContext&&p?.row&&s.slot>=0&&!teachingInstanceRow(p)&&!segment?'<p class="note">此排尚未完成逐片透明参照验证，当前高亮整排；仍可使用原单片观察。</p>':'')+displayRows(d)+instance+(swirlerMode(s,p)?'<p class="note">20个既有教学旋流器各自保持中空实体、稳定序号和原装机相位。零件级径向展示位移非实物维修路径；真实数量、安装接口与内部流路待核。</p>':'')+(sm55RollerMode(s,p)?'<p class="note">滚子主体与两个端面同一模型编号，保持架与滚道独立。21/19为现有教学模型数量，径向位移非实物维修路径。选整列可恢复原整组观察。</p>':'')+(lptRotorObserved(p)&&d.key===lptRotorRoot(p)?'<p class="note">'+(p.id.startsWith('los')?lptRotorCount(p)+'段原模型外静子封严，基体和衬层同件观察。':'叶身、根部、平台及同编号叶冠共同观察与显隐；保留各自目录ID，不代表叶冠可拆。')+'</p>':'')+(stator?'<p class="note">单片操作保留整排共用环。序号仅用于模型定位，实际分段和拆装方式待核。</p>':'')+(vane?'<p class="note">单片观察仅使用实际叶身网格；可选择、透明参照及教学隐藏。共有外环、内环与可磨耗层仍属整排。不表示实机可单片拆卸。</p>':'')+actual+
    (d.key==='d-fan-root-package'||d.key==='d-fan-disc'?'<p class="note">盘体与盘缘槽间实体是一件风扇盘，不按24个观察区拆件。独立叶片含专属叶根；叶间平台、示例改型完整垫片和下方垫块各自独立选择。编号仅为模型内序号，不是实机件号或配对依据；真实适用性、配合和拆装待核。</p>':'')+
@@ -10718,7 +10857,7 @@ const Nav=(()=>{
  function refreshDisplayPanel(){
   if(!s.displayKey||!s.nav||panel.hidden)return;
   const old=panel.querySelector('.scroll')?.scrollTop||0,open=panel.querySelector('.display-record')?.open;
-  panelUI();panel.querySelector('.scroll').scrollTop=old;if(open&&panel.querySelector('.display-record'))panel.querySelector('.display-record').open=true
+  panelUI();if(typeof removedDockLayout==='function')removedDockLayout();panel.querySelector('.scroll').scrollTop=old;if(open&&panel.querySelector('.display-record'))panel.querySelector('.display-record').open=true
  }
  function presentationSelect(p,slot=-1){
   if(!s.displayKey||s.scope!=='nav'||!p)return false;
@@ -10732,7 +10871,7 @@ const Nav=(()=>{
   if(scoped&&!scoped.includes(p.id)&&typeof hpcHierarchyClearGroup==='function'){
    if(typeof hpcHierarchyFollowPick!=='function'||!hpcHierarchyFollowPick(p))hpcHierarchyClearGroup()
   }
-  s.part=p;s.module=p.m;s.slot=nozzleLearningIndex(p,slot)>=0?slot:(p.row||fanObservationRow(p)||shroudObservationRow(p)||lptRotorMode(s,p)||sm55RollerMode(s,p)||swirlerMode(s,p)||sacNozzleMode(s,p)||frontBearingMode(s,p)||sm61FastenerMode(s,p)||vbvDoorMode(s,p))&&slot>=0&&slot<count(p,s)?slot:-1;
+  s.part=p;s.module=p.m;s.slot=nozzleLearningIndex(p,slot)>=0?slot:(p.row||fanObservationRow(p)||shroudObservationRow(p)||lptRotorMode(s,p)||sm55RollerMode(s,p)||swirlerMode(s,p)||sacNozzleMode(s,p)||frontBearingMode(s,p)||sm61FastenerMode(s,p)||vbvDoorMode(s,p)||separatorSleeveMode(s,p))&&slot>=0&&slot<count(p,s)?slot:-1;
   if(moved)updateBar();address();
   refreshDisplayPanel();
   const sc=panel.querySelector('.scroll'),btn=s.slot>=0?sc?.querySelector('[data-display-instance][aria-pressed="true"]'):sc?.querySelector('[data-display-part][aria-pressed="true"]');
@@ -10747,7 +10886,7 @@ const Nav=(()=>{
   if(s.part)link+='/'+s.part.id;
   if(s.count===76)link+='/76';
   if(nozzleLearningIndex(s.part,s.slot)>=0&&s.displayKey)link+='/segobs'+(nozzleLearningIndex(s.part,s.slot)+1);else if(s.slot>=0)link+='/i'+(s.slot+1);
-  if(s.scope!=='nav')link+='/'+s.scope;if(lptStage1Detail(s))link+='/stage1piece';if(lptStage2Detail(s))link+='/stage2piece';if(lptStage3Detail(s))link+='/stage3piece';if(lptStage4Detail(s))link+='/stage4piece';if(combustorCaseStudy(s))link+='/combustorcase';if(sm55PairStudy(s))link+='/sm55pair';if(hpcRotorBodyStudy(s))link+='/hpcbody';if(sm55RollerDetail(s))link+='/rollerpiece';if(swirlerDetail(s))link+='/swirlpiece';if(sacNozzleDetail(s))link+='/sacpiece';if(frontBearingDetail(s))link+='/frontpiece';if(sm61FastenerDetail(s))link+='/fastpiece';if(vbvDoorDetail(s))link+='/vbvpiece';if(ogvObservationDetail(s))link+='/ogvpiece';
+  if(s.scope!=='nav')link+='/'+s.scope;if(lptStage1Detail(s))link+='/stage1piece';if(lptStage2Detail(s))link+='/stage2piece';if(lptStage3Detail(s))link+='/stage3piece';if(lptStage4Detail(s))link+='/stage4piece';if(combustorCaseStudy(s))link+='/combustorcase';if(sm55PairStudy(s))link+='/sm55pair';if(trfFrameStudy(s))link+='/trfframe';if(hpcRotorBodyStudy(s))link+='/hpcbody';if(sm51BodyStudy(s))link+='/sm51body';if(sm54S1BodyStudy(s))link+='/sm54s1body';if(sm54S2BodyStudy(s))link+='/sm54s2body';if(sm54S3BodyStudy(s))link+='/sm54s3body';if(sm54S4BodyStudy(s))link+='/sm54s4body';if(sm55RollerDetail(s))link+='/rollerpiece';if(swirlerDetail(s))link+='/swirlpiece';if(sacNozzleDetail(s))link+='/sacpiece';if(frontBearingDetail(s))link+='/frontpiece';if(sm61FastenerDetail(s))link+='/fastpiece';if(vbvDoorDetail(s))link+='/vbvpiece';if(ogvObservationDetail(s))link+='/ogvpiece';if(separatorSleeveDetail(s))link+='/separatorpiece';
   if(typeof lpt1SegmentStudy==='function'&&lpt1SegmentStudy(s)){link+='/seg'+(s.lpt1Segment+1);if(lptSegmentAssembly(s)&&/^lis[234]$/.test(s.part.id))link+='/pair';}
   link+='/'+s.view;
   if(s.deepExplode&&s.view==='explode'&&nodes[s.nav]?.deep)link+='/deep';
@@ -10783,13 +10922,20 @@ const Nav=(()=>{
   if(opt.ogvpiece&&s.scope==='blade'&&ogvObservationRow(s.part)&&s.slot>=0&&s.slot<76)s.ogvpiece=true;
   if(opt.vbvpiece&&s.scope==='blade'&&vbvDoorRow(s.part)&&s.slot>=0&&s.slot<12)s.vbvpiece=true;
   if(opt.fastpiece&&s.scope==='blade'&&sm61FastenerRow(s.part)&&s.slot>=0&&s.slot<24)s.fastpiece=true;
+  if(opt.separatorpiece&&s.scope==='blade'&&separatorSleeveRow(s.part)&&s.slot>=0&&s.slot<12)s.separatorpiece=true;
   if(opt.frontpiece&&s.scope==='blade'&&frontBearingRow(s.part)&&s.slot>=0&&s.slot<frontBearingCount(s.part))s.frontpiece=true;
   if(opt.sacpiece&&s.scope==='blade'&&sacNozzleRow(s.part)&&s.slot>=0&&s.slot<sacNozzleCount(s.part))s.sacpiece=true;
   if(opt.swirlpiece&&s.scope==='blade'&&swirlerObservationRow(s.part)&&s.slot>=0&&s.slot<swirlerCount(s.part))s.swirlpiece=true;
   if(opt.sm55roller&&s.scope==='blade'&&sm55RollerObservationRow(s.part)&&s.slot>=0&&s.slot<sm55RollerCount(s.part))s.sm55roller=true;
   if(opt.combustorcase&&s.scope==='part'&&combustorWholeId(s.part)==='ccase')s.combustorcase=true;
+  if(opt.sm54s3body&&s.scope==='part'&&sm54S3WholeMembers(s.part).length>1)s.sm54s3body=true;
+  if(opt.sm54s4body&&s.scope==='part'&&sm54S4WholeMembers(s.part).length>1)s.sm54s4body=true;
+  if(opt.sm54s2body&&s.scope==='part'&&sm54S2WholeMembers(s.part).length>1)s.sm54s2body=true;
+  if(opt.sm54s1body&&s.scope==='part'&&sm54S1WholeMembers(s.part).length>1)s.sm54s1body=true;
+  if(opt.sm51body&&s.scope==='part'&&sm51WholeMembers(s.part).length>1)s.sm51body=true;
   if(opt.hpcRotorBody&&s.scope==='part'&&hpcRotorWholeMembers(s.part).length>1)s.hpcRotorBody=true;
   if(opt.sm55pair&&s.scope==='part'&&sm55WholeMembers(s.part).length>1)s.sm55pair=true;
+  if(opt.trfframe&&s.scope==='part'&&trfFrameMember(s.part))s.trfframe=true;
   if(opt.context&&s.displayKey&&s.displayKey!=='mount-view'&&s.scope==='nav'&&s.view==='solid')s.presentationContext=true;
   if(s.scope==='part'&&Number.isInteger(opt.segment)&&opt.segment>=0&&opt.segment<lptSegmentCount(p)){s.lpt1Segment=opt.segment;s.slot=-1;if(opt.pair&&/^lis[234]$/.test(p.id))s.lptSegmentPair=true;}
   if(p?.row&&s.scope==='part'&&s.slot>=0)s.slotAngle=-((p.row.phase||0)+s.slot*TAU/count(p,s))
@@ -10827,13 +10973,13 @@ const Nav=(()=>{
   const count0=q.includes('76')?76:80;
   const view=q.find(k=>['half','solid','cross','partial','explode'].includes(k));
   const obs=Number((q.find(k=>/^segobs[0-9]+$/.test(k))||'segobs0').slice(6))-1;
-  const legacySlot=p?.row||vbvDoorRow(p)&&(q.includes('vbvpiece')||['booster-view','d-vbv'].includes(d?.key))||sm61FastenerRow(p)&&(q.includes('fastpiece')||['d-sm61','d-three-b','drive-view'].includes(d?.key))||frontBearingRow(p)&&(q.includes('frontpiece')||['fan-view','d-one','d-two','drive-view','d-sm61','d-three-b','d-three-r'].includes(d?.key))||sacNozzleRow(p)&&(q.includes('sacpiece')||['combustion-view','d-noz-ign'].includes(d?.key))||swirlerObservationRow(p)&&(q.includes('swirlpiece')||['combustion-view','d-sac-head'].includes(d?.key))||sm55RollerObservationRow(p)&&(q.includes('rollerpiece')||['d-sm55','d-four','d-five'].includes(d?.key))||fanObservationRow(p)||shroudObservationRow(p)||lptRotorObserved(p)&&(d?.key===lptRotorRoot(p)||(q.includes('stage1piece')||q.includes('stage2piece')||q.includes('stage3piece')||q.includes('stage4piece')))?clamp(Number((q.find(k=>/^i[0-9]+$/.test(k))||'i0').slice(1))-1,-1,count(p,{count:count0})-1):-1;
+  const legacySlot=p?.row||separatorSleeveRow(p)&&(q.includes('separatorpiece')||['fan-view','d-fan-shaft'].includes(d?.key))||vbvDoorRow(p)&&(q.includes('vbvpiece')||['booster-view','d-vbv'].includes(d?.key))||sm61FastenerRow(p)&&(q.includes('fastpiece')||['d-sm61','d-three-b','drive-view'].includes(d?.key))||frontBearingRow(p)&&(q.includes('frontpiece')||['fan-view','d-one','d-two','drive-view','d-sm61','d-three-b','d-three-r'].includes(d?.key))||sacNozzleRow(p)&&(q.includes('sacpiece')||['combustion-view','d-noz-ign'].includes(d?.key))||swirlerObservationRow(p)&&(q.includes('swirlpiece')||['combustion-view','d-sac-head'].includes(d?.key))||sm55RollerObservationRow(p)&&(q.includes('rollerpiece')||['d-sm55','d-four','d-five'].includes(d?.key))||fanObservationRow(p)||shroudObservationRow(p)||lptRotorObserved(p)&&(d?.key===lptRotorRoot(p)||(q.includes('stage1piece')||q.includes('stage2piece')||q.includes('stage3piece')||q.includes('stage4piece')))?clamp(Number((q.find(k=>/^i[0-9]+$/.test(k))||'i0').slice(1))-1,-1,count(p,{count:count0})-1):-1;
   // Older learning iN links refer to a vane, not a physical segment.
   // Convert only learning nav links; canonical SM51 blade/part links stay.
   const slot=d&&nozzleLearningSegment(p)&&!q.includes('blade')&&!q.includes('part')&&!q.includes('all')?(obs>=0&&obs<lptSegmentCount(p)?lptSegmentSlotBase+obs:legacySlot>=0?lptSegmentSlotBase+Math.floor(legacySlot/lptSegmentVanes(p)):-1):legacySlot;
-  const scope=(p?.row||vbvDoorRow(p)&&q.includes('vbvpiece')||sm61FastenerRow(p)&&q.includes('fastpiece')||frontBearingRow(p)&&q.includes('frontpiece')||sacNozzleRow(p)&&q.includes('sacpiece')||swirlerObservationRow(p)&&q.includes('swirlpiece')||sm55RollerObservationRow(p)&&q.includes('rollerpiece')||fanObservationRow(p)||shroudObservationRow(p)||lptRotorObserved(p)&&(q.includes('stage1piece')||q.includes('stage2piece')||q.includes('stage3piece')||q.includes('stage4piece')))&&q.includes('blade')?'blade':p&&q.includes('part')?'part':p&&q.includes('all')?'all':'nav';
+  const scope=(p?.row||separatorSleeveRow(p)&&q.includes('separatorpiece')||vbvDoorRow(p)&&q.includes('vbvpiece')||sm61FastenerRow(p)&&q.includes('fastpiece')||frontBearingRow(p)&&q.includes('frontpiece')||sacNozzleRow(p)&&q.includes('sacpiece')||swirlerObservationRow(p)&&q.includes('swirlpiece')||sm55RollerObservationRow(p)&&q.includes('rollerpiece')||fanObservationRow(p)||shroudObservationRow(p)||lptRotorObserved(p)&&(q.includes('stage1piece')||q.includes('stage2piece')||q.includes('stage3piece')||q.includes('stage4piece')))&&q.includes('blade')?'blade':p&&q.includes('part')?'part':p&&q.includes('all')?'all':'nav';
   const segment=Number((q.find(k=>/^seg[0-9]+$/.test(k))||'seg0').slice(3))-1;
-  show(key,p,{display:d?.key,context:q.includes('context'),count:count0,scope,slot,view:view||(p?'half':undefined),deep:q.includes('deep'),segment,pair:q.includes('pair'),stage1piece:q.includes('stage1piece'),stage2piece:q.includes('stage2piece'),stage3piece:q.includes('stage3piece'),stage4piece:q.includes('stage4piece'),combustorcase:q.includes('combustorcase'),sm55pair:q.includes('sm55pair'),hpcRotorBody:q.includes('hpcbody'),sm55roller:q.includes('rollerpiece'),swirlpiece:q.includes('swirlpiece'),sacpiece:q.includes('sacpiece'),fastpiece:q.includes('fastpiece'),vbvpiece:q.includes('vbvpiece'),ogvpiece:q.includes('ogvpiece'),frontpiece:q.includes('frontpiece')});return true
+  show(key,p,{display:d?.key,context:q.includes('context'),count:count0,scope,slot,view:view||(p?'half':undefined),deep:q.includes('deep'),segment,pair:q.includes('pair'),stage1piece:q.includes('stage1piece'),stage2piece:q.includes('stage2piece'),stage3piece:q.includes('stage3piece'),stage4piece:q.includes('stage4piece'),combustorcase:q.includes('combustorcase'),sm55pair:q.includes('sm55pair'),trfframe:q.includes('trfframe'),hpcRotorBody:q.includes('hpcbody'),sm51body:q.includes('sm51body'),sm54s1body:q.includes('sm54s1body'),sm54s2body:q.includes('sm54s2body'),sm54s4body:q.includes('sm54s4body'),sm54s3body:q.includes('sm54s3body'),sm55roller:q.includes('rollerpiece'),swirlpiece:q.includes('swirlpiece'),sacpiece:q.includes('sacpiece'),fastpiece:q.includes('fastpiece'),vbvpiece:q.includes('vbvpiece'),ogvpiece:q.includes('ogvpiece'),frontpiece:q.includes('frontpiece'),separatorpiece:q.includes('separatorpiece')});return true
  }
  function pick(p,inst=-1,search=false){
   if(p.id==='fs')return show('front-sump');
@@ -10871,7 +11017,7 @@ const Nav=(()=>{
  function detail(p){
   const r=route(p),num=count(p,s),slot=s.slot>=0?s.slot:0;
   const one=p.row&&p.row.kind!=='strut';
-  let html='<div class="navname"><div><h2>'+(isHPCAftSplit(s)&&p.id==='hback'?'HPC 后静子上半机匣':p.name)+'</h2><span class="en">'+p.en+'</span></div>'+chip(p)+'</div>';
+  let html='<div class="navname"><div><h2>'+(trfFrameStudy(s)?'后框架承力总成（教学观察）':isHPCAftSplit(s)&&p.id==='hback'?'HPC 后静子上半机匣':p.name)+'</h2><span class="en">'+(trfFrameStudy(s)?'Turbine rear frame · load path':p.en)+'</span></div>'+chip(p)+'</div>';
   if(lptSegmentCount(p)){
    const seg=lpt1SegmentStudy(s),total=lptSegmentCount(p);
    html+='<div class="engchips">'+(seg?go('lpt1-segment-prev','上一段')+'<strong>'+(s.lpt1Segment+1)+' / '+total+'</strong>'+go('lpt1-segment-next','下一段')+go('lpt1-segment-return','恢复整排'):go('lpt1-segment',Number.isInteger(s.lptSelectedSegment)?'查看第 '+(s.lptSelectedSegment+1)+' 段':p.id==='ngv'?'查看双叶片导向器段':p.id==='ln1'?'查看四叶片导向器段':/^ln[234]$/.test(p.id)?'查看完整导向器段':'查看单段静止封严'))+'</div>';
@@ -10882,11 +11028,18 @@ const Nav=(()=>{
   }
   if(one&&!lpt1SegmentStudy(s))html+='<div class="row slot">'+go('prev','上一片')+'<strong>'+(s.slot>=0?(slot+1)+' / '+num:'整排 · '+num)+'</strong>'+go('next','下一片')+'</div>';
   html+='<div class="engchips">'+go('single',one?'整排':'单件',s.scope==='part'&&!lpt1SegmentStudy(s))+(one?go('blade',hptNozzlePair(p)?'单叶形面':'单片',s.scope==='blade'):'')+go('local','所在装配',s.scope==='nav')+(p.id===HPCAftCaseSplit?.lower?'':go('world','整机位置',s.scope==='all'))+go('fade',s.ghost===p.id?'恢复实体':'透明',s.ghost===p.id)+go('hide','隐藏')+'</div>';
+  if(trfFrameStudy(s))html+='<p class="note">承力框架总成：原外圈、切向支板和内轮毂共同观察。当前目录区域：'+p.name+'。保留原学习区域，不推定实物零件划分或可拆卸性。'+displayAnchor('trf-view','回后框架学习目录')+'</p>';
+  if(sm54S3BodyStudy(s))html+='<p class="note">'+(sm54S3WholeId(p)==='ln3'?'完整导向器段与同段钎焊内气封整排共同显示；不代表可以拆焊。':'同一完整动叶及同片叶冠整排共同显示；不代表可拆叶冠。')+displayAnchor('d-lr-3','回三级低压涡轮学习目录')+'</p>';
+  if(sm54S4BodyStudy(s))html+='<p class="note">'+(sm54S4WholeId(p)==='ln4'?'完整导向器段与同段钎焊内气封整排共同显示；不代表可以拆焊。':'同一完整动叶及同片叶冠整排共同显示；不代表可拆叶冠。')+displayAnchor('d-lr-4','回四级低压涡轮学习目录')+'</p>';
+  if(sm54S2BodyStudy(s))html+='<p class="note">'+(sm54S2WholeId(p)==='ln2'?'完整导向器段与同段钎焊内气封整排共同显示；不代表可以拆焊。':'同一完整动叶及同片叶冠整排共同显示；不代表可拆叶冠。')+displayAnchor('d-lr-2','回二级低压涡轮学习目录')+'</p>';
+  if(sm54S1BodyStudy(s))html+='<p class="note">同一完整动叶、叶根、平台及同片叶冠整排共同显示；不代表可拆叶冠。'+displayAnchor('d-lr-1','回一级低压涡轮学习目录')+'</p>';
+  if(sm51BodyStudy(s))html+='<p class="note">前内支承与一体引气器的两个原观察区共同显示，不代表两个可拆物理件。'+displayAnchor('d-nozzle','回SM51学习目录')+'</p>';
   if(hpcRotorBodyStudy(s))html+='<p class="note">'+hpcRotorWholeLabel(p)+'：原观察区共同显示，不代表多个可拆物理件。'+displayAnchor('hpc-view','回HPC学习目录')+'</p>';
   if(combustorCaseStudy(s))html+='<p class="note">独立焊接机匣观察：前后机匣、内机匣与扩压器四个原区域共同显示。不是四件可拆零件。'+displayAnchor('combustion-view','回燃烧室学习目录')+'</p>';
   if(ogvObservationDetail(s))html+='<p class="note">原OGV叶身及内平台同件观察，内环/围框封严归属保持。非实物拆装路径；原凹口结构、实际尺寸和适用构型待核。'+displayAnchor('d-duct','回OGV学习目录')+'</p>';
   if(vbvDoorDetail(s))html+='<div class="row slot">'+go('prev','上一扇')+'<strong>门 '+(s.slot+1)+' / '+num+'</strong>'+go('next','下一扇')+'</div><p class="note">原关闭位曲面门；隐藏与径向展示非开门动作，真实铰链、连杆及行程待核。'+displayAnchor('d-vbv','回VBV学习目录')+'</p>';
   if(sm61FastenerDetail(s))html+='<div class="row slot">'+go('prev','上一件')+'<strong>工位 '+(s.slot+1)+' / '+num+'</strong>'+go('next','下一件')+'</div><p class="note">原夹紧件完整实体，螺母基体与六角外层同一身份；同工位序号仅为模型配对，非实物件号。'+displayAnchor('d-three-b','回3B与夹紧件学习目录')+'</p>';
+  if(separatorSleeveDetail(s))html+='<div class="row slot">'+go('prev','上一个套筒')+'<strong>套筒 '+(s.slot+1)+' / 12</strong>'+go('next','下一个套筒')+'</div><p class="note">原D181中空实体，以统一局部方向观察。未复原实物内部节流器、螺母/锁片及配合；序号非实机件号。'+displayAnchor('d-fan-shaft','回风扇轴与分离器')+'</p>';
   if(frontBearingDetail(s))html+='<div class="row slot">'+go('prev','上一个滚动体')+'<strong>第 '+(s.slot+1)+' / '+num+' 个</strong>'+go('next','下一个滚动体')+'</div><p class="note">同一原实体统一局部方向，数量和序号仅对应教学模型。'+displayAnchor('d-'+({b1B:'one',b2R:'two',b3B:'three-b',b3R:'three-r'}[p.id]),'回轴承学习目录')+'</p>';
   if(sacNozzleDetail(s))html+='<div class="row slot">'+go('prev','上一件')+'<strong>第 '+(s.slot+1)+' / '+num+' 件</strong>'+go('next','下一件')+'</div><p class="note">原'+(p.id==='noz'?'喷嘴四个局部实体，共用供油环独立保留':'点火嘴两个局部实体')+'；统一局部方向，模型序号并非实机件号。'+displayAnchor('d-noz-ign','回喷嘴/点火器学习目录')+'</p>';
   if(swirlerDetail(s))html+='<div class="row slot">'+go('prev','上一个旋流器')+'<strong>第 '+(s.slot+1)+' / '+num+' 个</strong>'+go('next','下一个旋流器')+'</div><p class="note">原中空实体以统一局部方向观察；序号与数量不代表实机件号。'+displayAnchor('d-sac-head','回燃烧室头部学习目录')+'</p>';
@@ -12223,7 +12376,7 @@ function updateBar(){
   $('param').oninput=e=>{s[k]=k==='plane'?Axial.inv(+e.target.value):+e.target.value;$('readout').value=lab();marker();invalidate(true)};
   if(k==='plane'&&s.fwd&&s.fLens==='joint')$('param').onchange=()=>Front.renderPanel();
  }else{
-  txt=s.scope==='blade'?(typeof shroudObservationRow==='function'&&shroudObservationRow(s.part)||sacNozzleDetail(s)||frontBearingDetail(s)||sm61FastenerDetail(s)||vbvDoorDetail(s)?'单件观察':'单片观察'):s.view==='solid'?'三维外观':'轴向纵剖';
+  txt=s.scope==='blade'?(typeof shroudObservationRow==='function'&&shroudObservationRow(s.part)||sacNozzleDetail(s)||frontBearingDetail(s)||sm61FastenerDetail(s)||vbvDoorDetail(s)||separatorSleeveDetail(s)?'单件观察':'单片观察'):s.view==='solid'?'三维外观':'轴向纵剖';
   if(s.mode!=='structure')txt=s.mode==='air'?'气路示意':s.mode==='oil'?'管路示意':'传动示意';
   if(s.view==='half'&&twoSidedHalf(s)){
    const right=s.halfSide==='right';
@@ -12250,7 +12403,7 @@ let viewportPick=null,viewportPickState=null,viewportReturn=null;
 let viewportDockOpen=true,viewportDockName=false;
 // D206: an independent, session-local visibility list for verified HPC
 // blade/vane instances, not the existing whole-row visibility set.
-let removedSlots=new Set(),removedOpen=false,removedPage=0;
+let removedSlots=new Set(),removedOpen=false,removedPage=0,removedHost=null;
 let hpcPullSession={active:false,positions:{}},hpcPullArmed=false,hpcPullGesture=null;
 let boosterPullSession={active:false,positions:{}};
 let fanPullSession={active:false,positions:{}};
@@ -12437,12 +12590,13 @@ function fanPullAction(k){
 function leafPullCan(st,p,i){return hpcPullCan(st,p,i)||boosterPullCan(st,p,i)||fanPullCan(st,p,i)}
 function leafPullSet(p,i,v,fast,refresh){return fanObservationRow(p)?fanPullSet(p,i,v,fast,refresh):boosterInstanceRow(p)?boosterPullSet(p,i,v,fast,refresh):hpcPullSet(i,v,fast,refresh)}
 function leafPullValue(st,p,i){return fanObservationRow(p)?fanPullValue(st,p,i):boosterInstanceRow(p)?boosterPullValue(st,p,i):hpcPullValue(st,i)}
-function trfRemovedCan(p){return typeof trfWholePart==='function'&&trfWholePart(p)&&s.hierarchyFamily==='trf'&&hpcHierarchyActive(s)&&viewportEligible()}
+function trfRemovedCan(p){return typeof trfWholePart==='function'&&(trfFrameMode(s,p)||trfWholePart(p)&&s.hierarchyFamily==='trf'&&hpcHierarchyActive(s))&&viewportEligible()}
 function sm55RemovedCan(p){return typeof sm55WholeId==='function'&&sm55WholeId(p)&&(s.hierarchyFamily==='sm55'&&hpcHierarchyActive(s)||sm55RollerMode(s,p))&&viewportEligible()}
 function combustorRemovedCan(p){return combustorWholeId(p)&&s.hierarchyFamily==='combustor'&&s.hpcHierarchy&&s.mode==='structure'&&s.scope==='nav'&&s.displayKey==='combustion-view'&&viewportEligible()||(swirlerMode(s,p)||sacNozzleMode(s,p))&&viewportEligible()}
-function wholeRemovedCan(p){return sm61WholeId(p)&&s.hierarchyFamily==='sm61'&&s.hpcHierarchy&&s.mode==='structure'&&s.scope==='nav'&&s.displayKey==='d-sm61'&&viewportEligible()||trfRemovedCan(p)||sm55RemovedCan(p)||combustorRemovedCan(p)||(hpcStatorWholeMode(s,p)||hpcRotorWholeMode(s,p)||boosterWholeMode(s,p)||fanWholeMode(s,p)||frontSumpWholeMode(s,p)||frontBearingMode(s,p)||sm61FastenerMode(s,p)||vbvDoorMode(s,p)||ogvLearning(s)&&ogvWholePart(p))&&viewportEligible()}
+function wholeRemovedCan(p){return sm61WholeId(p)&&s.hierarchyFamily==='sm61'&&s.hpcHierarchy&&s.mode==='structure'&&s.scope==='nav'&&s.displayKey==='d-sm61'&&viewportEligible()||trfRemovedCan(p)||sm55RemovedCan(p)||combustorRemovedCan(p)||(sm54S4WholeMode(s,p)||sm54S3WholeMode(s,p)||sm54S2WholeMode(s,p)||sm54S1WholeMode(s,p)||sm53InletWholeMode(s,p)||sm53WholeMode(s,p)||sm51WholeMode(s,p)||hptRotorWholeMode(s,p)||hpcStatorWholeMode(s,p)||hpcRotorWholeMode(s,p)||boosterWholeMode(s,p)||fanWholeMode(s,p)||frontSumpWholeMode(s,p)||frontBearingMode(s,p)||sm61FastenerMode(s,p)||vbvDoorMode(s,p)||ogvLearning(s)&&ogvWholePart(p))&&viewportEligible()}
 function sm55Individual(p,slot){return typeof sm55RollerMode==='function'&&sm55RollerMode(s,p)&&hpcInstanceSlot(p,slot)}
 function ogvIndividual(p,slot){return ogvObservationMode(s,p)&&hpcInstanceSlot(p,slot)}
+function separatorIndividual(p,slot){return separatorSleeveMode(s,p)&&hpcInstanceSlot(p,slot)}
 function vbvIndividual(p,slot){return vbvDoorMode(s,p)&&hpcInstanceSlot(p,slot)}
 function sm61FastenerIndividual(p,slot){return sm61FastenerMode(s,p)&&hpcInstanceSlot(p,slot)}
 function frontBearingIndividual(p,slot){return frontBearingMode(s,p)&&hpcInstanceSlot(p,slot)}
@@ -12452,17 +12606,25 @@ function fanWholeIndividual(p,slot){return fanWholeMode(s,p)&&fanObservationRow(
 function boosterWholeIndividual(p,slot){return boosterWholeMode(s,p)&&boosterWholeRow(p)&&hpcInstanceSlot(p,slot)}
 function hpcRotorWholeIndividual(p,slot){return hpcRotorWholeMode(s,p)&&hpcRotorWholeRow(p)&&hpcInstanceSlot(p,slot)}
 function hpcStatorWholeIndividual(p,slot){return hpcStatorWholeMode(s,p)&&hpcStatorWholeRow(p)&&hpcInstanceSlot(p,slot)}
+function hptRotorWholeIndividual(p,slot){return hptRotorWholeMode(s,p)&&hptRotorWholeRow(p)&&hpcInstanceSlot(p,slot)&&slot<(s.count===76?76:80)}
+function sm51WholeIndividual(p,slot){return sm51WholeMode(s,p)&&sm51WholeRow(p)&&nozzleLearningIndex(p,slot)>=0}
+function sm53WholeIndividual(p,slot){return sm53WholeMode(s,p)&&sm53WholeRow(p)&&hpcInstanceSlot(p,slot)}
+function sm53InletWholeIndividual(p,slot){return sm53InletWholeMode(s,p)&&sm53InletWholeRow(p)&&nozzleLearningIndex(p,slot)>=0}
+function sm54S1WholeIndividual(p,slot){return sm54S1WholeMode(s,p)&&sm54S1WholeRow(p)&&hpcInstanceSlot(p,slot)}
+function sm54S2WholeIndividual(p,slot){return sm54S2WholeMode(s,p)&&sm54S2WholeRow(p)&&(rearNozzleLearningSegment(p)?nozzleLearningIndex(p,slot)>=0:hpcInstanceSlot(p,slot))}
+function sm54S3WholeIndividual(p,slot){return sm54S3WholeMode(s,p)&&sm54S3WholeRow(p)&&(rearNozzleLearningSegment(p)?nozzleLearningIndex(p,slot)>=0:hpcInstanceSlot(p,slot))}
+function sm54S4WholeIndividual(p,slot){return sm54S4WholeMode(s,p)&&sm54S4WholeRow(p)&&(rearNozzleLearningSegment(p)?nozzleLearningIndex(p,slot)>=0:hpcInstanceSlot(p,slot))}
 function removedAsWhole(p,slot){
  return wholeRemovedCan(p)&&!sm55Individual(p,slot)&&!swirlerIndividual(p,slot)&&
   !sacNozzleIndividual(p,slot)&&!frontBearingIndividual(p,slot)&&!sm61FastenerIndividual(p,slot)&&
-  !vbvIndividual(p,slot)&&!ogvIndividual(p,slot)&&!fanWholeIndividual(p,slot)&&
-  !boosterWholeIndividual(p,slot)&&!hpcRotorWholeIndividual(p,slot)&&!hpcStatorWholeIndividual(p,slot)
+  !separatorIndividual(p,slot)&&!vbvIndividual(p,slot)&&!ogvIndividual(p,slot)&&!fanWholeIndividual(p,slot)&&
+  !boosterWholeIndividual(p,slot)&&!hpcRotorWholeIndividual(p,slot)&&!hpcStatorWholeIndividual(p,slot)&&!hptRotorWholeIndividual(p,slot)&&!sm51WholeIndividual(p,slot)&&!sm53WholeIndividual(p,slot)&&!sm53InletWholeIndividual(p,slot)&&!sm54S1WholeIndividual(p,slot)&&!sm54S2WholeIndividual(p,slot)&&!sm54S4WholeIndividual(p,slot)&&!sm54S3WholeIndividual(p,slot)
 }
-function removedKey(p,slot){return removedAsWhole(p,slot)?wholeObservationId(p)+':whole':hpcInstanceKey(p,slot,s)}
-function removedCan(p,slot){return wholeRemovedCan(p)||typeof hpcInstanceSlot==='function'&&hpcInstanceSlot(p,slot)&&(!hptRotorObservationRow(p)||slot<(s.count===76?76:80))&&(!lptRotorObserved(p)||lptRotorMode(s,p))&&(!sm55RollerObservationRow(p)||sm55RollerMode(s,p))&&(!swirlerObservationRow(p)||swirlerMode(s,p))&&(!sacNozzleRow(p)||sacNozzleMode(s,p))&&(!frontBearingRow(p)||frontBearingMode(s,p))&&(!sm61FastenerRow(p)||sm61FastenerMode(s,p))&&(!vbvDoorRow(p)||vbvDoorMode(s,p))&&(!ogvObservationRow(p)||ogvObservationMode(s,p))&&viewportEligible()&&hpcInstanceScope(s)&&(typeof nozzleLearningIndex!=='function'||nozzleLearningIndex(p,slot)<0||nozzleLearningMode(s,p))}
-function removedPresent(p,slot){return removedSlots.has(removedKey(p,slot))||removedAsWhole(p,slot)&&wholeObservationMembers(p).every(id=>s.hidden.has(id))}
+function removedKey(p,slot){return removedAsWhole(p,slot)?wholeObservationKey(p,s):hpcInstanceKey(p,slot,s)}
+function removedCan(p,slot){return wholeRemovedCan(p)||typeof hpcInstanceSlot==='function'&&hpcInstanceSlot(p,slot)&&(!hptRotorObservationRow(p)||slot<(s.count===76?76:80))&&(!lptRotorObserved(p)||lptRotorMode(s,p))&&(!sm55RollerObservationRow(p)||sm55RollerMode(s,p))&&(!swirlerObservationRow(p)||swirlerMode(s,p))&&(!sacNozzleRow(p)||sacNozzleMode(s,p))&&(!frontBearingRow(p)||frontBearingMode(s,p))&&(!sm61FastenerRow(p)||sm61FastenerMode(s,p))&&(!vbvDoorRow(p)||vbvDoorMode(s,p))&&(!ogvObservationRow(p)||ogvObservationMode(s,p))&&(!separatorSleeveRow(p)||separatorSleeveMode(s,p))&&viewportEligible()&&hpcInstanceScope(s)&&(typeof nozzleLearningIndex!=='function'||nozzleLearningIndex(p,slot)<0||nozzleLearningMode(s,p))}
+function removedPresent(p,slot){return removedSlots.has(removedKey(p,slot))||!trfFrameMode(s,p)&&removedAsWhole(p,slot)&&wholeObservationMembers(p).every(id=>s.hidden.has(id))}
 function sharedVaneRing(p,slot){
- return slot===sharedHPCRowSlot&&(hpcStatorWholeMode(s,p)&&hpcStatorWholeRow(p)||
+ return slot===sharedHPCRowSlot&&(hptRotorWholeMode(s,p)&&hptRotorWholeRow(p)||hpcStatorWholeMode(s,p)&&hpcStatorWholeRow(p)||
   hpcRotorWholeMode(s,p)&&hpcRotorWholeRow(p)||boosterWholeMode(s,p)&&boosterWholeRow(p))
 }
 function removedChange(next,redraw=true){
@@ -12470,10 +12632,21 @@ function removedChange(next,redraw=true){
  if(redraw){if(s.displayKey)Nav.refreshDisplayPanel();viewportToolbar();invalidate(false)}
 }
 function removedToggle(p,slot){
+ if(sm54S3WholeMode(s,p)&&sm54S3WholeRow(p)&&slot>=0&&!sm54S3WholeIndividual(p,slot)){notice("请选择完整动叶、导向器段、封严段或目录整排");return true}
+ if(sm54S4WholeMode(s,p)&&sm54S4WholeRow(p)&&slot>=0&&!sm54S4WholeIndividual(p,slot)){notice("请选择完整动叶、导向器段、封严段或目录整排");return true}
+ if(sm54S2WholeMode(s,p)&&sm54S2WholeRow(p)&&slot>=0&&!sm54S2WholeIndividual(p,slot)){notice("请选择完整动叶、导向器段、封严段或目录整排");return true}
+ if(sm54S1WholeMode(s,p)&&sm54S1WholeRow(p)&&slot>=0&&!sm54S1WholeIndividual(p,slot)){notice("请选择完整动叶、封严段或目录整排");return true}
+ if(sm53InletWholeMode(s,p)&&sm53InletWholeRow(p)&&slot>=0&&!sm53InletWholeIndividual(p,slot)){notice('请选择完整四叶导向器段或目录中的整排');return true}
+ if(sm53WholeMode(s,p)&&sm53WholeRow(p)&&slot>=0&&!sm53WholeIndividual(p,slot)){notice('请选择实际挂架、护环段、卡夹或目录整组');return true}
+ if(sm51WholeMode(s,p)&&sm51WholeRow(p)&&slot>=0&&!sm51WholeIndividual(p,slot)){notice('请选择完整双联段或目录中的整排');return true}
  if(sharedVaneRing(p,slot)){notice('共用环体，非单片叶片；请选叶片或目录中的整排');return true}
  if(sacNozzleMode(s,p)&&slot===sharedHPCRowSlot){notice('共用供油环，不是单个喷嘴；请选喷嘴或目录中的整排');return true}
  if(!removedCan(p,slot))return false;
- const key=removedKey(p,slot),next=new Set(removedSlots),whole=key.endsWith(':whole')&&wholeRemovedCan(p);
+ const key=removedKey(p,slot),next=new Set(removedSlots),whole=removedAsWhole(p,slot);
+ if(whole&&trfFrameMode(s,p)){
+  if(next.has(key))next.delete(key);else{next.add(key);if(trfFrameMembers(p).includes(s.ghost))s.ghost=''}
+  removedPage=0;removedChange(next);return true
+ }
  if(whole&&wholeObservationMembers(p).every(id=>s.hidden.has(id))){for(const id of wholeObservationMembers(p))s.hidden.delete(id);next.delete(key);if(p.zone==='case')s.casing=true}
  else if(next.has(key)){next.delete(key);if(whole){for(const id of wholeObservationMembers(p))s.hidden.delete(id);if(p.zone==='case')s.casing=true}}
  else {next.add(key);if(whole&&wholeObservationMembers(p).includes(s.ghost))s.ghost=''}
@@ -12482,16 +12655,49 @@ function removedToggle(p,slot){
 function removedClear(redraw=true){if(removedSlots.size)removedChange(new Set(),redraw)}
 function removedFromPoint(x,y){
  const [p,i]=lookup(x,y);
+ if(sm54S3WholeMode(s,p)&&sm54S3WholeRow(p)&&i>=0&&!sm54S3WholeIndividual(p,i)){notice("请选择完整动叶、导向器段、封严段或目录整排");return true}
+ if(sm54S4WholeMode(s,p)&&sm54S4WholeRow(p)&&i>=0&&!sm54S4WholeIndividual(p,i)){notice("请选择完整动叶、导向器段、封严段或目录整排");return true}
+ if(sm54S2WholeMode(s,p)&&sm54S2WholeRow(p)&&i>=0&&!sm54S2WholeIndividual(p,i)){notice("请选择完整动叶、导向器段、封严段或目录整排");return true}
+ if(sm54S1WholeMode(s,p)&&sm54S1WholeRow(p)&&i>=0&&!sm54S1WholeIndividual(p,i)){notice("请选择完整动叶、封严段或目录整排");return true}
+ if(sm53InletWholeMode(s,p)&&sm53InletWholeRow(p)&&i>=0&&!sm53InletWholeIndividual(p,i)){notice('请选择完整四叶导向器段或目录中的整排');return true}
+ if(sm53WholeMode(s,p)&&sm53WholeRow(p)&&i>=0&&!sm53WholeIndividual(p,i)){notice('请选择实际挂架、护环段、卡夹或目录整组');return true}
+ if(sm51WholeMode(s,p)&&sm51WholeRow(p)&&i>=0&&!sm51WholeIndividual(p,i)){notice('请选择完整双联段或目录中的整排');return true}
  if(sharedVaneRing(p,i)){notice('共用环体，非单片叶片；请选叶片或目录中的整排');return true}
  if(sacNozzleMode(s,p)&&i===sharedHPCRowSlot){notice('共用供油环，不是单个喷嘴；请选喷嘴或目录中的整排');return true}
  if(!removedCan(p,i)){if(p&&viewportEligible()&&teachingInstanceRow(p)&&i===sharedHPCRowSlot){notice('共用环体，非单片叶片；请选择叶片');return true}return false}
  viewportSelect(p,i);return removedToggle(p,i)
 }
+// D254: keep the instance history out of the model surface on compact layouts.
+// Retain the same host across navigation-panel rebuilds; no per-frame reads.
+function removedDockLayout(){
+ if(!removedHost)return;
+ const row=document.querySelector('#studio > .tools'),views=$('views'),side=row?.querySelector('.sidebuttons'),pick=$('viewportSelection');
+ if(!row||!views||!side)return;
+ const compact=globalThis.__cfmRemovedDock!==false&&(scene.clientWidth<650||window.innerWidth<=850||window.innerHeight<=620&&window.innerWidth>window.innerHeight);
+ const shown=!removedHost.hidden,inside=shown&&compact&&!panel.hidden,toolbar=shown&&compact&&!inside;
+ const destination=inside?panel:toolbar?row:scene;
+ // If the existing directory is open, share its scroll space, never the canvas.
+ // When there is no directory, use the existing top strip, not a new row.
+ if(removedHost.parentElement!==destination){
+  if(inside)destination.insertBefore(removedHost,panel.querySelector('.scroll'));
+  else destination.append(removedHost);
+ }
+ removedHost.classList.toggle('removed-in-panel',inside);
+ removedHost.classList.toggle('removed-in-tools',toolbar);
+ removedHost.classList.toggle('removed-expanded',removedOpen);
+ row.classList.toggle('removed-dock-ready',toolbar);
+ row.classList.toggle('removed-dock-active',toolbar&&removedOpen);
+ const selection=row.classList.contains('pick-dock-active'),blocked=toolbar&&removedOpen;
+ views.inert=selection||blocked;side.inert=selection||blocked;if(pick)pick.inert=blocked;
+ if(blocked&&$('preset'))$('preset').hidden=true;
+ const toggle=removedHost.querySelector('[data-removed-action="toggle"]');
+ if(toggle){toggle.textContent=toolbar?(removedOpen?'返回 · '+removedSlots.size:'隐藏 '+removedSlots.size):'已隐藏单件 '+removedSlots.size+' · Removed Parts';toggle.title='已隐藏单件 '+removedSlots.size+' · Removed Parts';toggle.setAttribute('aria-label',toolbar&&removedOpen?'返回视图/选件工具，保留已隐藏单件 '+removedSlots.size:toggle.title)}
+}
 function removedPanel(){
- let host=document.getElementById('removedParts');
- if(!removedSlots.size||s.mode!=='structure'||s.fwd||Hot.live()){if(host)host.hidden=true;return}
+ let host=removedHost;
+ if(!removedSlots.size||s.mode!=='structure'||s.fwd||Hot.live()){if(host){host.hidden=true;removedDockLayout()}return}
  if(!host){
-  host=document.createElement('section');host.id='removedParts';host.setAttribute('aria-label','已隐藏单件 Removed Parts');
+  host=removedHost=document.createElement('section');host.id='removedParts';host.setAttribute('aria-label','已隐藏单件 Removed Parts');
   host.addEventListener('click',event=>{
    const button=event.target.closest('button');if(!button)return;
    const action=button.dataset.removedAction,key=button.dataset.removedKey;
@@ -12509,25 +12715,25 @@ function removedPanel(){
  const top=document.createElement('div');top.className='removed-top';
  const toggle=button('已隐藏单件 '+entries.length+' · Removed Parts','toggle');toggle.setAttribute('aria-expanded',String(removedOpen));top.append(toggle);
  host.replaceChildren(top);
- if(!removedOpen)return;
+ if(!removedOpen){removedDockLayout();return}
  const list=document.createElement('div');list.className='removed-list';
  for(const key of entries.slice(removedPage*size,(removedPage+1)*size)){
-  const [id,raw,variant]=key.split(':'),p=byId[id],slot=Number(raw),whole=raw==='whole'&&wholeObservationId(p)===id;if(!whole&&!hpcInstanceSlot(p,slot))continue;
+  const [id,raw,variant]=key.split(':'),p=byId[id],slot=Number(raw),whole=raw==='whole'&&wholeObservationId(p)===id&&(!hptRotorWholeRow(p)||variant==='76'||variant==='80');if(!whole&&!hpcInstanceSlot(p,slot))continue;
   const row=document.createElement('div');row.className='removed-row';
   const label=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small');
-  const seg=typeof nozzleLearningIndex==='function'?nozzleLearningIndex(p,slot):-1;name.textContent=whole?(hpcStatorWholePart(p)?(hpcStatorWholeRow(p)?p.name+'整排':p.id==='vsv'?'VSV 作动机构整组':p.name):hpcRotorWholeId(p)?hpcRotorWholeLabel(p):sm55WholeId(p)?sm55WholeLabel(p):combustorWholeId(p)==='ccase'?'焊接承压机匣（四观察区）':combustorWholeId(p)&&['swirl','noz','ign'].includes(p.id)||fanWholePart(p)&&fanObservationRow(p)||boosterWholePart(p)&&boosterWholeRow(p)?p.name+'整排':p.name):p.name+(p.id.startsWith('lr')&&typeof lptRotorObserved==='function'&&lptRotorObserved(p)?' + 同片叶冠':'')+(hptRotorObservationRow(p)&&variant?' · '+variant+'片模式':'')+(typeof pairedNozzle==='function'&&pairedNozzle(p,slot)?' + 同段钎焊内气封':'')+(seg>=0?' · 第 '+(seg+1)+' 段':swirlerObservationRow(p)?' · 第 '+(slot+1)+' 个旋流器':sm55RollerObservationRow(p)?' · 第 '+(slot+1)+' 个滚子':' · #'+(slot+1));name.title=whole?'完整既有教学实体':'图谱实例序号，非实物件号';meta.textContent=(typeof Nav!=='undefined'&&Nav.nodes[Nav.owner[id]]?.cn||p.en)+' · '+key;
+  const seg=typeof nozzleLearningIndex==='function'?nozzleLearningIndex(p,slot):-1;name.textContent=whole?(trfFrameMember(p)?'后框架承力总成（外圈、支板、轮毂）':sm54S4WholePart(p)?sm54S4WholeLabel(p):sm54S3WholePart(p)?sm54S3WholeLabel(p):sm54S2WholePart(p)?sm54S2WholeLabel(p):sm54S1WholePart(p)?sm54S1WholeLabel(p):sm53InletWholeRow(p)?p.name+'整排 · 24完整四叶段':sm53WholeRow(p)?p.name+'整组 · '+shroudObservationCount(p)+'模型实例':sm51WholePart(p)?sm51WholeLabel(p):hptRotorWholeRow(p)?p.name+'整排 · '+variant+'片模式':hpcStatorWholePart(p)?(hpcStatorWholeRow(p)?p.name+'整排':p.id==='vsv'?'VSV 作动机构整组':p.name):hpcRotorWholeId(p)?hpcRotorWholeLabel(p):sm55WholeId(p)?sm55WholeLabel(p):combustorWholeId(p)==='ccase'?'焊接承压机匣（四观察区）':combustorWholeId(p)&&['swirl','noz','ign'].includes(p.id)||fanWholePart(p)&&fanObservationRow(p)||boosterWholePart(p)&&boosterWholeRow(p)?p.name+'整排':p.name):p.name+(p.id.startsWith('lr')&&typeof lptRotorObserved==='function'&&lptRotorObserved(p)?' + 同片叶冠':'')+(hptRotorObservationRow(p)&&variant?' · '+variant+'片模式':'')+(typeof pairedNozzle==='function'&&pairedNozzle(p,slot)?' + 同段钎焊内气封':'')+(seg>=0?' · 第 '+(seg+1)+' 段':separatorSleeveRow(p)?' · 第 '+(slot+1)+' 个套筒':swirlerObservationRow(p)?' · 第 '+(slot+1)+' 个旋流器':sm55RollerObservationRow(p)?' · 第 '+(slot+1)+' 个滚子':' · #'+(slot+1));name.title=whole?'完整既有教学实体':'图谱实例序号，非实物件号';meta.textContent=(typeof Nav!=='undefined'&&Nav.nodes[Nav.owner[id]]?.cn||p.en)+' · '+key;
   label.append(name,meta);const back=button('恢复',null,key);back.setAttribute('aria-label','恢复 '+p.name+(whole?'':' 第 '+(seg>=0?seg+1:slot+1)+(seg>=0?' 段':sm55RollerObservationRow(p)?' 个滚子':p.row?' 片':' 件')));row.append(label,back);list.append(row)
  }
  host.append(list);
  const actions=document.createElement('div');actions.className='removed-actions';
  const undo=button('撤销最近','undo'),all=button('全部恢复','all');actions.append(undo,all);
  if(pages>1){const prev=button('‹','previous'),next=button('›','next'),page=document.createElement('small');prev.disabled=removedPage===0;next.disabled=removedPage===pages-1;page.textContent=(removedPage+1)+'/'+pages;actions.append(prev,page,next)}
- host.append(actions)
+ host.append(actions);removedDockLayout()
 }
 
 function viewportEligible(){return s.mode==='structure'&&!s.fwd&&!s.llpIds&&!s.junction&&!s.frameProof&&!s.sump&&!s.hotJunction&&!s.rearJunction&&!s.gbx&&!s.treeActive&&!s.hpcRotor&&!s.hpcStator&&!Hot.live()&&(!isolate(s)&&['all','nav','module'].includes(s.scope)||lptWholeRowPick(s))}
 function viewportActive(){return viewportPick&&viewportPickState===s&&(viewportEligible()||viewportReturn?.detail===s)}
-function viewportSlot(p,i){if(ogvObservationMode(s,p)||ogvObservationDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(vbvDoorMode(s,p)||vbvDoorDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(sm61FastenerMode(s,p)||sm61FastenerDetail(s)&&s.part===p||frontBearingMode(s,p)||frontBearingDetail(s)&&s.part===p||sacNozzleMode(s,p)||sacNozzleDetail(s)&&s.part===p||swirlerMode(s,p)||swirlerDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(typeof sm55RollerMode==='function'&&(sm55RollerMode(s,p)||sm55RollerDetail(s)&&s.part===p))return hpcInstanceSlot(p,i)?i:-1;if(lptSegmentPickIndex(p,i)>=0)return i;if(p.id==='vsv'&&vsvActuatorStudy(s)&&vsvActuatorSuffix(i))return i;if(p.id==='vsv'&&vsvRingStudy(s)&&vsvRingSuffix(i))return i;if(typeof fanObservationRow==='function'&&fanObservationRow(p)||typeof shroudObservationRow==='function'&&shroudObservationRow(p)||typeof lptRotorObserved==='function'&&lptRotorObserved(p)&&lptRotorMode(s,p))return hpcInstanceSlot(p,i)?i:-1;return p.row&&p.row.kind!=='strut'&&i>=0&&i<(typeof Nav!=='undefined'?Nav.count(p,s):p.row.n||4096)?i:-1}
+function viewportSlot(p,i){if(separatorSleeveMode(s,p)||separatorSleeveDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(ogvObservationMode(s,p)||ogvObservationDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(vbvDoorMode(s,p)||vbvDoorDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(sm61FastenerMode(s,p)||sm61FastenerDetail(s)&&s.part===p||frontBearingMode(s,p)||frontBearingDetail(s)&&s.part===p||sacNozzleMode(s,p)||sacNozzleDetail(s)&&s.part===p||swirlerMode(s,p)||swirlerDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(typeof sm55RollerMode==='function'&&(sm55RollerMode(s,p)||sm55RollerDetail(s)&&s.part===p))return hpcInstanceSlot(p,i)?i:-1;if(lptSegmentPickIndex(p,i)>=0)return i;if(p.id==='vsv'&&vsvActuatorStudy(s)&&vsvActuatorSuffix(i))return i;if(p.id==='vsv'&&vsvRingStudy(s)&&vsvRingSuffix(i))return i;if(typeof fanObservationRow==='function'&&fanObservationRow(p)||typeof shroudObservationRow==='function'&&shroudObservationRow(p)||typeof lptRotorObserved==='function'&&lptRotorObserved(p)&&lptRotorMode(s,p))return hpcInstanceSlot(p,i)?i:-1;return p.row&&p.row.kind!=='strut'&&i>=0&&i<(typeof Nav!=='undefined'?Nav.count(p,s):p.row.n||4096)?i:-1}
 function viewportSelect(p,i=-1){if(typeof hpcPullArmed!=='undefined'&&hpcPullArmed&&(p!==s.part||i!==s.slot))hpcPullArmed=false;if(!p&&viewportReturn?.detail===s&&viewportActive())return;if(p&&(viewportPick?.p!==p||viewportPick.slot!==viewportSlot(p,i))){viewportDockOpen=true;viewportDockName=false;}viewportPick=p?{p,slot:viewportSlot(p,i)}:null;viewportPickState=s;if(p&&s.displayKey)Nav.presentationSelect(p,viewportPick.slot);else if(!p&&s.presentationContext){s.part=null;s.slot=-1;Nav.address();Nav.refreshDisplayPanel()}viewportToolbar();invalidate(false)}
 // D229: on a compact viewport, the selection actions replace the existing
 // view strip, not the model pixels. Toggling strips never changes the camera,
@@ -12564,7 +12770,7 @@ function viewportDockLayout(b,active){
 }
 function viewportToolbar(){
  let b=document.getElementById('viewportSelection');
- if(!viewportActive()){viewportPick=null;viewportPickState=null;viewportDockOpen=true;viewportDockName=false;if(viewportReturn&&viewportReturn.detail!==s)viewportReturn=null;if(b){b.hidden=true;viewportDockLayout(b,false)}return}
+ if(!viewportActive()){viewportPick=null;viewportPickState=null;viewportDockOpen=true;viewportDockName=false;if(viewportReturn&&viewportReturn.detail!==s)viewportReturn=null;if(b){b.hidden=true;viewportDockLayout(b,false)}removedDockLayout();return}
  if(!b){
   b=document.createElement('section');b.id='viewportSelection';b.setAttribute('aria-label','选中零件操作');
   b.innerHTML='<div class="pick-head" style="display:flex;align-items:center;justify-content:space-between;gap:6px"><button data-pickdock="views" type="button" aria-label="返回视图工具，保留选中零件" hidden>视图</button><strong data-pickname></strong><button data-pickaction="clear" aria-label="关闭选件栏">×</button></div><div data-picktools style="display:flex;flex-wrap:wrap;gap:4px"></div>';
@@ -12573,15 +12779,17 @@ function viewportToolbar(){
  }
  b.hidden=false;
  const {p,slot}=viewportPick,segment=lptSegmentFromPick(p,slot),segmentMarker=lptSegmentPickIndex(p,slot)>=0,ringHalf=p.id==='vsv'&&vsvRingStudy(s)&&vsvRingSuffix(slot),actuatorSide=p.id==='vsv'&&vsvActuatorStudy(s)&&vsvActuatorSuffix(slot),hidden=actuatorSide?Boolean(s.vsvActuatorHidden?.includes(slot)):ringHalf?Boolean(s.vsvRingHidden?.includes(slot)):s.hidden.has(p.id),ghost=s.ghost===p.id,detail=!!viewportReturn&&viewportReturn.detail===s;
- b.querySelector('[data-pickname]').textContent=actuatorSide?(actuatorSide==='left'?'左侧':'右侧')+' VSV 作动器':ringHalf?'VSV '+ringHalf.split('-')[0].toUpperCase()+' 作动环 · '+(ringHalf.endsWith('upper')?'上半':'下半'):(segmentMarker?'第 '+(segment+1)+' 段 · ':slot>=0?'#'+(slot+1)+'　':'')+p.name+' · '+p.en;
+ b.querySelector('[data-pickname]').textContent=trfFrameStudy(s)?'后框架承力总成 · TRF Load Path':actuatorSide?(actuatorSide==='left'?'左侧':'右侧')+' VSV 作动器':ringHalf?'VSV '+ringHalf.split('-')[0].toUpperCase()+' 作动环 · '+(ringHalf.endsWith('upper')?'上半':'下半'):(segmentMarker?'第 '+(segment+1)+' 段 · ':slot>=0?'#'+(slot+1)+'　':'')+p.name+' · '+p.en;
  const hpcLinked=hpcRotorWholeMode(s,p)&&hpcRotorWholeMembers(p).length>1;
- const fanwholerow=hpcStatorWholeMode(s,p)&&hpcStatorWholeRow(p)&&!hpcStatorWholeIndividual(p,slot)||hpcRotorWholeMode(s,p)&&hpcRotorWholeRow(p)&&!hpcRotorWholeIndividual(p,slot)||fanWholeMode(s,p)&&fanObservationRow(p)&&!fanWholeIndividual(p,slot)||boosterWholeMode(s,p)&&boosterWholeRow(p)&&!boosterWholeIndividual(p,slot),vbvsingle=vbvIndividual(p,slot),vbvrow=vbvDoorMode(s,p)&&!vbvsingle,fastsingle=sm61FastenerIndividual(p,slot),fastrow=sm61FastenerMode(s,p)&&!fastsingle,frontsingle=frontBearingIndividual(p,slot),frontrow=frontBearingMode(s,p)&&!frontsingle,sacsingle=sacNozzleIndividual(p,slot),swirlsingle=swirlerIndividual(p,slot),sm55single=sm55Individual(p,slot),sm55row=sm55RemovedCan(p)&&['b4R','b5R'].includes(p.id)&&!sm55single,sm55linked=sm55RemovedCan(p)&&sm55WholeMembers(p).length>1,combustorLinked=combustorRemovedCan(p)&&combustorCaseIds.includes(p.id),combustorRow=combustorRemovedCan(p)&&['swirl','noz','ign'].includes(p.id);
+ const sepSingle=separatorIndividual(p,slot),sepRow=separatorSleeveMode(s,p)&&!sepSingle;
+ const sm51Linked=sm51WholeMode(s,p)&&sm51WholeMembers(p).length>1;
+ const fanwholerow=sm54S4WholeMode(s,p)&&sm54S4WholeRow(p)&&!sm54S4WholeIndividual(p,slot)||sm54S3WholeMode(s,p)&&sm54S3WholeRow(p)&&!sm54S3WholeIndividual(p,slot)||sm54S2WholeMode(s,p)&&sm54S2WholeRow(p)&&!sm54S2WholeIndividual(p,slot)||sm54S1WholeMode(s,p)&&sm54S1WholeRow(p)&&!sm54S1WholeIndividual(p,slot)||sm53InletWholeMode(s,p)&&sm53InletWholeRow(p)&&!sm53InletWholeIndividual(p,slot)||sm53WholeMode(s,p)&&sm53WholeRow(p)&&!sm53WholeIndividual(p,slot)||sm51WholeMode(s,p)&&sm51WholeRow(p)&&!sm51WholeIndividual(p,slot)||hptRotorWholeMode(s,p)&&hptRotorWholeRow(p)&&!hptRotorWholeIndividual(p,slot)||hpcStatorWholeMode(s,p)&&hpcStatorWholeRow(p)&&!hpcStatorWholeIndividual(p,slot)||hpcRotorWholeMode(s,p)&&hpcRotorWholeRow(p)&&!hpcRotorWholeIndividual(p,slot)||fanWholeMode(s,p)&&fanObservationRow(p)&&!fanWholeIndividual(p,slot)||boosterWholeMode(s,p)&&boosterWholeRow(p)&&!boosterWholeIndividual(p,slot),vbvsingle=vbvIndividual(p,slot),vbvrow=vbvDoorMode(s,p)&&!vbvsingle,fastsingle=sm61FastenerIndividual(p,slot),fastrow=sm61FastenerMode(s,p)&&!fastsingle,frontsingle=frontBearingIndividual(p,slot),frontrow=frontBearingMode(s,p)&&!frontsingle,sacsingle=sacNozzleIndividual(p,slot),swirlsingle=swirlerIndividual(p,slot),sm55single=sm55Individual(p,slot),sm55row=sm55RemovedCan(p)&&['b4R','b5R'].includes(p.id)&&!sm55single,sm55linked=sm55RemovedCan(p)&&sm55WholeMembers(p).length>1,combustorLinked=combustorRemovedCan(p)&&combustorCaseIds.includes(p.id),combustorRow=combustorRemovedCan(p)&&['swirl','noz','ign'].includes(p.id);
  const singleHalf=ringHalf&&/-(?:upper|lower)$/.test(s.nav);
  const singleActuator=actuatorSide&&/-(?:left|right)$/.test(s.nav);
- const buttons=actuatorSide?[...(detail?[['back','返回原视角']]:[]),...(singleActuator?[['pair','查看两侧']]:[['solo','单独查看'],['hide',hidden?'恢复此作动器':'隐藏此作动器'],['restore','恢复显示']])]:ringHalf?[...(detail?[['back','返回原视角']]:[]),...(singleHalf?[]:[['solo','单独查看半环'],['hide',hidden?'恢复此半环':'隐藏此半环']]),['explode','分解本级环'],...(singleHalf?[]:[['restore','恢复显示']])]:[...(detail?[['back','返回原视角']]:[]),['solo',hpcLinked?'单独看完整实体':combustorLinked?'单独看焊接机匣':combustorRow&&p.id==='swirl'?'单独看旋流器示例':combustorRow?'单独看整排':vbvrow||vbvsingle?'单独看整组':fastrow||fastsingle?'单独看整组':frontrow||frontsingle?'单独看滚动体整列':sm55row||sm55single?'单独看滚子整列':sm55linked?'单独看关联件':p.row||typeof fanObservationRow==='function'&&fanObservationRow(p)&&p.id==='platform'||typeof shroudObservationRow==='function'&&shroudObservationRow(p)?'单独看整排':'单独查看'],...(segment>=0?[['segment','查看完整导向器段']]:[]),...(slot>=0&&!segmentMarker?[['blade',vbvsingle?'单独看此门':fastsingle?'单独看此件':frontsingle?'单独看此滚动体':sacsingle?'单独看此件':swirlsingle?'单独看此旋流器':sm55single?'单独看此滚子':typeof lptRotorObserved==='function'&&lptRotorObserved(p)&&lptRotorMode(s,p)?(p.id.startsWith('los')?'查看此封严段':'查看完整动叶'):((typeof fanObservationRow==='function'&&fanObservationRow(p)||typeof shroudObservationRow==='function'&&shroudObservationRow(p))&&!p.row)?'单独看此件':'单独看此片']]:[]),...(removedCan(p,slot)?[['hide-instance',removedPresent(p,slot)?(hpcLinked?'恢复完整实体':fanwholerow?'恢复整排':vbvsingle?'恢复此门':vbvrow?'恢复整组':fastsingle?'恢复此件':fastrow?'恢复整组':frontsingle?'恢复此滚动体':frontrow?'恢复整列':sacsingle?'恢复此件':swirlsingle?'恢复此旋流器':sm55single?'恢复此滚子':combustorLinked?'恢复焊接机匣':combustorRow?'恢复整排':sm55row?'恢复整列':sm55linked?'恢复关联件':segmentMarker?'恢复此段':p.row?'恢复此片':'恢复此件'):(hpcLinked?'隐藏完整实体':fanwholerow?'隐藏整排':vbvsingle?'隐藏此门':vbvrow?'隐藏整组':fastsingle?'隐藏此件':fastrow?'隐藏整组':frontsingle?'隐藏此滚动体':frontrow?'隐藏整列':sacsingle?'隐藏此件':swirlsingle?'隐藏此旋流器':sm55single?'隐藏此滚子':combustorLinked?'隐藏焊接机匣':combustorRow?'隐藏整排':sm55row?'隐藏整列':sm55linked?'隐藏关联件':segmentMarker?'隐藏此段':p.row?'隐藏此片':'隐藏此件')]]:[]),...(wholeRemovedCan(p)?[]:[['hide',hidden?'恢复显示':p.row?'隐藏整排':'隐藏']]),['fade',ghost?'恢复实体':p.row?'整排透明':'透明'],['explode','分解装配'],['restore','恢复显示']];
+ const buttons=actuatorSide?[...(detail?[['back','返回原视角']]:[]),...(singleActuator?[['pair','查看两侧']]:[['solo','单独查看'],['hide',hidden?'恢复此作动器':'隐藏此作动器'],['restore','恢复显示']])]:ringHalf?[...(detail?[['back','返回原视角']]:[]),...(singleHalf?[]:[['solo','单独查看半环'],['hide',hidden?'恢复此半环':'隐藏此半环']]),['explode','分解本级环'],...(singleHalf?[]:[['restore','恢复显示']])]:[...(detail?[['back','返回原视角']]:[]),['solo',trfFrameMode(s,p)?'单独看承力框架':sm54S4WholeMode(s,p)&&sm54S4WholeId(p)==='ln4'?'单独看完整导向器整排':sm54S4WholeMode(s,p)&&sm54S4WholeId(p)==='lr4'?'单独看完整动叶整排':sm54S3WholeMode(s,p)&&sm54S3WholeId(p)==='ln3'?'单独看完整导向器整排':sm54S3WholeMode(s,p)&&sm54S3WholeId(p)==='lr3'?'单独看完整动叶整排':sm54S2WholeMode(s,p)&&sm54S2WholeId(p)==='ln2'?'单独看完整导向器整排':sm54S2WholeMode(s,p)&&sm54S2WholeId(p)==='lr2'?'单独看完整动叶整排':sm54S1WholeMode(s,p)&&sm54S1WholeId(p)==='lr1'?'单独看完整动叶整排':sm51Linked?'单独看完整支承':sepSingle||sepRow?'单独看套筒组':hpcLinked?'单独看完整实体':combustorLinked?'单独看焊接机匣':combustorRow&&p.id==='swirl'?'单独看旋流器示例':combustorRow?'单独看整排':vbvrow||vbvsingle?'单独看整组':fastrow||fastsingle?'单独看整组':frontrow||frontsingle?'单独看滚动体整列':sm55row||sm55single?'单独看滚子整列':sm55linked?'单独看关联件':p.row||typeof fanObservationRow==='function'&&fanObservationRow(p)&&p.id==='platform'||typeof shroudObservationRow==='function'&&shroudObservationRow(p)?'单独看整排':'单独查看'],...(segment>=0?[['segment','查看完整导向器段']]:[]),...(slot>=0&&!segmentMarker?[['blade',sepSingle?'单独看此套筒':vbvsingle?'单独看此门':fastsingle?'单独看此件':frontsingle?'单独看此滚动体':sacsingle?'单独看此件':swirlsingle?'单独看此旋流器':sm55single?'单独看此滚子':typeof lptRotorObserved==='function'&&lptRotorObserved(p)&&lptRotorMode(s,p)?(p.id.startsWith('los')?'查看此封严段':'查看完整动叶'):((typeof fanObservationRow==='function'&&fanObservationRow(p)||typeof shroudObservationRow==='function'&&shroudObservationRow(p))&&!p.row)?'单独看此件':'单独看此片']]:[]),...(removedCan(p,slot)?[['hide-instance',removedPresent(p,slot)?(trfFrameMode(s,p)?'恢复承力框架':sm51Linked?'恢复一体支承':sepSingle?'恢复此套筒':sepRow?'恢复整组套筒':hpcLinked?'恢复完整实体':fanwholerow?'恢复整排':vbvsingle?'恢复此门':vbvrow?'恢复整组':fastsingle?'恢复此件':fastrow?'恢复整组':frontsingle?'恢复此滚动体':frontrow?'恢复整列':sacsingle?'恢复此件':swirlsingle?'恢复此旋流器':sm55single?'恢复此滚子':combustorLinked?'恢复焊接机匣':combustorRow?'恢复整排':sm55row?'恢复整列':sm55linked?'恢复关联件':segmentMarker?'恢复此段':p.row?'恢复此片':'恢复此件'):(trfFrameMode(s,p)?'隐藏承力框架':sm51Linked?'隐藏一体支承':sepSingle?'隐藏此套筒':sepRow?'隐藏整组套筒':hpcLinked?'隐藏完整实体':fanwholerow?'隐藏整排':vbvsingle?'隐藏此门':vbvrow?'隐藏整组':fastsingle?'隐藏此件':fastrow?'隐藏整组':frontsingle?'隐藏此滚动体':frontrow?'隐藏整列':sacsingle?'隐藏此件':swirlsingle?'隐藏此旋流器':sm55single?'隐藏此滚子':combustorLinked?'隐藏焊接机匣':combustorRow?'隐藏整排':sm55row?'隐藏整列':sm55linked?'隐藏关联件':segmentMarker?'隐藏此段':p.row?'隐藏此片':'隐藏此件')]]:[]),...(wholeRemovedCan(p)?[]:[['hide',hidden?'恢复显示':p.row?'隐藏整排':'隐藏']]),['fade',ghost?'恢复实体':p.row?'整排透明':'透明'],['explode','分解装配'],['restore','恢复显示']];
  const host=b.querySelector('[data-picktools]');host.replaceChildren();
  for(const [k,t] of buttons){if(isolate(s)&&(['hide','hide-instance','fade','restore','solo'].includes(k)||['blade','segment'].includes(k)&&!lptWholeRowPick(s)))continue;const a=document.createElement('button');a.type='button';a.dataset.pickaction=k;a.dataset.fullLabel=t;a.textContent=t;if((k==='hide'&&hidden)||(k==='hide-instance'&&removedPresent(p,slot))||(k==='fade'&&ghost))a.setAttribute('aria-pressed','true');host.append(a)}
- viewportDockLayout(b,true);
+ viewportDockLayout(b,true);removedDockLayout();
 }
 function viewportAction(k){
  if(!viewportActive())return;const {p,slot}=viewportPick,segment=lptSegmentFromPick(p,slot),segmentMarker=lptSegmentPickIndex(p,slot)>=0,ringHalf=p.id==='vsv'&&vsvRingStudy(s)&&vsvRingSuffix(slot),actuatorSide=p.id==='vsv'&&vsvActuatorStudy(s)&&vsvActuatorSuffix(slot);
@@ -12620,7 +12828,7 @@ function viewportAction(k){
  }else if(typeof Nav!=='undefined'){
   let owner=Nav.owner[p.id];if(!owner||!Nav.nodes[owner]){notice('该件尚无独立装配索引');return}
   if(k==='explode'){while(Nav.nodes[owner].ids.length<2&&Nav.nodes[owner].up)owner=Nav.nodes[owner].up;if(Nav.nodes[owner].ids.length<2){notice('该零件暂无独立子件可分解');return}Nav.show(owner,null,{scope:'nav',view:'explode'})}
-  else Nav.show(owner,p,{scope:k==='blade'?'blade':'part',view:'solid',slot:k==='blade'?slot:-1,stage1piece:k==='blade'&&lptRotorMode(s,p)&&lptStage1Observed(p),stage2piece:k==='blade'&&lptRotorMode(s,p)&&lptStage2Observed(p),stage3piece:k==='blade'&&lptRotorMode(s,p)&&lptStage3Observed(p),stage4piece:k==='blade'&&lptRotorMode(s,p)&&lptStage4Observed(p),swirlpiece:k==='blade'&&swirlerIndividual(p,slot),sacpiece:k==='blade'&&sacNozzleIndividual(p,slot),fastpiece:k==='blade'&&sm61FastenerIndividual(p,slot),vbvpiece:k==='blade'&&vbvIndividual(p,slot),ogvpiece:k==='blade'&&ogvIndividual(p,slot),frontpiece:k==='blade'&&frontBearingIndividual(p,slot),sm55roller:k==='blade'&&sm55Individual(p,slot),combustorcase:k==='solo'&&combustorRemovedCan(p)&&combustorCaseIds.includes(p.id),hpcRotorBody:k==='solo'&&hpcRotorWholeMode(s,p)&&hpcRotorWholeMembers(p).length>1,sm55pair:k==='solo'&&s.hierarchyFamily==='sm55'&&hpcHierarchyActive(s)&&sm55WholeMembers(p).length>1});
+  else Nav.show(owner,p,{scope:k==='blade'?'blade':'part',view:'solid',slot:k==='blade'?slot:-1,stage1piece:k==='blade'&&lptRotorMode(s,p)&&lptStage1Observed(p),stage2piece:k==='blade'&&lptRotorMode(s,p)&&lptStage2Observed(p),stage3piece:k==='blade'&&lptRotorMode(s,p)&&lptStage3Observed(p),stage4piece:k==='blade'&&lptRotorMode(s,p)&&lptStage4Observed(p),swirlpiece:k==='blade'&&swirlerIndividual(p,slot),sacpiece:k==='blade'&&sacNozzleIndividual(p,slot),fastpiece:k==='blade'&&sm61FastenerIndividual(p,slot),vbvpiece:k==='blade'&&vbvIndividual(p,slot),ogvpiece:k==='blade'&&ogvIndividual(p,slot),separatorpiece:k==='blade'&&separatorIndividual(p,slot),frontpiece:k==='blade'&&frontBearingIndividual(p,slot),sm55roller:k==='blade'&&sm55Individual(p,slot),combustorcase:k==='solo'&&combustorRemovedCan(p)&&combustorCaseIds.includes(p.id),sm54s3body:k==='solo'&&sm54S3WholeMode(s,p)&&sm54S3WholeMembers(p).length>1,sm54s4body:k==='solo'&&sm54S4WholeMode(s,p)&&sm54S4WholeMembers(p).length>1,sm54s2body:k==='solo'&&sm54S2WholeMode(s,p)&&sm54S2WholeMembers(p).length>1,sm54s1body:k==='solo'&&sm54S1WholeMode(s,p)&&sm54S1WholeMembers(p).length>1,sm51body:k==='solo'&&sm51WholeMode(s,p)&&sm51WholeMembers(p).length>1,hpcRotorBody:k==='solo'&&hpcRotorWholeMode(s,p)&&hpcRotorWholeMembers(p).length>1,sm55pair:k==='solo'&&s.hierarchyFamily==='sm55'&&hpcHierarchyActive(s)&&sm55WholeMembers(p).length>1,trfframe:k==='solo'&&trfFrameMode(s,p)});
  }else{
   s=state={...s,hidden:new Set(),ghost:'',part:p,module:p.m};s.scope=k==='explode'?'module':k==='blade'?'blade':'part';s.view=k==='explode'?'explode':'solid';if(k==='blade')selectedInstance=slot;fit();update();
  }
@@ -12634,7 +12842,7 @@ function viewportHighlight(r,picked=viewportActive()?viewportPick:null){
 }
 function update(){
  syncRemovedState();removedPanel();viewportToolbar();showPresets(false);$('tooltip').hidden=true;
- updateBar();showPanel();legend();invalidate(false);schedule()
+ updateBar();showPanel();removedDockLayout();legend();invalidate(false);schedule()
 }
 function invalidate(fast=false){
  if(!ready)return;
@@ -13337,7 +13545,7 @@ function choose(v){
  else if(v.dataset.eye){
   let id=v.dataset.eye,sc=panel.querySelector('.scroll').scrollTop;
   if(wholeRemovedCan(byId[id])){removedToggle(byId[id],-1);return}
-  if(wholeObservationId(byId[id])&&removedSlots.has(wholeObservationId(byId[id])+':whole')){const next=new Set(removedSlots);next.delete(wholeObservationId(byId[id])+':whole');for(const k of wholeObservationMembers(byId[id]))s.hidden.delete(k);if(byId[id].zone==='case')s.casing=true;removedChange(next);return}
+  if(wholeObservationId(byId[id])&&removedSlots.has(wholeObservationKey(byId[id],s))){const next=new Set(removedSlots);next.delete(wholeObservationKey(byId[id],s));if(!trfFrameMember(byId[id])){for(const k of wholeObservationMembers(byId[id]))s.hidden.delete(k);if(byId[id].zone==='case')s.casing=true}removedChange(next);return}
   if(s.ghost===id)s.ghost="";
   if(s.hidden.has(id)){s.hidden.delete(id);if(byId[id].zone==='case')s.casing=true}else s.hidden.add(id);
   if(!parts.some(p=>include(p,s))){s.hidden.delete(id);notice('至少保留一项可见部件')}
@@ -13418,6 +13626,20 @@ function finishHpcPull(ev){
  leafPullSet(g.part,g.slot,leafPullValue(s,g.part,g.slot),false,true)
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finishHpcPull,{capture:true});
+// D251: mobile Chromium dispatches a synthetic click *after* pointerup.
+// A long press may have just created a Removed Parts restore button
+// underneath the finger. Consume that one click, never a fresh tap.
+let consumedTouchClick=null;
+function rememberConsumedTouch(ev){
+ if(ev.pointerType==='touch')consumedTouchClick={x:ev.clientX,y:ev.clientY,until:performance.now()+800};
+}
+document.addEventListener('pointerdown',()=>{consumedTouchClick=null},true);
+document.addEventListener('click',ev=>{
+ const p=consumedTouchClick;
+ if(!p||performance.now()>p.until){consumedTouchClick=null;return}
+ if(!(ev.pointerType==='touch'||ev.sourceCapabilities?.firesTouchEvents)||Math.hypot(ev.clientX-p.x,ev.clientY-p.y)>10)return;
+ consumedTouchClick=null;ev.preventDefault();ev.stopImmediatePropagation()
+},true);
 let touches=new Map(),wasGesture=false;
 function clearHPCPress(v){if(v?.hold!=null){clearTimeout(v.hold);delete v.hold}}
 const gestureSlop=5; // CSS pixels, independent of the backing render resolution.
@@ -13476,7 +13698,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=ev=>{
  if(!single&&touches.size===1){
   const [left]=touches.values();left.origX=left.x;left.origY=left.y;left.moving=false
  }
- if(!drag&&up&&v.longPressed){invalidate(false)}
+ if(!drag&&up&&v.longPressed){rememberConsumedTouch(ev);invalidate(false)}
  else if(!drag&&up&&!wasGesture&&v.button===2&&typeof removedFromPoint==='function'&&removedFromPoint(ev.offsetX,ev.offsetY)){}
  else if(!drag&&up&&!wasGesture&&v.button===0){
   let [p,i]=lookup(ev.offsetX,ev.offsetY);if(Hot.live())Hot.pick(p?.id);else if(viewportEligible())viewportSelect(p,i);else if(p&&(!isolate(s)||lptSegmentAssembly(s)))selectPart(p,i);
@@ -13489,6 +13711,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=ev=>{
 document.addEventListener('keydown',e=>{
  if(modal.open||e.target.tagName==='INPUT')return;
  if(e.key==='Escape'){
+  if(removedHost?.classList.contains('removed-in-tools')&&removedOpen){removedOpen=false;removedPanel();removedHost.querySelector('[data-removed-action=toggle]')?.focus({preventScroll:true});return}
   if(viewportActive()){viewportAction(viewportReturn?'back':'clear');return}
   if(!$('modes').hidden)aux(false);else if(!$('preset').hidden)$('preset').hidden=true;
   else if($('app').classList.contains('expanded'))$('full').click();
@@ -13497,7 +13720,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
  if(e.key==='/'){e.preventDefault();$('search').click()}
 });
-new ResizeObserver(()=>{const b=$('viewportSelection');if(b)viewportDockLayout(b,!!viewportActive());invalidate()}).observe(scene);
+new ResizeObserver(()=>{const b=$('viewportSelection');if(b)viewportDockLayout(b,!!viewportActive());removedDockLayout();invalidate()}).observe(scene);
 window.addEventListener('pagehide',()=>{MotionLayers.stop();ReleaseBands.stop()});
 window.addEventListener('pageshow',ev=>{if(ev.persisted)invalidate(false)});
 async function offlineDownload(){
