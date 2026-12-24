@@ -60,6 +60,12 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
    console.log('PUBLIC PROGRESS',width,await p.locator('img').count());
    await p.screenshot({path:'evidence/progress-'+width+'.png',fullPage:true})
   }
+  for(const file of ['CFM56-7B-Atlas.html','CFM56-7B-v1.11-offline.zip']){
+   const link=p.locator('.downloads a[href="'+file+'"]');
+   const [d]=await Promise.all([p.waitForEvent('download'),link.click()]);
+   assert.equal(hash(fs.readFileSync(await d.path())),urls[file]);
+   console.log('PUBLIC DOWNLOAD',file);
+  }
   for(const [group,n] of [['front-static',10],['rear-static',6]]){
    await p.goto(base+'index.html?v=1.11#mro/hpc/solid/display-hpc-view/hpc-level-300/hpc-group-'+group+'/context');
    await p.waitForFunction(key=>typeof ready!=='undefined'&&ready&&cam&&s.hpcAssemblyKey===key&&s.hpcHierarchyLevel===300&&s.presentationContext,group);

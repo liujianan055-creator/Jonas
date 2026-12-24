@@ -18,4 +18,12 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Verify all four portable documents
+        if: matrix.check == 'offline'
+        run: |
+          unzip -q CFM56-7B-v1.11-offline.zip -d portable
+          for f in index.html compare.html mounts.html stator.html; do cmp "$f" "portable/$f"; done
       - run: node tests/renderer/${{ matrix.check }}.cjs
+      - name: Operate the extracted reader with network disabled
+        if: matrix.check == 'offline'
+        run: node tests/renderer/offline.cjs v1.10-stable.html portable/index.html
