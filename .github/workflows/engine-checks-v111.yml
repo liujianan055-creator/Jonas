@@ -1,0 +1,21 @@
+name: Review offline package and assembly selection
+on:
+  push:
+    branches: [candidate/engine-checks-v111]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [offline, hierarchy, rotor, stator, progress]
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tests/renderer/${{ matrix.check }}.cjs
