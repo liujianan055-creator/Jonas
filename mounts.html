@@ -10728,7 +10728,10 @@ const Nav=(()=>{
    const d=displayNodes[displayOwner[p.id]];if(!d?.nav)return false;
    if(typeof hpcHierarchyClearGroup==='function')hpcHierarchyClearGroup();s.displayKey=d.key;s.displayIds=d.ids;s.nav=d.nav;moved=true
   }
-  if(s.displayKey===hierarchyRoot(s)&&hpcHierarchyScopeIds(s)&&!hpcHierarchyScopeIds(s).includes(p.id)&&typeof hpcHierarchyClearGroup==='function')hpcHierarchyClearGroup();
+  const scoped=hpcHierarchyScopeIds(s);
+  if(scoped&&!scoped.includes(p.id)&&typeof hpcHierarchyClearGroup==='function'){
+   if(typeof hpcHierarchyFollowPick!=='function'||!hpcHierarchyFollowPick(p))hpcHierarchyClearGroup()
+  }
   s.part=p;s.module=p.m;s.slot=nozzleLearningIndex(p,slot)>=0?slot:(p.row||fanObservationRow(p)||shroudObservationRow(p)||lptRotorMode(s,p)||sm55RollerMode(s,p)||swirlerMode(s,p)||sacNozzleMode(s,p)||frontBearingMode(s,p)||sm61FastenerMode(s,p)||vbvDoorMode(s,p))&&slot>=0&&slot<count(p,s)?slot:-1;
   if(moved)updateBar();address();
   refreshDisplayPanel();
@@ -12262,6 +12265,16 @@ function hpcHierarchyLoad(q){
  const n=q.find(x=>x.startsWith(prefix+'-level-')&&/^\d+$/.test(x.slice(prefix.length+7))),group=q.find(x=>x.startsWith(prefix+'-group-'))?.slice(prefix.length+7);
  const level=n?Number(n.slice(prefix.length+7)):0;
  hpcHierarchySession={active:!!n&&Number.isInteger(level)&&level>=0&&level<=300,level:clamp(level,0,300),group:hpcHierarchyGroup(group,{hierarchyFamily:prefix})?group:'',family:prefix};syncRemovedState()
+}
+// Keep an explicitly chosen assembly in sync with a hit on an adjacent
+// translucent HPC surface. An unfiltered overview stays unfiltered.
+function hpcHierarchyFollowPick(p){
+ if(globalThis.__cfmHPCStatorWhole===false||!hpcHierarchySession.group||s.displayKey!=='hpc-view'||
+   !hpcHierarchyActive(s)||hierarchyFamily(s)!=='hpc'||!presentationContextActive(s))return false;
+ const group=hpcHierarchyById.get(p.id);
+ if(!group)return false;
+ hpcHierarchySession={...hpcHierarchySession,group:group.key};syncRemovedState();
+ return true
 }
 function hpcHierarchyClearGroup(){if(hpcHierarchySession.group){hpcHierarchySession={...hpcHierarchySession,group:''};syncRemovedState()}}
 function hpcHierarchySet(v,fast=false,refresh=true){

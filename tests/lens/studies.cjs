@@ -24,6 +24,6 @@ const {chromium}=require('playwright'),fs=require('node:fs'),a=require('node:ass
  }
  await p.close()
  }
- a.deepEqual(errors,[]);console.log('STUDIES_OK');await require('./stator.cjs')(browser,current)
+ a.deepEqual(errors,[]);console.log('STUDIES_OK');process.env.HPC_CAPTURE='1';await require('./stator.cjs')(browser,current)
  }finally{await browser.close()}
 })().catch(e=>{console.error('TestFail',e);process.exitCode=1})

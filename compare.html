@@ -14494,7 +14494,10 @@ const Nav=(()=>{
    const d=displayNodes[displayOwner[p.id]];if(!d?.nav)return false;
    if(typeof hpcHierarchyClearGroup==='function')hpcHierarchyClearGroup();s.displayKey=d.key;s.displayIds=d.ids;s.nav=d.nav;moved=true
   }
-  if(s.displayKey===hierarchyRoot(s)&&hpcHierarchyScopeIds(s)&&!hpcHierarchyScopeIds(s).includes(p.id)&&typeof hpcHierarchyClearGroup==='function')hpcHierarchyClearGroup();
+  const scoped=hpcHierarchyScopeIds(s);
+  if(scoped&&!scoped.includes(p.id)&&typeof hpcHierarchyClearGroup==='function'){
+   if(typeof hpcHierarchyFollowPick!=='function'||!hpcHierarchyFollowPick(p))hpcHierarchyClearGroup()
+  }
   s.part=p;s.module=p.m;s.slot=nozzleLearningIndex(p,slot)>=0?slot:(p.row||fanObservationRow(p)||shroudObservationRow(p)||lptRotorMode(s,p)||sm55RollerMode(s,p)||swirlerMode(s,p)||sacNozzleMode(s,p)||frontBearingMode(s,p)||sm61FastenerMode(s,p)||vbvDoorMode(s,p))&&slot>=0&&slot<count(p,s)?slot:-1;
   if(moved)updateBar();address();
   refreshDisplayPanel();

@@ -4,7 +4,7 @@ const {pathToFileURL}=require('node:url'),a=require('node:assert/strict');
 async function checkStators(browser,file){
  for(const [name,w,h,dpr,touch,backend] of [
   ['desktop',1363,936,1,false,'cpu'],['phone',390,844,3,true,'cpu'],
-  ['tablet',1024,1366,2,true,'cpu'],['gl',980,700,1,false,'gpu']
+  ['tablet',1024,1366,2,true,'cpu'],['gl',980,700,1,false,'gpu'],['landscape',844,390,2,true,'cpu']
  ]){
   const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:touch,hasTouch:touch,deviceScaleFactor:dpr,offline:true});
   const p=await ctx.newPage(),errors=[],urls=[];
@@ -41,6 +41,41 @@ async function checkStators(browser,file){
    await work('hierarchy-level-'+level);const after=await state();
    a.equal(after.level,level);a.deepEqual(after.pose,first.pose);
   }
+  // Start with a front assembly and use only visible surfaces to change it.
+  await work('context-focus');
+  const ref=await state();a(ref.path.includes('/context'));
+  const grab=async label=>{
+   if(name!=='desktop'||process.env.HPC_CAPTURE!=='1')return;
+   const bytes=await p.locator('#scene').screenshot({type:'jpeg',quality:90});
+   const b64=bytes.toString('base64');
+   for(let i=0;i<b64.length;i+=5000)console.log('SHOT',label,i,b64.slice(i,i+5000));
+  };
+  await work('hierarchy-focus');
+  await grab('hpc-front');
+  await work('hierarchy-group-rear-static');await work('hierarchy-focus');await grab('hpc-rear');
+  await click('#fit');await work('hierarchy-group-front-static');
+  const locked=await state();
+  for(const [ids,group,count] of [[['hback','bleed','hs6','hs7','hs8'],'rear-static',6],[['hfront','hfrontLower','igv','hs2'],'front-static',10]]){
+   const spot=await p.evaluate(ids=>{
+    paint(false);
+    const r=canvas.getBoundingClientRect(),gpu=EngineRenderer.active,surf=gpu?EngineRenderer.canvas:canvas;
+    const pick=gpu?EngineRenderer.testIds():lastPick,idx=new Set(ids.map(id=>byId[id].index));
+    for(let y=4;y<r.height-4;y+=2)for(let x=4;x<r.width-4;x+=2){
+     const raw=pick[Math.floor(y*surf.height/r.height)*surf.width+Math.floor(x*surf.width/r.width)];
+     if(!idx.has(raw>>>12)||document.elementFromPoint(x+r.left,y+r.top)!==canvas)continue;
+     const hit=lookup(x,y)[0];if(!ids.includes(hit?.id))continue;
+     if([-2,2].every(d=>lookup(x+d,y)[0]===hit))return {x:r.left+x,y:r.top+y,id:hit.id}
+    }
+   },ids);
+   a(spot,name+' adjacent group visible '+group);
+   if(touch)await p.touchscreen.tap(spot.x,spot.y);else await p.mouse.click(spot.x,spot.y);
+   await p.waitForFunction(k=>s.hpcAssemblyKey===k,group);
+   const selected=await state();a.equal(selected.id,spot.id);a.equal(selected.level,300);
+   a.equal(await p.locator('.stator-list [data-eye]').count(),count);
+   a(selected.path.includes('hpc-group-'+group));a.deepEqual(selected.pose,locked.pose);
+   console.log('CROSS_PICK',name,spot.id,group,selected.level)
+  }
+  await work('context-focus');await work('hierarchy-group-front-static');
   await choose('hfront');await work('hierarchy-focus');const before=await state();
   const count=await pixels('hfront');a(count>0);
   const point=await p.evaluate(()=>{
