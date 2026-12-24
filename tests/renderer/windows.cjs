@@ -11,7 +11,10 @@ const hash = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest(
  const browser = await chromium.launch({executablePath:app,headless:true});
  try{
   console.log('NATIVE_BROWSER',process.env.ENGINE_BROWSER,browser.version(),require('node:os').release());
-  fs.copyFileSync('CFM56-7B-Atlas.html',path.join(root,'整机 v1.11.html'));
+  // The HTTP download contains the committed bytes. Git on Windows may expand LF to CRLF on checkout.
+  const raw=require('node:child_process').execFileSync('git',['show','HEAD:CFM56-7B-Atlas.html'],{maxBuffer:8*1024*1024});
+  fs.writeFileSync(path.join(root,'整机 v1.11.html'),raw);
+  assert.equal(hash('CFM56-7B-v1.11-offline.zip'),digests['CFM56-7B-v1.11-offline.zip']);
   const errors=[],requests=[];
   for (const [doc,key] of [['整机 v1.11.html','index.html'],['整套/index.html','index.html'],['整套/mounts.html','mounts.html'],['整套/stator.html','stator.html'],['整套/compare.html','compare.html']]){
    const loc=path.join(root,doc);
