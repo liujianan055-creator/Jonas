@@ -27,8 +27,6 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
    assert.equal(await download.getAttribute('href'),'CFM56-7B-Atlas.html');
    console.log('PROGRESS_PASS',width)
   }
-  const [download]=await Promise.all([p.waitForEvent('download'),p.locator('.downloads a').first().click()]);
-  assert.equal(sha(fs.readFileSync(await download.path())),digests['index.html']);
   for(const [group,n] of [['front-static',10],['rear-static',6]]){
    await p.goto(file);await p.locator('.focus-links a[href*="'+group+'"]').click();
    await p.waitForFunction(key=>typeof ready!=='undefined'&&ready&&cam&&s.hpcAssemblyKey===key&&s.hpcHierarchyLevel===300&&s.presentationContext,group);
@@ -36,5 +34,27 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
    console.log('ASSEMBLY',group,n);
   }
   assert.deepEqual(net,[]);assert.deepEqual(errors,[]);console.log('OFFLINE_PROGRESS_PASS',Object.keys(digests).length)
+  // The links live on the website. A local file: document has an opaque
+  // origin and Chromium may navigate to adjacent HTML instead of downloading.
+  // Exercise the actual same-origin links on an allowlisted test listener.
+  const served=['progress.html','CFM56-7B-Atlas.html','CFM56-7B-v1.11-offline.zip'];
+  const server=require('node:http').createServer((req,res)=>{
+   const name=req.url.slice(1);
+   if(!served.includes(name)){res.writeHead(404);res.end();return}
+   const raw=fs.readFileSync(name);
+   res.writeHead(200,{'Content-Type':name.endsWith('zip')?'application/zip':'text/html; charset=utf-8','Content-Length':raw.length});res.end(raw)
+  });
+  try{
+   await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
+   const host=await browser.newPage({acceptDownloads:true});
+   await host.goto('http://127.0.0.1:'+server.address().port+'/progress.html');
+   for(const key of served.slice(1)){
+    const link=host.locator('.downloads a[href="'+key+'"]');
+    const [download]=await Promise.all([host.waitForEvent('download'),link.click()]);
+    assert.equal(sha(fs.readFileSync(await download.path())),digests[key]);
+    console.log('DOWNLOAD_OK',key,download.suggestedFilename());
+   }
+   await host.close()
+  }finally{server.close()}
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
