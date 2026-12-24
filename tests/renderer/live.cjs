@@ -22,8 +22,8 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   const res=await p.goto(base+'index.html');
   assert.equal(hash(await res.body()),urls['index.html']);
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
-  assert.equal(await p.locator('.brand small').textContent(),'v1.10');
-  console.log('PUBLIC VERSION v1.10');
+  assert.equal(await p.locator('.brand small').textContent(),'v1.11');
+  console.log('PUBLIC VERSION v1.11');
   const first=await p.evaluate(()=>[parts.length,s.yaw,EngineRenderer.active,!!(lastPick||EngineRenderer.testIds()).some(Boolean)]);
   assert(first[0]===253&&first[3]);
   const b=await p.locator('#model').boundingBox();
@@ -50,15 +50,21 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   await p.goto(base+'progress.html');
   for(const width of [390,1280]){
    await p.setViewportSize({width,height:844});
-   await p.waitForFunction(()=>document.images.length===8&&Array.from(document.images).every(m=>m.complete&&m.naturalWidth>100));
+   await p.waitForFunction(()=>document.images.length===10&&Array.from(document.images).every(m=>m.complete&&m.naturalWidth>100));
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-   for(const [title,route] of [['纵剖','cut'],['分解','explode'],['外观','solid'],['局部剖','oblique']]){
+   for(const [title,route] of [['纵剖','cut'],['风扇横剖','cross'],['涡轮横剖','hotcut'],['局部剖','oblique']]){
     await p.getByRole('button',{name:title,exact:true}).click();
     assert.equal(await p.locator('#compare').getAttribute('href'),'compare.html#all/'+route);
     assert.equal(await p.locator('.view:not([hidden]) img').count(),2)
    }
    console.log('PUBLIC PROGRESS',width,await p.locator('img').count());
    await p.screenshot({path:'evidence/progress-'+width+'.png',fullPage:true})
+  }
+  for(const [group,n] of [['front-static',10],['rear-static',6]]){
+   await p.goto(base+'index.html?v=1.11#mro/hpc/solid/display-hpc-view/hpc-level-300/hpc-group-'+group+'/context');
+   await p.waitForFunction(key=>typeof ready!=='undefined'&&ready&&cam&&s.hpcAssemblyKey===key&&s.hpcHierarchyLevel===300&&s.presentationContext,group);
+   assert.equal(await p.locator('.stator-list [data-eye]').count(),n);
+   console.log('PUBLIC HPC',group,n);
   }
   assert.deepEqual(errs,[]);console.log('PUBLIC VERIFIED')
  }finally{await browser.close()}
