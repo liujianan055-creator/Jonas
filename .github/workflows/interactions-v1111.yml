@@ -1,0 +1,26 @@
+name: Verify fitting, isolation, and reversible disassembly
+on:
+  push:
+    branches: [candidate/engine-checks-v1111]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [desktop, phone, gl, tablet, narrow, landscape]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          unzip -q CFM56-7B-v1.11.1-offline.zip -d portable
+          for f in index.html compare.html mounts.html stator.html; do cmp "$f" "portable/$f"; done
+          FORMAT=${{ matrix.format }} node tests/renderer/controls.cjs portable/index.html

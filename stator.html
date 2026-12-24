@@ -608,12 +608,24 @@ header .brand small{font:13px var(--mono);color:#80cfc5}
 #removedParts.removed-in-tools .removed-actions{flex:none;gap:2px;flex-wrap:nowrap;overflow:auto;scrollbar-width:thin;max-width:35%}
 #removedParts.removed-in-tools .removed-actions button{height:30px;min-height:30px}
 @media(max-height:480px){#removedParts.removed-in-tools button{height:28px;min-height:28px}#removedParts.removed-in-panel .removed-top button,#removedParts.removed-in-panel .removed-actions button{min-height:26px;height:26px}}
+
+/* One contextual explosion panel. The progress slider stays by the model. */
+.hpc-index .level-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 8px}
+.hpc-index .level-choices button{padding:4px 0;min-width:0;min-height:36px;font-size:13px;white-space:nowrap}
+.hpc-index .level-choices button.towards{border-color:#66e0cf}
+.hpc-index .level-choices button[aria-pressed=true]{color:#0e282c;background:#85e4d2;border-color:#85e4d2;font-weight:650}
+.hpc-index .hpc-tools{border-top:1px solid #375361;padding-top:7px;gap:5px;margin-bottom:4px}
+.hpc-index .hpc-tools button{min-height:32px;padding-inline:7px}
+.hpc-index .motion-notes{font-size:12px;color:#a5bbc8;margin:6px 1px 1px}
+.motion-notes summary{cursor:pointer;line-height:1.6}
+#ruler [data-hierarchy-value]{font-variant-numeric:tabular-nums;min-width:4.8em;white-space:nowrap}
+#ruler [data-hierarchy-range]{min-width:36px;accent-color:#66e0cf}
 </style>
 </head>
 <body>
 <div id="app">
  <header>
-  <div class="brand"><svg id="logo" viewBox="-22 -22 44 44" width="38" height="38" aria-hidden="true"></svg><b>CFM56-7B</b><span>轴系与静子专题 <small>v1.11</small></span></div>
+  <div class="brand"><svg id="logo" viewBox="-22 -22 44 44" width="38" height="38" aria-hidden="true"></svg><b>CFM56-7B</b><span>轴系与静子专题 <small>v1.11.1</small></span></div>
   <nav id="modes" aria-label="辅助观察" hidden></nav>
   <div class="headtools"><button id="aux" aria-controls="modes" aria-expanded="false">辅助</button><button id="search" title="搜索部件" aria-label="搜索部件" data-icon="search"><span>查件</span></button><button data-icon="book" id="help" title="资料与说明" aria-label="资料与说明"><span>资料</span></button></div>
  </header>
@@ -636,7 +648,7 @@ header .brand small{font:13px var(--mono);color:#80cfc5}
   </div>
   <aside id="panel" hidden aria-label="选件及原理"></aside>
  </main>
- <footer><div id="moduleList" aria-label="模块索引"></div><div id="foot"><span id="mobilehint">拖动旋转 · 滚轮缩放 · 点选部件</span><span>v1.11 · 独立教学近似 · 非整机装配验证 · 非维修依据</span></div></footer>
+ <footer><div id="moduleList" aria-label="模块索引"></div><div id="foot"><span id="mobilehint">拖动旋转 · 滚轮缩放 · 点选部件</span><span>v1.11.1 · 独立教学近似 · 非整机装配验证 · 非维修依据</span></div></footer>
 </div>
 <dialog id="dialog"><div id="dialogContent"></div></dialog>
 <script>"use strict";
@@ -6189,13 +6201,87 @@ const trfAssemblyPlan=trfRowsPlan(trfAssemblyRows),trfPartPlan=trfRowsPlan(trfPa
  [['b4i','nose4'],['b4R'],['b4c'],['b4o'],['seal4']],
  [['keep5'],['b5i'],['b5R'],['b5c'],['b5o'],['nut5']],[['sleeve5','film5'],['spt5']]];
  const sm55AssemblyPlan=trfRowsPlan(sm55AssemblyRows,sm55HierarchyById,.16,.18),sm55PartPlan=trfRowsPlan(sm55PartRows,sm55HierarchyById,.13,.16);
-const hierarchyFamily=st=>st.hierarchyFamily==='sm61'?'sm61':st.hierarchyFamily==='combustor'?'combustor':st.hierarchyFamily==='sm55'?'sm55':st.hierarchyFamily==='trf'?'trf':st.hierarchyFamily==='sm54s4'?'sm54s4':st.hierarchyFamily==='sm54s3'?'sm54s3':st.hierarchyFamily==='sm54s2'?'sm54s2':st.hierarchyFamily==='sm54s1'?'sm54s1':st.hierarchyFamily==='sm53inlet'?'sm53inlet':st.hierarchyFamily==='sm53'?'sm53':st.hierarchyFamily==='sm52'?'sm52':st.hierarchyFamily==='sm51'?'sm51':st.hierarchyFamily==='booster'?'booster':st.hierarchyFamily==='fan'?'fan':'hpc';
+const hierarchyFamily=st=>st.hierarchyFamily==='index'?'index':st.hierarchyFamily==='sm61'?'sm61':st.hierarchyFamily==='combustor'?'combustor':st.hierarchyFamily==='sm55'?'sm55':st.hierarchyFamily==='trf'?'trf':st.hierarchyFamily==='sm54s4'?'sm54s4':st.hierarchyFamily==='sm54s3'?'sm54s3':st.hierarchyFamily==='sm54s2'?'sm54s2':st.hierarchyFamily==='sm54s1'?'sm54s1':st.hierarchyFamily==='sm53inlet'?'sm53inlet':st.hierarchyFamily==='sm53'?'sm53':st.hierarchyFamily==='sm52'?'sm52':st.hierarchyFamily==='sm51'?'sm51':st.hierarchyFamily==='booster'?'booster':st.hierarchyFamily==='fan'?'fan':'hpc';
 const hierarchyMap=st=>hierarchyFamily(st)==='sm61'?sm61HierarchyById:hierarchyFamily(st)==='combustor'?combustorHierarchyById:hierarchyFamily(st)==='sm55'?sm55HierarchyById:hierarchyFamily(st)==='trf'?trfHierarchyById:hierarchyFamily(st)==='sm54s4'?sm54Stage4ById:hierarchyFamily(st)==='sm54s3'?sm54Stage3ById:hierarchyFamily(st)==='sm54s2'?sm54Stage2ById:hierarchyFamily(st)==='sm54s1'?sm54Stage1ById:hierarchyFamily(st)==='sm53inlet'?sm53InletById:hierarchyFamily(st)==='sm53'?sm53ShroudById:hierarchyFamily(st)==='sm52'?sm52HierarchyById:hierarchyFamily(st)==='sm51'?sm51HierarchyById:hierarchyFamily(st)==='booster'?boosterHierarchyById:hierarchyFamily(st)==='fan'?fanHierarchyById:hpcHierarchyById;
-const hierarchyGroups=st=>hierarchyFamily(st)==='sm61'?sm61HierarchyGroups:hierarchyFamily(st)==='combustor'?combustorHierarchyGroups:hierarchyFamily(st)==='sm55'?sm55HierarchyGroups:hierarchyFamily(st)==='trf'?trfHierarchyGroups:hierarchyFamily(st)==='sm54s4'?sm54Stage4Groups:hierarchyFamily(st)==='sm54s3'?sm54Stage3Groups:hierarchyFamily(st)==='sm54s2'?sm54Stage2Groups:hierarchyFamily(st)==='sm54s1'?sm54Stage1Groups:hierarchyFamily(st)==='sm53inlet'?sm53InletGroups:hierarchyFamily(st)==='sm53'?sm53ShroudGroups:hierarchyFamily(st)==='sm52'?sm52HierarchyGroups:hierarchyFamily(st)==='sm51'?sm51HierarchyGroups:hierarchyFamily(st)==='booster'?boosterHierarchyGroups:hierarchyFamily(st)==='fan'?fanHierarchyGroups:hpcHierarchyGroups;
-const hierarchyRoot=st=>hierarchyFamily(st)==='sm61'?'d-sm61':hierarchyFamily(st)==='combustor'?'combustion-view':hierarchyFamily(st)==='sm55'?'d-sm55':hierarchyFamily(st)==='trf'?'trf-view':hierarchyFamily(st)==='sm54s4'?'d-lr-4':hierarchyFamily(st)==='sm54s3'?'d-lr-3':hierarchyFamily(st)==='sm54s2'?'d-lr-2':hierarchyFamily(st)==='sm54s1'?'d-lr-1':hierarchyFamily(st)==='sm53inlet'?'d-lpt-inlet':hierarchyFamily(st)==='sm53'?'d-shroud-ring':hierarchyFamily(st)==='sm52'?'d-hpt-rotor':hierarchyFamily(st)==='sm51'?'d-nozzle':hierarchyFamily(st)==='booster'?'booster-view':hierarchyFamily(st)==='fan'?'fan-view':'hpc-view';
+const hierarchyGroups=st=>hierarchyFamily(st)==='index'?[]:hierarchyFamily(st)==='sm61'?sm61HierarchyGroups:hierarchyFamily(st)==='combustor'?combustorHierarchyGroups:hierarchyFamily(st)==='sm55'?sm55HierarchyGroups:hierarchyFamily(st)==='trf'?trfHierarchyGroups:hierarchyFamily(st)==='sm54s4'?sm54Stage4Groups:hierarchyFamily(st)==='sm54s3'?sm54Stage3Groups:hierarchyFamily(st)==='sm54s2'?sm54Stage2Groups:hierarchyFamily(st)==='sm54s1'?sm54Stage1Groups:hierarchyFamily(st)==='sm53inlet'?sm53InletGroups:hierarchyFamily(st)==='sm53'?sm53ShroudGroups:hierarchyFamily(st)==='sm52'?sm52HierarchyGroups:hierarchyFamily(st)==='sm51'?sm51HierarchyGroups:hierarchyFamily(st)==='booster'?boosterHierarchyGroups:hierarchyFamily(st)==='fan'?fanHierarchyGroups:hpcHierarchyGroups;
+const hierarchyRoot=st=>hierarchyFamily(st)==='index'?st.displayKey:hierarchyFamily(st)==='sm61'?'d-sm61':hierarchyFamily(st)==='combustor'?'combustion-view':hierarchyFamily(st)==='sm55'?'d-sm55':hierarchyFamily(st)==='trf'?'trf-view':hierarchyFamily(st)==='sm54s4'?'d-lr-4':hierarchyFamily(st)==='sm54s3'?'d-lr-3':hierarchyFamily(st)==='sm54s2'?'d-lr-2':hierarchyFamily(st)==='sm54s1'?'d-lr-1':hierarchyFamily(st)==='sm53inlet'?'d-lpt-inlet':hierarchyFamily(st)==='sm53'?'d-shroud-ring':hierarchyFamily(st)==='sm52'?'d-hpt-rotor':hierarchyFamily(st)==='sm51'?'d-nozzle':hierarchyFamily(st)==='booster'?'booster-view':hierarchyFamily(st)==='fan'?'fan-view':'hpc-view';
 const hierarchyFamilyForIds=ids=>globalThis.__cfmSM61Hierarchy!==false&&sm61HierarchyIds(ids)?'sm61':globalThis.__cfmCombustorHierarchy!==false&&combustorHierarchyIds(ids)?'combustor':globalThis.__cfmSM55Hierarchy!==false&&sm55HierarchyIds(ids)?'sm55':globalThis.__cfmTRFHierarchy!==false&&trfHierarchyIds(ids)?'trf':globalThis.__cfmSM54Stage4Hierarchy!==false&&sm54Stage4Ids(ids)?'sm54s4':globalThis.__cfmSM54Stage3Hierarchy!==false&&sm54Stage3Ids(ids)?'sm54s3':globalThis.__cfmSM54Stage2Hierarchy!==false&&sm54Stage2Ids(ids)?'sm54s2':globalThis.__cfmSM54Stage1Hierarchy!==false&&sm54Stage1Ids(ids)?'sm54s1':globalThis.__cfmSM53InletHierarchy!==false&&sm53InletIds(ids)?'sm53inlet':globalThis.__cfmSM53ShroudHierarchy!==false&&sm53ShroudIds(ids)?'sm53':globalThis.__cfmSM52Hierarchy!==false&&sm52HierarchyIds(ids)?'sm52':globalThis.__cfmSM51Hierarchy!==false&&sm51HierarchyIds(ids)?'sm51':ids?.some(id=>hpcHierarchyById.has(id))?'hpc':ids?.some(id=>boosterHierarchyById.has(id))?'booster':ids?.some(id=>fanHierarchyById.has(id))?'fan':'';
 const hpcHierarchyGroup=(key,st={})=>hierarchyGroups(st).find(g=>g.key===key);
+// Mixed families (HPT, LPT, drive, externals) reuse the presentation tree.
+// First move the parent, then distribute its existing children. A part has
+// one offset throughout: child offsets replace, never duplicate, parent ones.
+const mixedLayouts=new Map();
+function learningFamily(d){
+ const k=hierarchyFamilyForIds(d?.ids);
+ return k&&hpcHierarchyActive({mode:'structure',scope:'nav',view:'solid',displayKey:d.key,displayIds:d.ids,hpcHierarchy:true,hierarchyFamily:k})?k:'index'
+}
+function mixedPosition(st,p,v){
+ const d=Nav.displayNodes[st.displayKey];
+ if(!d||!d.ids.includes(p.id))return {x:0,y:0,radial:0};
+ if(!mixedLayouts.has(d.key)){
+  const groups=d.children.map(k=>Nav.displayNodes[k]).filter(c=>c.ids.length);
+  // Keep whole welded or paired observation regions together, even when
+  // the maintenance tree assigns them several different display IDs.
+  const units=new Map();
+  for(const id of d.direct){
+   const part=byId[id],key=wholeObservationId(part)||id;
+   if(!units.has(key))units.set(key,[]);
+   units.get(key).push(id)
+  }
+  for(const ids of units.values())groups.push({ids,nav:d.nav});
+  const plan=new Map();
+  function layout(entries,children){
+   const spans=entries.map(group=>{
+    const z=group.map(id=>byId[id]);
+    return [Math.min(...z.map(p=>Axial.x(p.lo))),Math.max(...z.map(p=>Axial.x(p.hi))),Math.max(...z.map(p=>p.r||0))];
+   });
+   const cols=Math.ceil(Math.sqrt(entries.length*1.8)),gap=children?.21:.095;
+   const colsW=Array(cols).fill(0),rowsR=Array(Math.ceil(entries.length/cols)).fill(0);
+   spans.forEach(([lo,hi,r],i)=>{
+    colsW[i%cols]=Math.max(colsW[i%cols],hi-lo);rowsR[Math.floor(i/cols)]=Math.max(rowsR[Math.floor(i/cols)],r)
+   });
+   const sum=(a,n)=>a.slice(0,n).reduce((r,x)=>r+x,0);
+   return spans.map(([lo,hi],i)=>{
+    const col=i%cols,row=Math.floor(i/cols);
+    return {x:sum(colsW,col)+col*gap+(colsW[col]-hi-lo)/2,y:-2*sum(rowsR,row)-row*gap-rowsR[row]}
+   })
+  }
+  const assembly=layout(groups.map(g=>g.ids),true),members=[];
+  groups.forEach((g,i)=>{
+   const fam=g.key&&learningFamily(g);
+   const local=new Map();
+   for(const id of g.ids){
+    const part=byId[id];
+    let key=wholeObservationId(part)||id;
+    if(fam&&fam!=='index'){
+     const state={hierarchyFamily:fam,displayKey:g.key,displayIds:g.ids,hpcHierarchyReference:true,view:'solid',mode:'structure',hpcHierarchy:true};
+     const q=hpcHierarchyPosition(state,part,300);
+     // Keep bodies sharing the same motion together at the parent level.
+     key=q.x+'/'+q.y
+    }
+    if(!local.has(key))local.set(key,[]);
+    local.get(key).push(id);
+    plan.set(id,{assembly:assembly[i]})
+   }
+   members.push(...local.values())
+  });
+  const detail=layout(members,false);
+  members.forEach((g,i)=>g.forEach(id=>{plan.get(id).detail=detail[i]}));
+  for(const field of ['assembly','detail']){
+   const a=[...new Set([...plan.values()].map(q=>q[field]))];
+   const origin=k=>a.reduce((n,p)=>n+p[k],0)/a.length;
+   const dx=origin('x'),dy=origin('y');for(const q of a){q.x-=dx;q.y-=dy}
+  }
+  mixedLayouts.set(d.key,plan)
+ }
+ const {assembly:a,detail:b}=mixedLayouts.get(d.key).get(p.id);
+ const m=clamp(v/100,0,1),u=clamp((v-100)/100,0,1),t=clamp((v-200)/100,0,1);
+ return {x:a.x*(u-t)+b.x*t,y:2.3*m+a.y*(u-t)+b.y*t,radial:0}
+}
+
 function hpcHierarchyActive(st){
+ if(st.hierarchyFamily==='index')return !!(st.hpcHierarchy&&st.mode==='structure'&&st.view==='solid'&&st.scope==='nav'&&st.displayKey&&st.displayIds?.length);
+
  if(st.hierarchyFamily==='sm61')return !!(globalThis.__cfmSM61Hierarchy!==false&&st.hpcHierarchy&&st.mode==='structure'&&st.view==='solid'&&
   (st.hpcHierarchyReference||st.scope==='nav'&&st.displayKey==='d-sm61'&&(sm61HierarchyIds(st.displayIds)||st.hpcHierarchyFitCurrent&&st.displayIds?.length&&st.displayIds.every(id=>sm61HierarchyById.has(id)))));
 
@@ -6235,6 +6321,7 @@ function hpcHierarchyScopeIds(st){
  return hpcHierarchyActive(st)&&st.displayKey===hierarchyRoot(st)?hpcHierarchyGroup(st.hpcAssemblyKey,st)?.ids:null
 }
 function hpcHierarchyPosition(st,p,level=st.hpcHierarchyLevel){
+ if(st.hierarchyFamily==='index')return mixedPosition(st,p,Number.isFinite(level)?level:0);
  const g=hierarchyMap(st).get(p.id);if(!g)return {x:0,y:0,radial:0};
  const v=Number.isFinite(level)?clamp(level,0,300):0,m=clamp(v/100,0,1),a=clamp((v-100)/100,0,1),d=clamp((v-200)/100,0,1);
  if(hierarchyFamily(st)==='sm61'){
@@ -6340,7 +6427,7 @@ function fanPullCan(st,p,i){return fanPullActive(st)&&fanObservationRow(p)&&st.d
 function fanPullValue(st,p,i){const v=st.fanPulls?.[p?.id+':'+i];return fanObservationRow(p)&&hpcInstanceSlot(p,i)&&Number.isInteger(v)&&Math.abs(v)<=100?v:0}
 function fanPullOffset(st,p,i){return hpcPullSpan*fanPullValue(st,p,i)/100}
 function presentationFocus(st){
- if(!presentationContextActive(st))return null;
+ if(!presentationContextActive(st)&&!learningSelected(st))return null;
  const p=st.part&&(st.displayIds.includes(st.part.id)||hpcPullStageStudy(st)&&st.part.id==='hd3')?st.part:null;
  if(p&&sm54S3WholeMode(st,p)&&sm54S3WholeMembers(p).length>1&&st.slot<0)return {ids:new Set(sm54S3WholeMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
  if(p&&sm54S4WholeMode(st,p)&&sm54S4WholeMembers(p).length>1&&st.slot<0)return {ids:new Set(sm54S4WholeMembers(p).map(id=>byId[id].index)),instance:0,slot:-1};
@@ -6631,7 +6718,77 @@ function lensAvailable(st){
   (st.view==='solid'||st.view==='partial')&&twoSidedHalf(st)&&!st.tankPrior&&
   !st.frontOil&&!st.fBolt&&!st.fCutOnly&&typeof E?.lensVersion==='function';
 }
+// Project only the submitted, currently visible teaching geometry. This sink
+// follows the renderer's slot masks, installed axes and per-instance offsets.
+// No raster or second world is allocated. The cache stores four support
+// values per immutable mesh orientation, never transformed vertex buffers.
+const learningBounds={axis:'',data:new Map()};
+function learningBoundsFor(st,c,focus){
+ const {sy,cy,se,ce}=c,axis=[sy,cy,se,ce].join(',');
+ if(axis!==learningBounds.axis||learningBounds.data.size>24000){
+  learningBounds.axis=axis;learningBounds.data.clear()
+ }
+ let l=Infinity,r=-Infinity,t=-Infinity,b=Infinity;
+ const visible=focus?c.vis.filter(p=>focus.ids.has(p.index)):c.vis;
+ if(!visible.length)return null;
+ const sink={
+  sectionSlots:true,contiguousSlots:true,begin(){},end(){},
+  draw(a,n,indices,m,count,C,S,dc,ds,x,y,z){
+   if(!n||!m||!count)return;
+   const u=cy*x-sy*z,v=ce*y-se*(sy*x+cy*z),radial=count<0;
+   for(let k=0;k<Math.abs(count);k++){
+    const key=a<workspace?[a,n,radial,C,S].join(':'):null;
+    let box=key&&learningBounds.data.get(key);
+    if(!box){
+     // Apply the radial-drive rotation before translating into the engine.
+     const ux=radial?0:cy,uy=(radial?cy*C:0)-sy*S,uz=(radial?-cy*S:0)-sy*C;
+     const vx=radial?-ce:-se*sy,vy=(radial?-se*sy:ce)*C-se*cy*S,vz=(radial?se*sy:-ce)*S-se*cy*C;
+     const data=new Float32Array(buffer,a,n*7);
+     let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+     for(let i=0;i<data.length;i+=7){
+      const X=data[i],Y=data[i+1],Z=data[i+2],U=ux*X+uy*Y+uz*Z,V=vx*X+vy*Y+vz*Z;
+      if(U<x0)x0=U;if(U>x1)x1=U;if(V<y0)y0=V;if(V>y1)y1=V
+     }
+     box=[x0,x1,y0,y1];if(key)learningBounds.data.set(key,box)
+    }
+    l=Math.min(l,u+box[0]);r=Math.max(r,u+box[1]);b=Math.min(b,v+box[2]);t=Math.max(t,v+box[3]);
+    const next=C*dc-S*ds;S=S*dc+C*ds;C=next
+   }
+  }
+ };
+ render(focus?{...st,presentationPass:'solid'}:st,c.w,c.h,1,{...c,vis:visible},sink);
+ return Number.isFinite(l+r+t+b)?{l,r,t,b}:null
+}
+function learningCamera(st,w,h){
+ const raw=basis(st.yaw,st.el),vis=limits(st).vis;
+ const c={...raw,w,h,vis,sc:1,dx:w/2,dy:h/2};
+ const focus=presentationContextActive(st)?null:presentationFocus(st);
+ const ext=learningBoundsFor(st,c,focus)||(focus&&learningBoundsFor(st,c,null));
+ if(!ext)return null;
+ const {l,r,t,b}=ext;
+ const top=Math.min(h*.4,st.fitTop||0),right=Math.min(w*.26,st.fitRight||0);
+ const W=w-right,H=h-top;
+ const sc=Math.min(W*.89/Math.max(.001,r-l),H*.86/Math.max(.001,t-b))*st.zoom;
+ const dx=W/2-sc*(r+l)/2+w*st.panX,dy=top+H/2+sc*(t+b)/2+h*st.panY;
+ const flat=(x,y,z,off=0)=>raw.flat(Axial.x(x)+off,y,z);
+ return {...c,flat,sc,dx,dy,project(x,y,z,off=0){const [u,v]=flat(x,y,z,off);return [dx+sc*u,dy-sc*v]}}
+}
+function learningLocal(st){
+ return !!(st.displayFit&&st.scope==='nav'&&st.displayKey&&st.mode==='structure'&&st.view==='solid'&&!presentationContextActive(st))
+}
+function learningSelected(st){
+ if(!learningLocal(st)||!st.part||st.ghost||st.xray||st.hidden.has(st.part.id))return false;
+ const p=st.part;
+ if(!include(p,st))return false;
+ if(st.removedInstances?.size&&hpcRemovalMap(st).get(p.id)?.has(st.slot))return false;
+ return true
+}
+
 function cameraFor(st,w,h){
+ if((learningLocal(st)||st.displayFit&&st.hierarchyFamily==='index'&&presentationContextActive(st))&&buffer&&w>0&&h>0){
+  const current=learningCamera(st,w,h);
+  if(current)return current
+ }
  if(presentationContextActive(st)){
   // Use one whole-engine reference frame independently of the selected
   // module, assembly or instance. Selection cannot jump the camera.
@@ -8881,8 +9038,8 @@ const Hot=(()=>{
   if(a==='goseal'){modal.close();enter('seal')}
  }
  function releaseLinks(){
-  return '<h3>版本 v1.11 · 整机斜剖与装配</h3><p class="tip">轻点原位高亮，按需单独查看、透明或分解。辅助菜单可切换配色。分解为教学观察，不能作为维修顺序。六个结构入口关联 17 个维修分组。主模型默认采用 80 片教学叶排，76 片仅为高压涡轮转子对照。尺寸和各型适用性未逐一核实。</p>'+
-   (typeof embeddedWasm!=='undefined'?'<p class="tip">当前为离线版。请到在线图谱的「资料」下载源码、模型和版本记录。</p>':'<a href="compare.html">同视角比较 · 新版与旧版</a><a href="CFM56-7B-v1.11-source.zip" download>下载源码 · ZIP</a><a href="CFM56-7B-v1.11.glb" download>下载整机模型 · GLB</a><a href="CFM56-7B-v1.11-AFT.glb" download>下载后油腔局部模型 · GLB</a><a href="CFM56-7B-v1.11-LPT.glb" download>下载低压涡轮局部模型 · GLB</a><a href="CFM56-7B-v1.2-HPT.glb" download>下载高压涡轮局部模型 · GLB</a>')
+  return '<h3>版本 v1.11.1 · 模块与分解</h3><p class="tip">点击下方模块即可单独观察。在上方选择「分解」，拖动进度条或点击四个层级。需要定位时可开启「整机半透明参照」。辅助菜单可切换配色。分解为教学观察，不能作为维修顺序。学习索引保留原维修归属。主模型默认采用 80 片教学叶排，76 片仅为高压涡轮转子对照。尺寸和各型适用性未逐一核实。</p>'+
+   (typeof embeddedWasm!=='undefined'?'<p class="tip">当前为离线版。请到在线图谱的「资料」下载源码、模型和版本记录。</p>':'<a href="compare.html">同视角比较 · 新版与旧版</a><a href="CFM56-7B-v1.11.1-source.zip" download>下载源码 · ZIP</a><a href="CFM56-7B-v1.11.glb" download>下载整机模型 · GLB</a><a href="CFM56-7B-v1.11-AFT.glb" download>下载后油腔局部模型 · GLB</a><a href="CFM56-7B-v1.11-LPT.glb" download>下载低压涡轮局部模型 · GLB</a><a href="CFM56-7B-v1.2-HPT.glb" download>下载高压涡轮局部模型 · GLB</a>')
  }
  return {enter,leave,fragment,live,home,click,related,jump,legendList,markLabels,lines,renderPanel,bar,play,runName,releaseLinks,
    lookup:n=>{if(typeof Aft!=='undefined'&&Aft.live()||typeof Low!=='undefined'&&Low.live())return parts[n-1];let id=HotMesh.hit(n);return id&&fields[id]?{id,name:fields[id][0]}:null},pick,fields};
@@ -10733,16 +10890,46 @@ const Nav=(()=>{
  for(const p of parts)if(p.id!=='fs'&&!displayOwner[p.id])throw Error('学习索引未归类 '+p.id);
  const displayPath=key=>{let a=[];for(let d=displayNodes[key];d;d=displayNodes[d.up])a.unshift(d);return a};
  function displayRoot(st){return st.displayKey?displayPath(st.displayKey)[0]?.key:st.part?displayPath(displayOwner[st.part.id])[0]?.key:({fan:'fan-view',hpc:'hpc-view',combustion:'combustion-view',hpt:'hpt-view',lpt:'lpt-view',gearbox:'drive-view',external:'external-view','mount-hardware':'mount-view'})[path(st.nav)[0]?.key]||''}
+ // Save only camera parameters. Returning to a parent must not roll back
+ // later visibility edits, recovered pieces or newer slider values.
+ const parentFrames=new Map();
+ const frame=()=>({yaw:s.yaw,el:s.el,zoom:s.zoom,panX:s.panX,panY:s.panY});
+ function endPartFrame(){
+  if(s.partFrame){Object.assign(s,s.partFrame);delete s.partFrame}
+ }
+ function groupFrame(group){
+  endPartFrame();if(s.presentationContext)return;
+  if(group){
+   if(!s.hpcAssemblyKey)s.groupFrame=frame();
+   recenter()
+  }else if(s.groupFrame){
+   Object.assign(s,s.groupFrame);delete s.groupFrame
+  }else recenter()
+ }
+ function goDisplay(d,p,opt){
+  const old=s.displayKey,branch=displayPath(old),up=old&&old!==d.key&&branch.some(x=>x.key===d.key);
+  if(!old){
+   parentFrames.clear();
+   if(!s.nav&&s.scope==='all'&&s.mode==='structure'&&!s.fwd&&!s.llpIds){
+    parentFrames.set('home',{...frame(),view:s.view,angle:s.angle,plane:s.plane,spread:s.spread,halfSide:s.halfSide,perspective:s.perspective})
+   }
+  }else if(d.key!==old){
+   parentFrames.set(old,s.groupFrame||s.partFrame||frame())
+  }
+  const resume=up?parentFrames.get(d.key):null;
+  const depth=old&&hpcHierarchyActive(s)?s.hpcHierarchyLevel:null;
+  const localHidden=old?new Set(s.hidden):null;
+  learningStage(d,depth);
+  show(d.nav,p,{view:'solid',...opt,display:d.key});
+  if(localHidden)s.hidden=localHidden;
+  if(resume)Object.assign(s,resume);
+  if(localHidden||resume){refreshDisplayPanel();invalidate(false)}
+ }
  function showDisplay(key,p=null,opt={}){
   const d=displayNodes[key];if(!d)return;
   if(d.study){showDialog('发动机吊点 · 独立验证','<p>当前常规模型没有安装节实体。以下是既有独立展示，尚未并入常规模型。</p><p><a href="mounts.html#mro/mount-load-path/solid">打开前后安装节研究</a></p><p class="note">离线使用需要同时保存独立 mounts.html 文件；此入口不代表正式整机已完成。</p>');return;}
   if(typeof hpcPullArmed!=='undefined')hpcPullArmed=false;
-  if(d.key!==hierarchyRoot(s)&&typeof hpcHierarchyClearGroup==='function')hpcHierarchyClearGroup();
-  if(presentationContextActive(s)&&d.key!=='mount-view'&&!opt.view&&opt.context!==false){
-   s.nav=d.nav;s.displayKey=d.key;s.displayIds=d.ids;s.part=null;s.slot=-1;s.module=null;
-   viewportPick=null;viewportReturn=null;address();update();return
-  }
-  show(d.nav,p,{view:'solid',...opt,display:key})
+  goDisplay(d,p,opt)
  }
  const displayAnchor=(k,t)=>'<button data-display="'+k+'">'+t+'</button>';
  function displayCrumbs(d){return '<div class="trail">'+anchor('home','整机')+displayPath(d.key).map(a=>'<i>›</i>'+displayAnchor(a.key,a.cn)).join('')+'</div>'}
@@ -10823,25 +11010,26 @@ const Nav=(()=>{
   return html+'</section>'
  }
  function hierarchyPanel(d,p){
-  const family=hierarchyFamilyForIds(d.ids);if(!family)return '';
-  const sm61=family==='sm61',combustor=family==='combustor',sm55=family==='sm55',trf=family==='trf',stage4=family==='sm54s4',stage3=family==='sm54s3',stage2=family==='sm54s2',stage1=family==='sm54s1',inlet=family==='sm53inlet',sm53=family==='sm53',sm52=family==='sm52',sm51=family==='sm51',booster=family==='booster',fan=family==='fan',name=sm61?'SM61 IGB / No.3 bearings':combustor?'Combustor / SAC':sm55?'SM55 LPT shaft / bearings':trf?'TRF / SM56':stage4?'SM54 Stage 4 Rotor and Nozzle':stage3?'SM54 Stage 3 Rotor and Nozzle':stage2?'SM54 Stage 2 Rotor and Nozzle':stage1?'SM54 Stage 1 Rotor':inlet?'SM53 Stage 1 LPT Nozzle':sm53?'SM53 Shroud hardware':sm52?'SM52 HPT Rotor':sm51?'SM51 HPT Nozzle':booster?'Booster / Fan Frame':fan?'Fan':'HPC',active=s.hpcHierarchy&&hierarchyFamily(s)===family;
-  if(s.scope!=='nav'||s.view!=='solid')return active?'<p class="note">四级展示状态保留；回到外观继续。</p>':'';
-  if(d.key==='hpc-view'&&globalThis.__cfmHPCStatorWhole!==false){
-   if(!active)return '<div class="engchips hpc-entry">'+go('hierarchy-toggle','HPC 四级分解')+
-    go('hierarchy-open-front-static','前静子总成')+go('hierarchy-open-rear-static','后静子总成')+'</div>';
-   const value=s.hpcHierarchyLevel||0;
-   const stages=['装配','模块','总成','零件'].map((label,i)=>go('hierarchy-level-'+100*i,label,value===100*i)).join('');
-   return '<section class="hpc-hierarchy hpc-index"><div class="engchips">'+stages+'</div>'+
-    '<label>分解进度<output data-hierarchy-value>'+hpcHierarchyLevelName(value)+' · '+value+'/300</output>'+
-    '<input aria-label="HPC层级进度" type="range" min="0" max="300" step="1" value="'+value+'" data-hierarchy-range></label>'+
-    '<div class="engchips hpc-assemblies">'+go('hierarchy-group-all','HPC 全部',!s.hpcAssemblyKey)+
-    hierarchyGroups(s).map(g=>go('hierarchy-group-'+g.key,g.name.split('·').at(-1).trim(),s.hpcAssemblyKey===g.key)).join('')+'</div>'+
-    '<div class="engchips hpc-tools">'+go('hierarchy-focus',p?'聚焦选件':'聚焦总成')+go('hierarchy-reset','全部归位')+
-    go('hierarchy-toggle','退出分解')+'</div></section>'
+  if(s.scope!=='nav'||s.view!=='solid')return '';
+  const stators=d.key==='hpc-view'&&globalThis.__cfmHPCStatorWhole!==false;
+  if(!hpcHierarchyActive(s)){
+   return stators?'<div class="engchips hpc-entry">'+go('hierarchy-open-front-static','前静子总成')+go('hierarchy-open-rear-static','后静子总成')+'</div>':''
   }
-  if(!active)return '<div class="engchips">'+go('hierarchy-toggle',name+' 四级分解试点')+'</div>';
-  const v=s.hpcHierarchyLevel||0,group=hpcHierarchyGroup(s.hpcAssemblyKey,s);
-  return '<section class="hpc-hierarchy"><h3>'+name+' · 连续可逆四级展示</h3><p class="note">'+(sm61?'IGB锥齿轮与连接件、3B支承壳及球轴承、3R滚子轴承分三组展示。径向锥齿轮保留自身局部轴。教学位移非维修拆卸路径。':combustor?'承压机匣前后段、内机匣和扩压器共同移动并共同选择/隐藏。导流罩、头部、旋流器、内外火焰筒及关联喷嘴与点火器逐级展开；不表示真实拆卸顺序。S9保留原SM41维修归属但不重复HPC学习实体。':sm55?'低压轴、通气管、旋转分离器、静止出口、4R、5R及后支承实际关联组。4R内圈与其前封严齿、后通气管与封严齿、调节套与教学油膜分别共动。4R外圈和前旋转油封属于N2侧，不表示两轴同步。教学位移非维修路径。':trf?'后框架承力外圈、轮毂与支板始终共同移动。整流罩与保持件、旋转封严、集油罩、进油盖组、油管及喷管尾锥分组观察。教学位移非维修路径。':stage4?'四级LPT转静子四级观察：完整导向器与同段钎焊内气封、外静止封严、叶片与同片叶冠、盘和旋转环分别展开。教学位移非维修路径。':stage3?'三级LPT转静子四级观察：完整导向器与同段钎焊内气封、外静止封严、动叶及相邻件、盘和旋转环分别展开。教学位移非维修路径。':stage2?'二级LPT转静子四级观察：完整导向器与同段钎焊内气封、外静止封严、动叶及相邻件、盘和旋转环分别展开。教学位移非维修路径。':stage1?'一级LPT转子与外静止封严，按实际观察总成四级展开。叶片、根部与叶冠共动；轮盘、旋转环、保持环、相邻防磨片和减振块按现有独立几何分离。非维修拆卸顺序。':inlet?'一级LPT导向器局部试点：导向器整排、内侧封严与保持件、外侧导管与后挡板按原部件分组观察。维修归属SM53不变；不代表真实拆装顺序。':sm53?'SM53护环安装件局部试点：连续支承与挂架/护环/卡夹组合先分离，子件再按真实教模身份展开。LPT一级导向器仍属SM53维修模块，学习入口不变。':sm52?'SM52局部试点：前后轴及封严、盘及叶片保持组件；保留实际稳定位号及原盘槽。位移是教学观察，不是维修路径。':sm51?'SM51局部试点：前内支承与一体引气器保持共同移动，完整双联段及后支承组连续展开。教学位移不是维修拆卸方向或尺寸。':fan?'Fan模块、实际装配及既有独立零件依次展开。风扇盘与盘缘观察区、机匣与耐磨层、分离器与套筒保持共同身份或组内关系。位移是教学观察，不是维修路径。':'模块整体、真实总成、已有独立动叶依次展开展示。一体转鼓观察区共同移动；静子共有结构不虚构拆件。位移不是维修路径。')+'</p><div class="engchips">'+[0,100,200,300].map((n,i)=>go('hierarchy-level-'+n,['装配','模块','总成','零件'][i],v===n)).join('')+'</div><label>层级进度 <output data-hierarchy-value>'+hpcHierarchyLevelName(v)+' · '+v+'/300</output><input aria-label="'+name+'层级进度" type="range" min="0" max="300" step="1" value="'+v+'" data-hierarchy-range></label><div class="engchips">'+go('hierarchy-focus','聚焦当前总成')+go('hierarchy-reset',sm61||combustor||sm55||trf||sm51||sm52||sm53||inlet||stage1||stage2||stage3||stage4?'层级全部归位':fan?'层级及单件全部归位':'层级及单片全部归位')+go('hierarchy-toggle','退出四级展示',true)+'</div><details class="hpc-assembly-groups" '+(d.key===hierarchyRoot(s)?'open':'')+'><summary>实际总成选择'+(group?' · '+group.name:'')+'</summary><div class="engchips">'+go('hierarchy-group-all',name+' 全部',!group)+hierarchyGroups(s).map(g=>go('hierarchy-group-'+g.key,g.name.split('·').at(-1).trim(),group?.key===g.key)).join('')+'</div></details><p class="note">'+(sm61?'零件级：16个原实体、15个观察位置；3B与3R的17/18个教学滚动体逐个径向展示。螺柱与螺母保留24原教学工位，零件级沿轴向及径向分离，逐件选择/隐藏/恢复，螺母基体与六角外层同件。真实尺寸、载荷、径向轮自身支承与适用构型待核。':combustor?'零件级：13个已有ID，对应10个观察位置；承压机匣四观察区一体，旋流器、喷嘴、点火器支持模型实例逐件观察；喷嘴共有供油环不随单件移动，原独立旋流器中孔剖切保留。真实孔道、维修可拆性、尺寸和构型待核。':sm55?'零件级：22个既有实体对应19个观察位置。4R/5R现有21/19滚子按主体和两端三网格同身份逐件径向展示；整列仍可选，保持架整体不拆分。三对关联区域共动、同一隐藏恢复身份；油膜非钢件、齿观察区非新增可拆件。实物尺寸、配合、锁止、数量及适用构型待核。':trf?'零件级：承力框架的三个已有观察实体不拆开，16个支板区域不是实机可拆零件数量。其它12个已有实体各自完整展开；旋转封严并非集油罩的一部分，油管各为整件。学习归属包含外部喷管/尾锥，不改变原维修归属。真实尺寸、连接界面与维修拆装路径待核。':stage4?'零件级：22个六叶片导向器与钎焊内气封完整段、134个模型动叶及同片叶冠、22段独立外静止封严。原图谱无独立防磨减振排，不推定实物配置。':stage3?'零件级：20个七叶片导向器与钎焊内气封完整段、150个模型动叶及同片叶冠、20段独立外静止封严。防磨减振件仍整排，实物锁止及适用构型待核。':stage2?'零件级：18个六叶片导向器与钎焊内气封完整段、150个模型动叶及同片叶冠、18段独立外静止封严。防磨减振件仍整排，实物锁止及适用构型待核。':stage1?'零件级：162个模型动叶（叶身、根、平台与整体叶冠共同观察），24段外静止封严（基体和衬层共动）。防磨片/减振块仍按原整排观察，数量和适用构型待核。':inlet?'零件级：24个四叶片导向器完整段，各段内外平台及两道外定位唇共同径向移动；五件独立封严、保持件、导管、挡板不共移动或隐藏。间隙、真实锁止与适用构型待核。':sm53?'零件级：42护环段（基体与内衬共动）、14挂架（主壳及两端已有教学边共动）、42个连续C形卡夹独立观察。数量、锁止及真实槽面待核，位移不是维修路径。':sm52?'零件级：叶身、平台、专属叶根及现有表面观察细节一起径向展开；盘体及槽间材料不随单片移动。76片来源个案，80片为教学示例；序号不是实物件号。':sm51?'零件级：21双联段各自沿同一段中心径向展示，内外平台及两片叶身不分离。静止封严、W形封严、护罩按已核观察组展开；不代表HPT整模块已完成。':fan?'96个已有叶片（含根）、平台、完整改型垫片和垫块分别展开展示；保持环、轴系及轴承原独立部件分组可逆展开。油路关联组件、机匣衬层及声衬按现有组合观察，不推定真实拆装。':booster?'三排原动叶和专属叶根逐片径向教学展开；连续转鼓、承力框架各观察区共同移动。OGV原叶片及内平台同一身份、逐片径向观察，内环及周边封严保持整组；VBV原12块关闭位曲面门逐件径向教学展开，固定中间盒内壁保持原身份；四排静叶已有单片叶身观察及显隐，共用环不被拆开。':'零位保留手动单片状态；按「层级及单片全部归位」同时清除两种展示位移。零件级目前优先九排实际转子动叶；静叶仍按实际教学排/共有结构展示。')+'</p></section>'
+  const level=s.hpcHierarchyLevel,groups=d.key===hierarchyRoot(s)?hierarchyGroups(s):[];
+  const stages=['装配','模块','总成','零件'].map((label,i)=>go('hierarchy-level-'+100*i,label,level===100*i)).join('');
+  const filters=groups.length?'<div class="engchips hpc-assemblies">'+go('hierarchy-group-all','全部',!s.hpcAssemblyKey)+
+    groups.map(g=>go('hierarchy-group-'+g.key,g.name.split('·').at(-1).trim(),s.hpcAssemblyKey===g.key)).join('')+'</div>':'';
+  return '<section class="hpc-hierarchy hpc-index" aria-label="分解层级">'+
+   '<div class="engchips level-choices">'+stages+'</div>'+filters+
+   '<div class="engchips hpc-tools">'+go('hierarchy-focus',p?'聚焦选件':s.hpcAssemblyKey?'聚焦总成':'适应视口')+
+   go('hierarchy-reset','全部归位')+go('hierarchy-toggle','退出分解')+'</div>'+
+   '<details class="motion-notes"><summary>分解说明</summary>'+motionNotes(d)+'</details></section>'
+ }
+ function motionNotes(d){
+  const family=hierarchyFamily(s);
+  if(family==='index')return '<p>总成级按当前目录组合，零件级展开已有独立实体。要查看逐片分解，请进入对应的转子或静子总成。</p>';
+  const sm61=family==='sm61',combustor=family==='combustor',sm55=family==='sm55',trf=family==='trf',stage4=family==='sm54s4',stage3=family==='sm54s3',stage2=family==='sm54s2',stage1=family==='sm54s1',inlet=family==='sm53inlet',sm53=family==='sm53',sm52=family==='sm52',sm51=family==='sm51',booster=family==='booster',fan=family==='fan';
+  return '<p class="note">'+(sm61?'IGB锥齿轮与连接件、3B支承壳及球轴承、3R滚子轴承分三组展示。径向锥齿轮保留自身局部轴。教学位移非维修拆卸路径。':combustor?'承压机匣前后段、内机匣和扩压器共同移动并共同选择/隐藏。导流罩、头部、旋流器、内外火焰筒及关联喷嘴与点火器逐级展开；不表示真实拆卸顺序。S9保留原SM41维修归属但不重复HPC学习实体。':sm55?'低压轴、通气管、旋转分离器、静止出口、4R、5R及后支承实际关联组。4R内圈与其前封严齿、后通气管与封严齿、调节套与教学油膜分别共动。4R外圈和前旋转油封属于N2侧，不表示两轴同步。教学位移非维修路径。':trf?'后框架承力外圈、轮毂与支板始终共同移动。整流罩与保持件、旋转封严、集油罩、进油盖组、油管及喷管尾锥分组观察。教学位移非维修路径。':stage4?'四级LPT转静子四级观察：完整导向器与同段钎焊内气封、外静止封严、叶片与同片叶冠、盘和旋转环分别展开。教学位移非维修路径。':stage3?'三级LPT转静子四级观察：完整导向器与同段钎焊内气封、外静止封严、动叶及相邻件、盘和旋转环分别展开。教学位移非维修路径。':stage2?'二级LPT转静子四级观察：完整导向器与同段钎焊内气封、外静止封严、动叶及相邻件、盘和旋转环分别展开。教学位移非维修路径。':stage1?'一级LPT转子与外静止封严，按实际观察总成四级展开。叶片、根部与叶冠共动；轮盘、旋转环、保持环、相邻防磨片和减振块按现有独立几何分离。非维修拆卸顺序。':inlet?'一级LPT导向器局部试点：导向器整排、内侧封严与保持件、外侧导管与后挡板按原部件分组观察。维修归属SM53不变；不代表真实拆装顺序。':sm53?'SM53护环安装件局部试点：连续支承与挂架/护环/卡夹组合先分离，子件再按真实教模身份展开。LPT一级导向器仍属SM53维修模块，学习入口不变。':sm52?'SM52局部试点：前后轴及封严、盘及叶片保持组件；保留实际稳定位号及原盘槽。位移是教学观察，不是维修路径。':sm51?'SM51局部试点：前内支承与一体引气器保持共同移动，完整双联段及后支承组连续展开。教学位移不是维修拆卸方向或尺寸。':fan?'Fan模块、实际装配及既有独立零件依次展开。风扇盘与盘缘观察区、机匣与耐磨层、分离器与套筒保持共同身份或组内关系。位移是教学观察，不是维修路径。':'模块整体、真实总成、已有独立动叶依次展开展示。一体转鼓观察区共同移动；静子共有结构不虚构拆件。位移不是维修路径。')+'</p><p class="note">'+(sm61?'零件级：16个原实体、15个观察位置；3B与3R的17/18个教学滚动体逐个径向展示。螺柱与螺母保留24原教学工位，零件级沿轴向及径向分离，逐件选择/隐藏/恢复，螺母基体与六角外层同件。真实尺寸、载荷、径向轮自身支承与适用构型待核。':combustor?'零件级：13个已有ID，对应10个观察位置；承压机匣四观察区一体，旋流器、喷嘴、点火器支持模型实例逐件观察；喷嘴共有供油环不随单件移动，原独立旋流器中孔剖切保留。真实孔道、维修可拆性、尺寸和构型待核。':sm55?'零件级：22个既有实体对应19个观察位置。4R/5R现有21/19滚子按主体和两端三网格同身份逐件径向展示；整列仍可选，保持架整体不拆分。三对关联区域共动、同一隐藏恢复身份；油膜非钢件、齿观察区非新增可拆件。实物尺寸、配合、锁止、数量及适用构型待核。':trf?'零件级：承力框架的三个已有观察实体不拆开，16个支板区域不是实机可拆零件数量。其它12个已有实体各自完整展开；旋转封严并非集油罩的一部分，油管各为整件。学习归属包含外部喷管/尾锥，不改变原维修归属。真实尺寸、连接界面与维修拆装路径待核。':stage4?'零件级：22个六叶片导向器与钎焊内气封完整段、134个模型动叶及同片叶冠、22段独立外静止封严。原图谱无独立防磨减振排，不推定实物配置。':stage3?'零件级：20个七叶片导向器与钎焊内气封完整段、150个模型动叶及同片叶冠、20段独立外静止封严。防磨减振件仍整排，实物锁止及适用构型待核。':stage2?'零件级：18个六叶片导向器与钎焊内气封完整段、150个模型动叶及同片叶冠、18段独立外静止封严。防磨减振件仍整排，实物锁止及适用构型待核。':stage1?'零件级：162个模型动叶（叶身、根、平台与整体叶冠共同观察），24段外静止封严（基体和衬层共动）。防磨片/减振块仍按原整排观察，数量和适用构型待核。':inlet?'零件级：24个四叶片导向器完整段，各段内外平台及两道外定位唇共同径向移动；五件独立封严、保持件、导管、挡板不共移动或隐藏。间隙、真实锁止与适用构型待核。':sm53?'零件级：42护环段（基体与内衬共动）、14挂架（主壳及两端已有教学边共动）、42个连续C形卡夹独立观察。数量、锁止及真实槽面待核，位移不是维修路径。':sm52?'零件级：叶身、平台、专属叶根及现有表面观察细节一起径向展开；盘体及槽间材料不随单片移动。76片来源个案，80片为教学示例；序号不是实物件号。':sm51?'零件级：21双联段各自沿同一段中心径向展示，内外平台及两片叶身不分离。静止封严、W形封严、护罩按已核观察组展开；不代表HPT整模块已完成。':fan?'96个已有叶片（含根）、平台、完整改型垫片和垫块分别展开展示；保持环、轴系及轴承原独立部件分组可逆展开。油路关联组件、机匣衬层及声衬按现有组合观察，不推定真实拆装。':booster?'三排原动叶和专属叶根逐片径向教学展开；连续转鼓、承力框架各观察区共同移动。OGV原叶片及内平台同一身份、逐片径向观察，内环及周边封严保持整组；VBV原12块关闭位曲面门逐件径向教学展开，固定中间盒内壁保持原身份；四排静叶已有单片叶身观察及显隐，共用环不被拆开。':'零位保留手动单片状态；按「层级及单片全部归位」同时清除两种展示位移。零件级目前优先九排实际转子动叶；静叶仍按实际教学排/共有结构展示。')+'</p>'
  }
  function displayPanel(d,p){
   const segment=nozzleLearningSegment(p),lpt1=lpt1LearningSegment(p),rear=rearNozzleLearningSegment(p),row=p&&(teachingInstanceRow(p)||segment)&&(!lptRotorObserved(p)||d.key===lptRotorRoot(p))&&(!sm55RollerObservationRow(p)||sm55RollerMode(s,p))&&(!swirlerObservationRow(p)||swirlerMode(s,p))&&(!sacNozzleRow(p)||sacNozzleMode(s,p))&&(!frontBearingRow(p)||frontBearingMode(s,p))&&(!sm61FastenerRow(p)||sm61FastenerMode(s,p))&&(!vbvDoorRow(p)||vbvDoorMode(s,p))&&(!ogvObservationRow(p)||ogvObservationMode(s,p))&&(!separatorSleeveRow(p)||separatorSleeveMode(s,p)),rearStage=rear?Number(p.id.at(-1)):0,rearVanes=rear?lptSegmentVanes(byId['ln'+rearStage]):0;
@@ -10862,10 +11050,16 @@ const Nav=(()=>{
  function presentationSelect(p,slot=-1){
   if(!s.displayKey||s.scope!=='nav'||!p)return false;
   let moved=false;
+  if(!s.presentationContext&&s.displayFit){
+   if(!s.part)s.partFrame=frame();
+   if(s.part!==p||s.slot!==slot)recenter()
+  }
   if(!s.displayIds.includes(p.id)&&!(p.id==='hd3'&&hpcPullStageStudy(s))){
    if(!presentationContextActive(s))return false;
    const d=displayNodes[displayOwner[p.id]];if(!d?.nav)return false;
-   if(typeof hpcHierarchyClearGroup==='function')hpcHierarchyClearGroup();s.displayKey=d.key;s.displayIds=d.ids;s.nav=d.nav;moved=true
+   if(typeof hpcHierarchyClearGroup==='function')hpcHierarchyClearGroup();s.displayKey=d.key;s.displayIds=d.ids;s.nav=d.nav;
+   if(s.hpcHierarchy)learningStage(d,s.hpcHierarchyLevel);
+   moved=true
   }
   const scoped=hpcHierarchyScopeIds(s);
   if(scoped&&!scoped.includes(p.id)&&typeof hpcHierarchyClearGroup==='function'){
@@ -10891,7 +11085,7 @@ const Nav=(()=>{
   link+='/'+s.view;
   if(s.deepExplode&&s.view==='explode'&&nodes[s.nav]?.deep)link+='/deep';
   if(s.displayKey){link+='/display-'+s.displayKey;if(typeof hpcPullHash==='function')link+=hpcPullHash();if(typeof boosterPullHash==='function')link+=boosterPullHash();if(typeof fanPullHash==='function')link+=fanPullHash();if(typeof hpcHierarchyHash==='function')link+=hpcHierarchyHash()}
-  if(presentationFocus(s))link+='/context';
+  if(presentationContextActive(s))link+='/context';
   try{history.replaceState(null,'',link)}catch{}
  }
  function reset(){
@@ -10901,9 +11095,11 @@ const Nav=(()=>{
   s=state=defaultState();s.labels=labels;s.slot=-1;
   panning=false;canvas.style.cursor='grab';panel.classList.remove('raised')
  }
- function home(){
+ function home(clear=false){
+  const restore=!clear&&s.displayKey&&parentFrames.get('home');
+  parentFrames.clear();learningStage(null);learningResetMotion();
   reset();try{history.replaceState(null,'',location.pathname+location.search)}catch{}
-  fit();update()
+  fit();if(restore)Object.assign(s,restore);update()
  }
  function show(key,p=null,opt={}){
   if(key==='home')return home();
@@ -10968,7 +11164,14 @@ const Nav=(()=>{
   if(!n)return false;
   const displayKey=q.find(k=>k.startsWith('display-'))?.slice(8);const d=displayNodes[displayKey]?.nav===key?displayNodes[displayKey]:null;
   if(d&&typeof hpcPullLoad==='function')hpcPullLoad(q);if(d&&typeof boosterPullLoad==='function')boosterPullLoad(q);if(d&&typeof fanPullLoad==='function')fanPullLoad(q);
-  if(d&&typeof hpcHierarchyLoad==='function')hpcHierarchyLoad(q);
+  if(d&&typeof hpcHierarchyLoad==='function'){
+   hpcHierarchyLoad(q);
+   const legacy=q.includes('explode');
+   const level=legacy?Math.round((q.includes('deep')?1:.7)*300):
+    (s.hpcHierarchy&&q.includes('solid')?s.hpcHierarchyLevel:null);
+   learningStage(d,level,s.hpcAssemblyKey);
+   if(legacy)q[q.indexOf('explode')]='solid'
+  }
   const id=q.find(k=>(d?.ids||n.ids).includes(k)||d?.key==='d-hpc-stage-3'&&q.includes('pullstudy')&&k==='hd3'),p=id?byId[id]:null;
   const count0=q.includes('76')?76:80;
   const view=q.find(k=>['half','solid','cross','partial','explode'].includes(k));
@@ -11005,6 +11208,7 @@ const Nav=(()=>{
  }
  function set(view){
   if(typeof hpcPullArmed!=='undefined')hpcPullArmed=false;
+  if(s.displayKey&&s.scope==='nav'&&learningView(view))return;
   if(view!=='solid')delete s.presentationContext;
   if(view==='explode'&&s.nozzleAssemblyReturn&&s.nav==='nozzle'&&restoreCombustorAssembly())return;
   if(view==='explode'&&s.scope!=='nav'){delete s.lpt1Segment;delete s.lptSegmentPair;delete s.lptSegmentPicked;s.scope='nav';s.ghost='';s.xray=false}
@@ -11243,10 +11447,11 @@ const Nav=(()=>{
   if(k.startsWith('booster-pull-')&&typeof boosterPullAction==='function'&&boosterPullAction(k))return true;
   if(k.startsWith('fan-pull-')&&typeof fanPullAction==='function'&&fanPullAction(k))return true;
   if(k==='context-focus'&&s.displayKey&&s.displayKey!=='mount-view'&&s.scope==='nav'&&s.view==='solid'){
-   s.presentationContext=!s.presentationContext;s.ghost='';s.xray=false;address();update();return true
+   s.presentationContext=!s.presentationContext;s.ghost='';s.xray=false;
+   recenter();address();update();return true
   }
   if(k==='up'){
-   if(s.displayKey){const a=displayNodes[s.displayKey];if(p){s.part=null;s.slot=-1;s.scope='nav';delete s.slotAngle;viewportPick=null;viewportToolbar();address();update()}else if(a.up)showDisplay(a.up);else home();return true}
+   if(s.displayKey){const a=displayNodes[s.displayKey];if(p){endPartFrame();s.part=null;s.slot=-1;s.scope='nav';delete s.slotAngle;viewportPick=null;viewportToolbar();address();update()}else if(s.hpcAssemblyKey&&hpcHierarchyActive(s))hpcHierarchyAction('hierarchy-group-all');else if(a.up)showDisplay(a.up);else home();return true}
    if(p&&restoreCombustorAssembly(true))return true;
    if(p)show(s.nav,null,{view:s.view==='explode'?'explode':undefined,deep:s.deepExplode});else show(n.up||'home');
    return true
@@ -11255,6 +11460,12 @@ const Nav=(()=>{
    s.deepExplode=!s.deepExplode;if(s.deepExplode)s.spread=1;finish();return true
   }
   if(k==='76'||k==='80'){if(s.displayKey&&sm52LearningKeys.has(s.displayKey)&&s.count!==+k&&s.part?.id==='hptblade'){s.slot=-1;viewportPick=null;viewportReturn=null}s.count=+k;address();update();return true}
+  if(k==='assemble'&&s.displayKey){
+   learningResetMotion();learningStage(displayNodes[s.displayKey]);
+   s.casing=true;s.view='solid';s.scope='nav';s.slot=-1;s.part=null;s.ghost='';s.xray=false;s.hidden.clear();
+   delete s.presentationContext;delete s.groupFrame;delete s.partFrame;
+   viewportPick=null;viewportReturn=null;finish();return true
+  }
   if(k==='restore'||k==='assemble'){if(k==='restore'&&typeof removedClear==='function')removedClear(false);if(s.nozzleAssemblyReturn){if(k==='assemble')delete s.nozzleAssemblyReturn;else s.nozzleAssemblyReturn.hidden.clear();}s.casing=true;s.ghost='';s.hidden.clear();delete s.vsvRingHidden;delete s.vsvActuatorHidden;s.xray=false;if(k==='assemble'){if(s.hpcPullStudy&&s.displayKey&&typeof hpcPullAction==='function')hpcPullAction('pull-all');if(s.boosterPullStudy&&s.displayKey&&typeof boosterPullAction==='function')boosterPullAction('booster-pull-all');if(s.fanPullStudy&&s.displayKey&&typeof fanPullAction==='function')fanPullAction('fan-pull-all');s.scope='nav';s.view='solid';s.part=null;s.slot=-1;if(s.hpcHierarchy&&['fan','sm51','sm52','sm53','sm53inlet','sm54s1','sm54s2','sm54s3','sm54s4','trf','sm55','combustor','sm61'].includes(hierarchyFamily(s))&&typeof hpcHierarchySet==='function')hpcHierarchySet(0,false,false)}finish();return true}
   if(k==='lpt-case-compare'&&n.key==='lpt-case-surface'){s.lptCasePrior=!s.lptCasePrior;frozenSignature='';update();return true}
   if(k==='trf-root-compare'&&n.key==='trf-root-blend'){s.trfRootPrior=!s.trfRootPrior;frozenSignature='';update();return true}
@@ -11320,7 +11531,7 @@ const Nav=(()=>{
   if(k==='blade'){s.scope='blade';s.view='solid';if(s.slot<0)s.slot=0}
   finish();return true
  }
- return {nodes,roots,owner,displayNodes,displayRoots,displayOwner,displayPath,displayRoot,showDisplay,presentationSelect,refreshDisplayPanel,route,path,labels,shop,rootsByModule,count,show,home,parse,pick,panelUI,set,click,address}
+ return {nodes,roots,owner,groupFrame,endPartFrame,displayNodes,displayRoots,displayOwner,displayPath,displayRoot,showDisplay,presentationSelect,refreshDisplayPanel,route,path,labels,shop,rootsByModule,count,show,home,parse,pick,panelUI,set,click,address}
 })();
 
 </script><script>"use strict";
@@ -12333,7 +12544,7 @@ function updateBar(){
  $$('#moduleList .tile').forEach(b=>flag(b,(b.dataset.display||b.dataset.node)===root));
  $('aux').classList.toggle('active',s.mode!=='structure'||!!s.fwd||!!s.llpIds||!!Nav.nodes[s.nav]?.aux);
  $$('[data-mode]').forEach(b=>flag(b,b.dataset.mode===(s.fwd?'front':Aft.live()?'aft':s.mode)));
- $$('[data-view]').forEach(b=>{flag(b,b.dataset.view===s.view);b.hidden=b.dataset.view==='explode'&&s.mode!=='structure'});
+ $$('[data-view]').forEach(b=>{flag(b,b.dataset.view===(s.displayKey&&hpcHierarchyActive(s)?'explode':s.view));b.hidden=b.dataset.view==='explode'&&s.mode!=='structure'});
  $$('[data-module]').forEach(b=>flag(b,b.dataset.module===(s.module||'all')));
  $$('[data-tree]').forEach(b=>flag(b,b.dataset.tree===(s.treeActive?s.treeGroup||'engine':AssemblyTree.groups.find(g=>g.m===s.module)?.key||'engine')));
  flag($('labels'),s.labels);flag($('move'),panning);
@@ -12351,7 +12562,10 @@ function updateBar(){
   range=['plane','切面位置',Axial.x(lo+.0001),Axial.x(hi-.0001),.0001,'%'];
  }
  if(s.view==='explode')range=['spread','分解距离',0,1,.01,'%'];
- if(range){
+ if(s.displayKey&&hpcHierarchyActive(s)){
+  $('ruler').innerHTML='<label for="param">分解</label><input id="param" data-hierarchy-range type="range" min="0" max="300" step="1" aria-label="分解层级进度"><output id="readout" data-hierarchy-value></output>';
+  learningProgress()
+ }else if(range){
   let [k,title,l,h,step,unit]=range,value=()=>k==='plane'?Axial.x(s[k]):s[k],lab=()=>Math.round(unit==='%'?(value()-l)/(h-l)*100:value())+unit;
   const stations=k==='plane'?wholeCrossStations(s,Axial.inv(l),Axial.inv(h)):[];
   const stationLabel='跳到整机教学横剖站位';
@@ -12389,7 +12603,7 @@ function updateBar(){
  $('options').innerHTML=(fanToggle?'<button id="fanCutToggle" type="button" title="随整机剖切风扇转子" aria-pressed="'+Boolean(s.fanCut)+'" aria-label="'+(s.fanCut?'恢复完整风扇转子':'剖开风扇转子')+'">'+(s.fanCut?'整风扇':'剖风扇')+'</button>':'')+(s.mode==='structure'&&!s.fwd&&!isolate(s)?'<button id="cases" title="'+(s.casing?'隐藏机匣':'显示机匣')+'" aria-label="'+(s.casing?'隐藏机匣':'显示机匣')+'">'+icon(s.casing?'eye':'blind')+'<span>机匣</span></button>':'')+'<button id="reset" title="恢复整机" aria-label="恢复整机">'+icon('clear')+'</button>';
  if($('fanCutToggle'))$('fanCutToggle').onclick=()=>{s.fanCut=!s.fanCut;frozenSignature='';update();$('fanCutToggle')?.focus({preventScroll:true})};
  if($('cases'))$('cases').onclick=()=>{s.casing=!s.casing;if(!s.casing&&s.part?.zone==='case')s.part=null;update()};
- $('reset').onclick=()=>Nav.home();transport();
+ $('reset').onclick=()=>Nav.home(true);transport();
 }
 function transport(){
  if(Hot.live()){
@@ -12408,13 +12622,13 @@ let hpcPullSession={active:false,positions:{}},hpcPullArmed=false,hpcPullGesture
 let boosterPullSession={active:false,positions:{}};
 let fanPullSession={active:false,positions:{}};
 let hpcHierarchySession={active:false,level:0,group:'',family:'hpc'};
-function syncRemovedState(){s.instanceParts=true;s.removedInstances=removedSlots;if(typeof hpcPullSession!=='undefined'){s.hpcPullStudy=hpcPullSession.active;s.hpcPulls=hpcPullSession.positions}if(typeof boosterPullSession!=='undefined'){s.boosterPullStudy=boosterPullSession.active;s.boosterPulls=boosterPullSession.positions}if(typeof fanPullSession!=='undefined'){s.fanPullStudy=fanPullSession.active;s.fanPulls=fanPullSession.positions}if(typeof hpcHierarchySession!=='undefined'){s.hpcHierarchy=hpcHierarchySession.active;s.hpcHierarchyLevel=hpcHierarchySession.level;s.hpcAssemblyKey=hpcHierarchySession.group;s.hierarchyFamily=hpcHierarchySession.family}}
+function syncRemovedState(){if(s.displayKey)s.displayFit=true;s.instanceParts=true;s.removedInstances=removedSlots;if(typeof hpcPullSession!=='undefined'){s.hpcPullStudy=hpcPullSession.active;s.hpcPulls=hpcPullSession.positions}if(typeof boosterPullSession!=='undefined'){s.boosterPullStudy=boosterPullSession.active;s.boosterPulls=boosterPullSession.positions}if(typeof fanPullSession!=='undefined'){s.fanPullStudy=fanPullSession.active;s.fanPulls=fanPullSession.positions}if(typeof hpcHierarchySession!=='undefined'){s.hpcHierarchy=hpcHierarchySession.active;s.hpcHierarchyLevel=hpcHierarchySession.level;s.hpcAssemblyKey=hpcHierarchySession.group;s.hierarchyFamily=hpcHierarchySession.family}}
 function hpcHierarchyHash(){
  const prefix=hierarchyFamily({hierarchyFamily:hpcHierarchySession.family});
  return hpcHierarchySession.active?'/'+prefix+'-level-'+hpcHierarchySession.level+(hpcHierarchySession.group?'/'+prefix+'-group-'+hpcHierarchySession.group:''):''
 }
 function hpcHierarchyLoad(q){
- const prefix=q.some(x=>/^sm61-level-\d+$/.test(x))?'sm61':q.some(x=>/^combustor-level-\d+$/.test(x))?'combustor':q.some(x=>/^sm55-level-\d+$/.test(x))?'sm55':q.some(x=>/^trf-level-\d+$/.test(x))?'trf':q.some(x=>/^sm54s4-level-\d+$/.test(x))?'sm54s4':q.some(x=>/^sm54s3-level-\d+$/.test(x))?'sm54s3':q.some(x=>/^sm54s2-level-\d+$/.test(x))?'sm54s2':q.some(x=>/^sm54s1-level-\d+$/.test(x))?'sm54s1':q.some(x=>/^sm53inlet-level-\d+$/.test(x))?'sm53inlet':q.some(x=>/^sm53-level-\d+$/.test(x))?'sm53':q.some(x=>/^sm52-level-\d+$/.test(x))?'sm52':q.some(x=>/^sm51-level-\d+$/.test(x))?'sm51':q.some(x=>/^fan-level-\d+$/.test(x))?'fan':q.some(x=>/^booster-level-\d+$/.test(x))?'booster':'hpc';
+ const prefix=q.some(x=>/^index-level-\d+$/.test(x))?'index':q.some(x=>/^sm61-level-\d+$/.test(x))?'sm61':q.some(x=>/^combustor-level-\d+$/.test(x))?'combustor':q.some(x=>/^sm55-level-\d+$/.test(x))?'sm55':q.some(x=>/^trf-level-\d+$/.test(x))?'trf':q.some(x=>/^sm54s4-level-\d+$/.test(x))?'sm54s4':q.some(x=>/^sm54s3-level-\d+$/.test(x))?'sm54s3':q.some(x=>/^sm54s2-level-\d+$/.test(x))?'sm54s2':q.some(x=>/^sm54s1-level-\d+$/.test(x))?'sm54s1':q.some(x=>/^sm53inlet-level-\d+$/.test(x))?'sm53inlet':q.some(x=>/^sm53-level-\d+$/.test(x))?'sm53':q.some(x=>/^sm52-level-\d+$/.test(x))?'sm52':q.some(x=>/^sm51-level-\d+$/.test(x))?'sm51':q.some(x=>/^fan-level-\d+$/.test(x))?'fan':q.some(x=>/^booster-level-\d+$/.test(x))?'booster':'hpc';
  const n=q.find(x=>x.startsWith(prefix+'-level-')&&/^\d+$/.test(x.slice(prefix.length+7))),group=q.find(x=>x.startsWith(prefix+'-group-'))?.slice(prefix.length+7);
  const level=n?Number(n.slice(prefix.length+7)):0;
  hpcHierarchySession={active:!!n&&Number.isInteger(level)&&level>=0&&level<=300,level:clamp(level,0,300),group:hpcHierarchyGroup(group,{hierarchyFamily:prefix})?group:'',family:prefix};syncRemovedState()
@@ -12430,13 +12644,63 @@ function hpcHierarchyFollowPick(p){
  return true
 }
 function hpcHierarchyClearGroup(){if(hpcHierarchySession.group){hpcHierarchySession={...hpcHierarchySession,group:''};syncRemovedState()}}
+// One committed progress value for module learning. "solid" is the mesh
+// pass, not a second selected tab. The maintenance views retain their own
+// section controls and never inherit a learning displacement.
+function learningResetMotion(){
+ hpcPullArmed=false;
+ for(const state of [fanPullSession,boosterPullSession,hpcPullSession])state.positions={};
+}
+function learningStage(d,level=null,group=''){
+ const family=d?learningFamily(d):'hpc';
+ const active=!!d&&level!==null;
+ hpcHierarchySession={active,level:active?clamp(Math.round(level),0,300):0,
+  group:active&&d.key===hierarchyRoot({hierarchyFamily:family,displayKey:d.key})&&hpcHierarchyGroup(group,{hierarchyFamily:family})?group:'',family};
+ syncRemovedState()
+}
+function learningView(view){
+ const d=Nav.displayNodes[s.displayKey];if(!d||s.scope!=='nav')return false;
+ const enter=view==='explode',active=hpcHierarchyActive(s);
+ if(enter&&active)return true;
+ if(enter){
+  s.view='solid';s.casing=true;s.ghost='';s.xray=false;
+  s.deepExplode=false;learningStage(d,200);
+ }else{
+  if(active)learningResetMotion();
+  learningStage(d);
+  if(view!=='solid')return false;
+  s.view='solid';s.casing=true
+ }
+ recenter();Nav.address();update();return true
+}
+function learningProgress(){
+ const level=s.hpcHierarchyLevel;
+ const range=document.querySelector('#ruler [data-hierarchy-range]');
+ const label=hpcHierarchyLevelName(level);
+ if(range){
+  range.value=String(level);
+  range.setAttribute('aria-valuetext',label+' '+level+'/300');
+  $('readout').textContent=label+' '+level
+ }
+ for(const btn of panel.querySelectorAll('[data-work^="hierarchy-level-"]')){
+  const n=+btn.dataset.work.slice(16);flag(btn,n===level);
+  btn.classList.toggle('towards',n===Math.ceil(level/100)*100&&level!==n)
+ }
+}
+function learningViewport(st){
+ if(!st.displayFit||!st.displayKey||st.scope!=='nav'||st.view!=='solid')return st;
+ const rect=scene.getBoundingClientRect(),buttons=$('actions')?.getBoundingClientRect();
+ const pick=$('viewportSelection');
+ const top=pick&&!pick.hidden&&pick.parentElement===scene?Math.max(0,pick.getBoundingClientRect().bottom-rect.top+3):0;
+ const right=buttons?.width&&buttons.height>0?Math.max(0,rect.right-buttons.left+3):0;
+ return {...st,fitTop:top,fitRight:right}
+}
+
 function hpcHierarchySet(v,fast=false,refresh=true){
  if(!hpcHierarchyActive(s)||!Number.isFinite(v))return false;
  const level=Math.round(clamp(v,0,300));hpcHierarchySession={...hpcHierarchySession,level};syncRemovedState();Nav.address();
- if(refresh){Nav.refreshDisplayPanel();viewportToolbar()}else{
-  const range=panel.querySelector('[data-hierarchy-range]'),out=panel.querySelector('[data-hierarchy-value]');
-  if(range)range.value=String(level);if(out)out.textContent=hpcHierarchyLevelName(level)+' · '+level+'/300';
- }
+ learningProgress();
+ if(refresh)viewportToolbar();
  invalidate(fast);return true
 }
 function hpcHierarchyLevelName(level){return level===0?'装配':level<=100?'模块':level<=200?'总成':'零件'}
@@ -12445,18 +12709,16 @@ function hpcHierarchyAction(k){
  if(k.startsWith('hierarchy-open-')&&s.displayKey==='hpc-view'&&s.scope==='nav'&&s.view==='solid'){
   const group=k.slice('hierarchy-open-'.length);
   if(!hpcStatorWholeGroups.includes(group))return false;
-  hpcHierarchySession={active:true,level:0,group,family:'hpc'};
+  hpcHierarchySession={active:true,level:0,group:'',family:'hpc'};
   syncRemovedState();
   return hpcHierarchyAction('hierarchy-group-'+group)
  }
- if(k==='hierarchy-toggle'){
-  const family=hierarchyFamilyForIds(s.displayIds);if(!family||s.scope!=='nav'||s.view!=='solid')return false;
-  hpcHierarchySession={active:!hpcHierarchySession.active||hpcHierarchySession.family!==family,level:0,group:'',family};
-  if(hpcHierarchySession.active){s.presentationContext=true;s.ghost='';s.xray=false}
-  syncRemovedState();Nav.address();update();return true
- }
+ if(k==='hierarchy-toggle')return learningView(hpcHierarchyActive(s)?'solid':'explode');
  if(!hpcHierarchyActive(s))return false;
  if(k==='hierarchy-focus'){
+  if(learningLocal(s)||hierarchyFamily(s)==='index'){
+   delete s.presentationContext;recenter();Nav.address();update();return true
+  }
   // Explicitly focus the current real HPC assembly/part, not an automatic
   // camera shift on selection or slider input. Keep optional context visible.
   const w=scene.clientWidth,h=scene.clientHeight,base=cameraFor({...s,zoom:1,panX:0,panY:0},w,h);
@@ -12471,11 +12733,12 @@ function hpcHierarchyAction(k){
   update();return true
  }
  if(k==='hierarchy-reset'){
-  if(hierarchyFamily(s)==='hpc'&&s.hpcPullStudy)hpcPullAction('pull-all');if(hierarchyFamily(s)==='booster'&&s.boosterPullStudy)boosterPullAction('booster-pull-all');if(hierarchyFamily(s)==='fan'&&s.fanPullStudy)fanPullAction('fan-pull-all');return hpcHierarchySet(0)
+  learningResetMotion();recenter();hpcHierarchySet(0,false,false);Nav.refreshDisplayPanel();viewportToolbar();return true
  }
  if(/^hierarchy-level-(0|100|200|300)$/.test(k))return hpcHierarchySet(Number(k.slice(16)));
  if(k.startsWith('hierarchy-group-')){
   const key=k.slice(16),g=hpcHierarchyGroup(key,s);
+  Nav.groupFrame(g?.key||'');
   hpcHierarchySession={...hpcHierarchySession,group:g?key:''};syncRemovedState();
   const d=Nav.displayNodes[hierarchyRoot(s)];s.displayKey=d.key;s.displayIds=d.ids;s.nav=d.nav;s.part=null;s.module=null;s.slot=-1;
   viewportPick=null;viewportReturn=null;Nav.address();update();return true
@@ -12734,7 +12997,7 @@ function removedPanel(){
 function viewportEligible(){return s.mode==='structure'&&!s.fwd&&!s.llpIds&&!s.junction&&!s.frameProof&&!s.sump&&!s.hotJunction&&!s.rearJunction&&!s.gbx&&!s.treeActive&&!s.hpcRotor&&!s.hpcStator&&!Hot.live()&&(!isolate(s)&&['all','nav','module'].includes(s.scope)||lptWholeRowPick(s))}
 function viewportActive(){return viewportPick&&viewportPickState===s&&(viewportEligible()||viewportReturn?.detail===s)}
 function viewportSlot(p,i){if(separatorSleeveMode(s,p)||separatorSleeveDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(ogvObservationMode(s,p)||ogvObservationDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(vbvDoorMode(s,p)||vbvDoorDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(sm61FastenerMode(s,p)||sm61FastenerDetail(s)&&s.part===p||frontBearingMode(s,p)||frontBearingDetail(s)&&s.part===p||sacNozzleMode(s,p)||sacNozzleDetail(s)&&s.part===p||swirlerMode(s,p)||swirlerDetail(s)&&s.part===p)return hpcInstanceSlot(p,i)?i:-1;if(typeof sm55RollerMode==='function'&&(sm55RollerMode(s,p)||sm55RollerDetail(s)&&s.part===p))return hpcInstanceSlot(p,i)?i:-1;if(lptSegmentPickIndex(p,i)>=0)return i;if(p.id==='vsv'&&vsvActuatorStudy(s)&&vsvActuatorSuffix(i))return i;if(p.id==='vsv'&&vsvRingStudy(s)&&vsvRingSuffix(i))return i;if(typeof fanObservationRow==='function'&&fanObservationRow(p)||typeof shroudObservationRow==='function'&&shroudObservationRow(p)||typeof lptRotorObserved==='function'&&lptRotorObserved(p)&&lptRotorMode(s,p))return hpcInstanceSlot(p,i)?i:-1;return p.row&&p.row.kind!=='strut'&&i>=0&&i<(typeof Nav!=='undefined'?Nav.count(p,s):p.row.n||4096)?i:-1}
-function viewportSelect(p,i=-1){if(typeof hpcPullArmed!=='undefined'&&hpcPullArmed&&(p!==s.part||i!==s.slot))hpcPullArmed=false;if(!p&&viewportReturn?.detail===s&&viewportActive())return;if(p&&(viewportPick?.p!==p||viewportPick.slot!==viewportSlot(p,i))){viewportDockOpen=true;viewportDockName=false;}viewportPick=p?{p,slot:viewportSlot(p,i)}:null;viewportPickState=s;if(p&&s.displayKey)Nav.presentationSelect(p,viewportPick.slot);else if(!p&&s.presentationContext){s.part=null;s.slot=-1;Nav.address();Nav.refreshDisplayPanel()}viewportToolbar();invalidate(false)}
+function viewportSelect(p,i=-1){if(typeof hpcPullArmed!=='undefined'&&hpcPullArmed&&(p!==s.part||i!==s.slot))hpcPullArmed=false;if(!p&&viewportReturn?.detail===s&&viewportActive())return;if(p&&(viewportPick?.p!==p||viewportPick.slot!==viewportSlot(p,i))){viewportDockOpen=true;viewportDockName=false;}viewportPick=p?{p,slot:viewportSlot(p,i)}:null;viewportPickState=s;if(p&&s.displayKey)Nav.presentationSelect(p,viewportPick.slot);else if(!p&&s.displayKey){Nav.endPartFrame();s.part=null;s.slot=-1;Nav.address();Nav.refreshDisplayPanel()}viewportToolbar();invalidate(false)}
 // D229: on a compact viewport, the selection actions replace the existing
 // view strip, not the model pixels. Toggling strips never changes the camera,
 // canvas size, selection, hide/restore state, hierarchy, or renderer.
@@ -12794,7 +13057,7 @@ function viewportToolbar(){
 function viewportAction(k){
  if(!viewportActive())return;const {p,slot}=viewportPick,segment=lptSegmentFromPick(p,slot),segmentMarker=lptSegmentPickIndex(p,slot)>=0,ringHalf=p.id==='vsv'&&vsvRingStudy(s)&&vsvRingSuffix(slot),actuatorSide=p.id==='vsv'&&vsvActuatorStudy(s)&&vsvActuatorSuffix(slot);
  if(k==='hide-instance'){removedToggle(p,slot);return}
- if(k==='clear'){if(viewportReturn&&viewportReturn.detail===s)return viewportAction('back');viewportPick=null;viewportReturn=null;if(s.displayKey&&s.scope==='nav'){s.part=null;s.slot=-1;Nav.address();Nav.refreshDisplayPanel()}viewportToolbar();invalidate(false);return}
+ if(k==='clear'){if(viewportReturn&&viewportReturn.detail===s)return viewportAction('back');viewportPick=null;viewportReturn=null;if(s.displayKey&&s.scope==='nav'){Nav.endPartFrame();s.part=null;s.slot=-1;Nav.address();Nav.refreshDisplayPanel()}viewportToolbar();invalidate(false);return}
  if(k==='back'&&viewportReturn){const prev=viewportReturn;viewportReturn=null;setInactive();s=state=prev.state;selectedInstance=prev.instance;try{history.replaceState(null,'',prev.url)}catch{}viewportPick=prev.pick;viewportPickState=s;update();return}
  if(k==='hide'&&actuatorSide){
   const hidden=new Set(s.vsvActuatorHidden||[]);
@@ -12815,6 +13078,10 @@ function viewportAction(k){
  if(k==='hide'){if(s.hidden.has(p.id))s.hidden.delete(p.id);else{if(s.scope==='part'||s.scope==='blade'){notice('请先返回整机再隐藏单件');return}const visible=limits(s).vis;if(visible.length<=1&&visible.includes(p)){notice('至少保留一个可见零件');return}s.hidden.add(p.id);if(s.ghost===p.id)s.ghost=''}if(s.displayKey)Nav.refreshDisplayPanel();viewportToolbar();invalidate(false);return}
  if(k==='fade'){if(isolate(s)){notice('请返回整机，在装配状态下透明查看');return}if(s.presentationContext){delete s.presentationContext;Nav.address();Nav.refreshDisplayPanel()}s.hidden.delete(p.id);s.xray=false;s.ghost=s.ghost===p.id?'':p.id;viewportToolbar();invalidate(false);return}
  if(k==='restore'){removedClear(false);s.hidden.clear();delete s.vsvRingHidden;delete s.vsvActuatorHidden;s.ghost='';s.xray=false;s.casing=true;if(s.displayKey)Nav.refreshDisplayPanel();viewportToolbar();invalidate(false);return}
+ if(k==='explode'&&s.displayKey&&s.scope==='nav'){
+  if(!hpcHierarchyActive(s))learningView('explode');
+  return hpcHierarchySet(300)
+ }
  if(!['solo','blade','explode','pair','segment'].includes(k))return;
  const prev=viewportReturn&&viewportReturn.detail===s?viewportReturn:{state:{...s,hidden:new Set(s.hidden)},instance:selectedInstance,url:location.pathname+location.search+location.hash,pick:{...viewportPick},detail:null};
  if(actuatorSide&&(k==='solo'||k==='pair')){
@@ -12862,7 +13129,7 @@ function paint(fast=false){
  syncRemovedState();if(!fast)MotionLayers.resetIfChanged(s);
  let w=scene.clientWidth,h=scene.clientHeight;if(w<2||h<2||!ready)return;
  const accel=!Hot.live()&&EngineRenderer.supported();
- cam=Hot.live()?HotMesh.camera(s,w,h):cameraFor(s,w,h);
+ cam=Hot.live()?HotMesh.camera(s,w,h):cameraFor(learningViewport(s),w,h);
  s.animating=fast&&running&&!drag;
  const display=rat=>({...cam,sc:cam.sc*rat,dx:cam.dx*rat,dy:cam.dy*rat});
  let rendered=false;
