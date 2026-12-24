@@ -24,6 +24,6 @@ const {chromium}=require('playwright'),fs=require('node:fs'),a=require('node:ass
  }
  await p.close()
  }
- a.deepEqual(errors,[]);console.log('STUDIES_OK')
+ a.deepEqual(errors,[]);console.log('STUDIES_OK');await require('./stator.cjs')(browser,current)
  }finally{await browser.close()}
 })().catch(e=>{console.error('TestFail',e);process.exitCode=1})
