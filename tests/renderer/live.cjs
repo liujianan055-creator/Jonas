@@ -22,8 +22,8 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   const res=await p.goto(base+'index.html');
   assert.equal(hash(await res.body()),urls['index.html']);
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
-  assert.equal(await p.locator('.brand small').textContent(),'v1.11');
-  console.log('PUBLIC VERSION v1.11');
+  assert.equal(await p.locator('.brand small').textContent(),'v1.11.1');
+  console.log('PUBLIC VERSION v1.11.1');
   const first=await p.evaluate(()=>[parts.length,s.yaw,EngineRenderer.active,!!(lastPick||EngineRenderer.testIds()).some(Boolean)]);
   assert(first[0]===253&&first[3]);
   const b=await p.locator('#model').boundingBox();
@@ -60,14 +60,14 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
    console.log('PUBLIC PROGRESS',width,await p.locator('img').count());
    await p.screenshot({path:'evidence/progress-'+width+'.png',fullPage:true})
   }
-  for(const file of ['CFM56-7B-Atlas.html','CFM56-7B-v1.11-offline.zip']){
+  for(const file of ['CFM56-7B-Atlas.html','CFM56-7B-v1.11.1-offline.zip']){
    const link=p.locator('.downloads a[href="'+file+'"]');
    const [d]=await Promise.all([p.waitForEvent('download'),link.click()]);
    assert.equal(hash(fs.readFileSync(await d.path())),urls[file]);
    console.log('PUBLIC DOWNLOAD',file);
   }
   for(const [group,n] of [['front-static',10],['rear-static',6]]){
-   await p.goto(base+'index.html?v=1.11#mro/hpc/solid/display-hpc-view/hpc-level-300/hpc-group-'+group+'/context');
+   await p.goto(base+'index.html?v=1.11.1#mro/hpc/solid/display-hpc-view/hpc-level-300/hpc-group-'+group+'/context');
    await p.waitForFunction(key=>typeof ready!=='undefined'&&ready&&cam&&s.hpcAssemblyKey===key&&s.hpcHierarchyLevel===300&&s.presentationContext,group);
    assert.equal(await p.locator('.stator-list [data-eye]').count(),n);
    console.log('PUBLIC HPC',group,n);

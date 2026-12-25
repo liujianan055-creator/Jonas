@@ -29,7 +29,7 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
   }
   for(const [group,n] of [['front-static',10],['rear-static',6]]){
    await p.goto(file);await p.locator('.focus-links a[href*="'+group+'"]').click();
-   await p.waitForFunction(key=>typeof ready!=='undefined'&&ready&&cam&&s.hpcAssemblyKey===key&&s.hpcHierarchyLevel===300&&s.presentationContext,group);
+   await p.waitForFunction(key=>typeof ready!=='undefined'&&ready&&cam&&s.hpcAssemblyKey===key&&s.hpcHierarchyLevel===300&&!s.presentationContext,group);
    assert.equal(await p.locator('.stator-list [data-eye]').count(),n);
    console.log('ASSEMBLY',group,n);
   }
@@ -39,13 +39,24 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
    await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
    const details=await p.evaluate(()=>[s.nav,s.displayKey,s.hierarchyFamily,s.hpcAssemblyKey,s.hpcHierarchyLevel,!!s.presentationContext,
     [...(EngineRenderer.active?EngineRenderer.testIds():lastPick)].some(Boolean),document.documentElement.scrollWidth-innerWidth]);
-   console.log('ASSEMBLY_LINK',group,JSON.stringify(details));assert.deepEqual(details,[nav,display,family,group,300,true,true,0]);
+   console.log('ASSEMBLY_LINK',group,JSON.stringify(details));assert.deepEqual(details,[nav,display,family,group,300,false,true,0]);
+  }
+  for(const [name,key] of [['fan','fan-view'],['booster','booster-view']]){
+   await p.goto(file);await p.locator('[data-jump="'+name+'"]').click();
+   await p.waitForFunction(key=>typeof ready!=='undefined'&&ready&&cam&&s.displayKey===key&&!s.presentationContext,key);
+  }
+  await p.goto(file);
+  const studyKeys=await p.locator('[data-study-route]').evaluateAll(els=>els.map(e=>e.dataset.studyRoute));
+  assert.equal(studyKeys.length,10);
+  for(const key of studyKeys){
+   await p.goto(file);await p.locator('[data-study-route="'+key+'"]').click();
+   await p.waitForFunction(key=>typeof ready!=='undefined'&&ready&&cam&&s.nav===key,key);
   }
   assert.deepEqual(net,[]);assert.deepEqual(errors,[]);console.log('OFFLINE_PROGRESS_PASS',Object.keys(digests).length)
   // The links live on the website. A local file: document has an opaque
   // origin and Chromium may navigate to adjacent HTML instead of downloading.
   // Exercise the actual same-origin links on an allowlisted test listener.
-  const served=['progress.html','CFM56-7B-Atlas.html','CFM56-7B-v1.11-offline.zip'];
+  const served=['progress.html','CFM56-7B-Atlas.html','CFM56-7B-v1.11.1-offline.zip'];
   const server=require('node:http').createServer((req,res)=>{
    const name=req.url.slice(1);
    if(!served.includes(name)){res.writeHead(404);res.end();return}

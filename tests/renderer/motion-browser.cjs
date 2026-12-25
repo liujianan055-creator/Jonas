@@ -2,7 +2,7 @@
 // Real input. Compare the previous public engine with both current paths at
 // equal size, rotation and quality. Count completed frames, not paint requests.
 const {chromium}=require('playwright'),a=require('node:assert/strict'),{pathToFileURL}=require('node:url'),fs=require('fs');
-const staging=fs.existsSync('preview-v111.html'),current=staging?'preview-v111.html':'index.html',previous=staging?'index.html':'v1.10-stable.html';
+const staging=fs.existsSync('preview-v111.html'),current=staging?'preview-v111.html':'index.html',previous=staging?'index.html':'v1.11-stable.html';
 const q=(v,n)=>+v.slice().sort((a,b)=>a-b)[Math.floor(n*(v.length-1))].toFixed(1);
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});

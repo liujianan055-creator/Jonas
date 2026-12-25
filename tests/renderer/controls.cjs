@@ -89,7 +89,10 @@ const targets=[
   await tab('solid');await go('hpt-view');await tab('explode');await work('hierarchy-level-300');
   await p.reload();await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);validate(await read(),20,true,300);
   await go('lpt-view');await click('aside [data-display="d-lr-4"]');const stage=await read();a(stage.active&&stage.level===300&&stage.key==='d-lr-4');
-  await show(file.replace(/[^/]+$/,'mounts.html'));await go('mount-view');await tab('explode');const mount=await read();a(mount.active&&mount.count>0&&!mount.other,JSON.stringify(mount));
+  await show(file.replace(/[^/]+$/,'mounts.html'));
+  const currentMount=await p.evaluate(()=>s.nav);a.equal(currentMount,'mount-aft-link-groups');
+  if(!await p.locator('#moduleList [data-display="mount-view"]').isVisible())await click('aside [data-node="home"][aria-label="返回整机"]');
+  await go('mount-view');await tab('explode');const mount=await read();a(mount.active&&mount.count>0&&!mount.other,JSON.stringify(mount));
   a.deepEqual(errors,[]);if(!online)a.deepEqual(net,[]);
   console.log('CONTROLS_PASS',name,row.coverage,item.coverage,stage.count,mount.count);
   await ctx.close()
