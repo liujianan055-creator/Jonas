@@ -33,7 +33,7 @@ const html=path.resolve('index.html');
    return {o,t,bad,ghost,solidIds:[...solidIds].map(id=>parts[id-1]?.id)};
   });
   await p.goto('file://'+html+'?renderer='+renderer);await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,{timeout:45000});await p.waitForTimeout(750);
-  await click('#moduleList [data-display="hpc-view"]');await click('aside [data-work="hierarchy-toggle"]');
+  await click('#moduleList [data-display="hpc-view"]');await click('[data-view="explode"]');await click('aside [data-work="hierarchy-level-0"]');await click('aside [data-work="context-focus"]');
   const initial=await state();a(initial.active&&initial.context);a.equal(initial.level,0);a.equal(initial.vis.length,252);
   if(renderer==='gpu')a.equal(initial.backend,'webgl2',JSON.stringify(initial.info));else a.equal(initial.backend,'wasm');
   let frames=[];
@@ -43,7 +43,7 @@ const html=path.resolve('index.html');
    const r=await capture();a(r.o>0&&r.t>0);a.equal(r.bad,0);frames.push([level,r.o,r.t]);
    await p.screenshot({path:'evidence/d210-'+name+'-level'+level+'.png'});
   }
-  await p.locator('aside [data-hierarchy-range]').press('ArrowLeft');const intermediate=await state();a.equal(intermediate.level,299);sameCam(intermediate,initial);
+  await p.locator('#ruler [data-hierarchy-range]').press('ArrowLeft');const intermediate=await state();a.equal(intermediate.level,299);sameCam(intermediate,initial);
   await click('aside [data-work="hierarchy-level-300"]');
   await click('aside [data-work="hierarchy-focus"]');let focused=await state();a(focused.zoom>initial.zoom);a.equal(focused.level,300);
   await p.screenshot({path:'evidence/d210-'+name+'-focused-parts.png'});
@@ -73,8 +73,8 @@ const html=path.resolve('index.html');
    const saved=await state();a(saved.active&&saved.context);a.equal(saved.level,300);a.equal(saved.moves[5],-100);a.equal(saved.slot,5);
   }
   await click('aside [data-work="hierarchy-reset"]');let reset=await state();a.equal(reset.level,0);a.equal(Object.keys(reset.moves).length,0);
-  await click('[data-view="half"]');let cut=await state();a(!cut.active);a(cut.hierarchy);
-  await click('[data-view="solid"]');a((await state()).active);
+  await click('[data-view="half"]');let cut=await state();a(!cut.active);a(!cut.hierarchy);
+  await click('[data-view="solid"]');a(!(await state()).active);await click('[data-view="explode"]');a((await state()).active);
   await click('aside [data-work="hierarchy-toggle"]');a(!(await state()).hierarchy);
   a.equal(errors.length,0,errors.join('\n'));a.equal(requests.length,0);
   console.log(name,JSON.stringify({backend:initial.backend,info:initial.info,frames,group:gr.solidIds,leaf:leafimg.o,pull:before.o,errors:errors.length,requests:requests.length}));

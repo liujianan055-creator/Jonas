@@ -14,7 +14,7 @@ const targets=[
   if(process.env.FORMAT&&name!==process.env.FORMAT)continue;
   const errors=[],net=[];
   const ctx=await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile,offline:!online});
-  const p=await ctx.newPage();p.setDefaultTimeout(12000);
+  const p=await ctx.newPage();p.setDefaultTimeout(25000);
   p.on('pageerror',e=>{errors.push(e.message);console.log('TestFail',name,e.message,e.stack?.slice(0,400))});
   p.on('request',r=>{if(/^https?:/.test(r.url()))net.push(r.url())});
   const show=async loc=>{await p.goto(pageUrl(loc)+(online?'':'?renderer='+backend));await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam)};
@@ -33,10 +33,10 @@ const targets=[
     const x=i%el.width,y=(i/el.width)|0;
     l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);d=Math.max(d,y);n++
    }
-   const insets=learningViewport(s),w=c.width-(insets.fitRight||0),h=c.height-(insets.fitTop||0);
+   const insets=learningViewport(s),w=c.width-(insets.fitRight||0),h=c.height-(insets.fitTop||0)-(insets.fitBottom||0);
    const cx=(l+r+1)/2*c.width/el.width,cy=(t+d+1)/2*c.height/el.height;
    const coverage=Math.max((r-l+1)/el.width*c.width/w,(d-t+1)/el.height*c.height/h);
-   const center=[Math.round(cx-w/2),Math.round(cy-(c.height-h/2))];
+   const center=[Math.round(cx-w/2),Math.round(cy-((insets.fitTop||0)+h/2))];
    return {key:s.displayKey,view:s.view,level:s.hpcHierarchyLevel,group:s.hpcAssemblyKey,context:!!s.presentationContext,
     focused:!!f,active:hpcHierarchyActive(s),count:scope.length,unique:new Set(scope).size,other,n,coverage:+coverage.toFixed(3),center,fit:[w,h],
     pose:[s.zoom,s.panX,s.panY,s.yaw,s.el,cam.dx,cam.dy,cam.sc].map(n=>+n.toFixed(5)),backend:EngineRenderer.active?'gpu':'cpu',

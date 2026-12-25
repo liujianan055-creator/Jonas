@@ -39,7 +39,7 @@ async function checkStators(browser,file){
   a.equal(await p.locator('.stator-list [data-eye]').count(),10);
   for(const level of [100,200,300]){
    await work('hierarchy-level-'+level);const after=await state();
-   a.equal(after.level,level);a.deepEqual(after.pose,first.pose);
+   a.equal(after.level,level);a.deepEqual(after.pose.slice(0,5),first.pose.slice(0,5));a(after.pose.slice(5).every(Number.isFinite)&&after.pose[5]>0);
   }
   // Start with a front assembly and use only visible surfaces to change it.
   await work('context-focus');

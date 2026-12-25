@@ -17,7 +17,7 @@ const html=path.resolve('index.html');
  await p.goto('file://'+html+'?renderer='+renderer);await p.waitForFunction(()=>typeof ready!=='undefined'&&ready);await p.waitForTimeout(800);
 
 
- await click('#moduleList [data-display="lpt-view"]');await click('aside [data-display="d-lr-4"]');await click('aside [data-work="hierarchy-toggle"]');const initial=await state();a(initial.active);await shot('level0');await click('aside [data-work="hierarchy-level-200"]');await shot('level200');await click('aside [data-work="hierarchy-level-300"]');await shot('level300');
+ await click('#moduleList [data-display="lpt-view"]');await click('aside [data-display="d-lr-4"]');await click('[data-view="explode"]');await click('aside [data-work="hierarchy-level-0"]');await click('aside [data-work="context-focus"]');const initial=await state();a(initial.active);await shot('level0');await click('aside [data-work="hierarchy-level-200"]');await shot('level200');await click('aside [data-work="hierarchy-level-300"]');await shot('level300');
  for(const [group,id,canonical,linked,other] of [['sm54s4-disk','ld4','ld4',['ld4'],'li4']]){
   await click('aside [data-work="hierarchy-group-'+group+'"]');await click('aside [data-display-part="'+id+'"]');await click('aside [data-work="hierarchy-focus"]');
   if(await p.locator('#viewportSelection.docked:not([hidden])').count())await click('[data-pickdock="views"]');await click('#camera');await click('#preset [data-pose="iso"]');await click('aside [data-work="hierarchy-focus"]');

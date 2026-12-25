@@ -17,7 +17,7 @@ const html=path.resolve('index.html');
  await p.goto('file://'+html+'?renderer='+renderer);await p.waitForFunction(()=>typeof ready!=='undefined'&&ready);await p.waitForTimeout(800);
 
 
- await click('#moduleList [data-display="hpc-view"]');await click('aside [data-work="hierarchy-toggle"]');const initial=await state();a(initial.active);await shot('level0');await click('aside [data-work="hierarchy-level-200"]');await shot('level200');await click('aside [data-work="hierarchy-level-300"]');await shot('level300');
+ await click('#moduleList [data-display="hpc-view"]');await click('[data-view="explode"]');await click('aside [data-work="hierarchy-level-0"]');await click('aside [data-work="context-focus"]');const initial=await state();a(initial.active);await shot('level0');await click('aside [data-work="hierarchy-level-200"]');await shot('level200');await click('aside [data-work="hierarchy-level-300"]');await shot('level300');
  for(const [group,id,canonical,linked,row] of [['spool12','hd2','hd1',['hd1','hd2'],'hr2'],['spool49','hd6','hd4',['hd4','hd5','hd6','hd7','hd8','hd9'],'hr6']]){
   await click('aside [data-work="hierarchy-group-'+group+'"]');await click('aside [data-display-part="'+id+'"]');await click('aside [data-work="hierarchy-focus"]');
   if(await p.locator('#viewportSelection.docked:not([hidden])').count())await click('[data-pickdock="views"]');await click('#camera');await click('#preset [data-pose="iso"]');await click('aside [data-work="hierarchy-focus"]');
