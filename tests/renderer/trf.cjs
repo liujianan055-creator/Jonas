@@ -16,7 +16,7 @@ const html=path.resolve('index.html');
  async function point(pt,remove=false){a(pt,'visible pixel');if(mobile){const cdp=await ctx.newCDPSession(p);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:pt.x,y:pt.y,id:1}]});await p.waitForTimeout(remove?800:100);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach()}else await p.mouse.click(pt.x,pt.y,{button:remove?'right':'left'});await p.waitForTimeout(600)}
 
  await p.goto('file://'+html+'?renderer='+renderer);await p.waitForFunction(()=>typeof ready!=='undefined'&&ready);await p.waitForTimeout(800);
- await click('#moduleList [data-display="trf-view"]');const initial=await state();await click('aside [data-work="hierarchy-toggle"]');a((await state()).active);a.equal((await state()).family,'trf');await shot('level0');
+ await click('#moduleList [data-display="trf-view"]');const initial=await state();await click('[data-view="explode"]');await click('aside [data-work="hierarchy-level-0"]');await click('aside [data-work="context-focus"]');a((await state()).active);a.equal((await state()).family,'trf');await shot('level0');
  await click('aside [data-work="hierarchy-level-300"]');await shot('level300');
  const members=['trfOuterCase','rearframe','framehub'];
  await click('aside [data-work="hierarchy-group-trf-structure"]');a.equal(await p.locator('aside [data-display-part]').count(),3);await click('aside [data-work="hierarchy-focus"]');await shot('structure');

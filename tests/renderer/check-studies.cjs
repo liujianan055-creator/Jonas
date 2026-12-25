@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),a=require('node:ass
  for(const [backend,w,h] of [['cpu',390,844],['gpu',1080,800]]){
  const p=await browser.newPage({viewport:{width:w,height:h},isMobile:w===390,hasTouch:w===390});
  p.on('pageerror',e=>{errors.push(e.message);console.log('TestFail',e.message,e.stack?.slice(0,210))});
- for(const [file,cases] of [['mounts.html',['mount-aft-links/solid','mount-load-path/half','mount-aft-links/explode']],['stator.html',['hpc-rear-casing-seats/explode','hpc-rear-casing-split/half','n1-bearing-drive/half','hpc-rear-casing-seats/half']],[current,['sm53-pressure-seal/half','lpt-frame/half','trf-strut-seat/half','booster-s4-inner-seat/explode','ogv-inner-seat/half','hpc-aft-clamp/half','lpt4-rail/half']]]){
+ for(const [file,cases] of [['mounts.html',['mount-aft-link-groups/solid','mount-forward-detail/solid','mount-aft-links/solid','mount-load-path/half','mount-aft-links/explode']],['stator.html',['hpc-rear-casing-seats/explode','hpc-rear-casing-split/half','n1-bearing-drive/half','hpc-rear-casing-seats/half']],[current,['sm53-pressure-seal/half','lpt-frame/half','trf-strut-seat/half','booster-s4-inner-seat/explode','ogv-inner-seat/half','hpc-aft-clamp/half','lpt4-rail/half']]]){
   await p.goto(url(file).href+'?renderer='+backend+(file===current?'#mro/'+cases[0]:''));
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
   for(const [i,route] of cases.entries()){
