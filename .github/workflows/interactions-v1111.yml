@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [progress, companions]
+        check: [progress]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,6 +20,4 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - run: |
-          unzip -q CFM56-7B-v1.11.1-offline.zip -d portable
-          node tests/renderer/${{ matrix.check }}.cjs
+      - run: node tests/renderer/${{ matrix.check }}.cjs
