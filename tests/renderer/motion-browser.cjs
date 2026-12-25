@@ -13,7 +13,7 @@ const q=(v,n)=>+v.slice().sort((a,b)=>a-b)[Math.floor(n*(v.length-1))].toFixed(1
   for(const mode of (device==='phone'?['old','new']:['old','serial','new'])){
    const p=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,isMobile:dpr>1,hasTouch:dpr>1});
    p.on('pageerror',e=>{errors.push(e.message);console.log('TestFail',e.message,e.stack?.slice(0,145))});
-   const bands=mode==='new'&&device!=='phone';
+   const bands=mode!=='serial'&&device!=='phone';
    await p.goto(pathToFileURL(mode==='old'?previous:current).href+'?renderer=cpu&layers=3&bands='+(bands?3:0));
    await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam&&MotionLayers.info.readyCount===3);
    if(bands){

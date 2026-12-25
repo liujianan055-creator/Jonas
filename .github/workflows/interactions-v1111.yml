@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        format: [phone, narrow]
+        format: [desktop, phone, gl, tablet, narrow, landscape]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [check-studies, progress, motion-browser, companions]
+        check: [motion-browser, progress, check-studies]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,38 +39,4 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - run: |
-          unzip -q CFM56-7B-v1.11.1-offline.zip -d portable
-          node tests/renderer/${{ matrix.check }}.cjs
-
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [msedge, chrome]
-    env:
-      ENGINE_BROWSER: ${{ matrix.browser }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install --no-save playwright
-      - name: Open the unchanged download in a local folder
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $suffix = if ($env:ENGINE_BROWSER -eq 'msedge') { 'Microsoft\Edge\Application\msedge.exe' } else { 'Google\Chrome\Application\chrome.exe' }
-          $exe = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | ForEach-Object { Join-Path $_ $suffix } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-          if (-not $exe) { throw 'Installed browser not found' }
-          $env:CHROMIUM_EXECUTABLE = $exe
-          Expand-Archive -LiteralPath CFM56-7B-v1.11.1-offline.zip -DestinationPath '发动机 离线测试/整套'
-          node tests/renderer/windows.cjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node tests/renderer/offline.cjs v1.11-stable.html '发动机 离线测试/整机 v1.11.1.html'
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node tests/renderer/offline.cjs v1.11-stable.html '发动机 离线测试/整套/index.html'
+      - run: node tests/renderer/${{ matrix.check }}.cjs

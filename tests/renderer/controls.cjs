@@ -53,6 +53,15 @@ const targets=[
    if(active){a.equal(r.level,level,msg);a.equal(r.range,String(level),msg);a.deepEqual(r.steps,level%100?[]:[level],msg)}
   };
   await show(file);a.equal(await p.locator('.brand small').textContent(),'v1.11.1');
+  if(name==='desktop'){
+   const label=p.locator('#leaders [data-link="fan"]');
+   await label.click();validate(await read(),34,false);
+   await click('aside [data-node="home"][aria-label="返回整机"]');
+   await tab('explode');await p.locator('#param').press('End');await go('booster-view');
+   validate(await read(),17,true,300);await click('aside [data-node="home"][aria-label="返回整机"]');
+   const restored=await read();a.equal(restored.view,'explode');a.equal(await p.locator('#param').inputValue(),'1');
+   await tab('solid');
+  }
   await click('#in');const initial=await read();if(!online)a.equal(initial.backend,backend);
   for(const [key,count] of targets){
    await go(key);const home=await read();validate(home,count,false);
@@ -81,6 +90,10 @@ const targets=[
   await work('hierarchy-group-fan-shaft');const group=await read();validate(group,group.count,true,200);a(group.count>1&&group.count<34);
   await click('aside [data-display-part="frontSleeves"]');const row=await read();a(row.focused&&row.part==='frontSleeves'&&!row.hash.includes('/context'));
   await click('aside [data-display-instance="frontSleeves:7"]');const item=await read();validate(item,group.count,true,200);a(item.focused&&item.pose[7]>row.pose[7]);
+  const countLeaf=()=>p.evaluate(()=>{const ids=EngineRenderer.active?EngineRenderer.testIds():lastPick;let n=0;for(const v of ids)if(v===((byId.frontSleeves.index<<12)|7))n++;return n});
+  const visible=await countLeaf();a(visible>5);
+  await click('[data-pickaction="hide-instance"]');a.equal(await countLeaf(),0);
+  await click('[data-pickaction="hide-instance"]');const restoredItem=await read();a.deepEqual(restoredItem.pose,item.pose);a.equal(await countLeaf(),visible);
   await work('up');a.deepEqual((await read()).pose,group.pose);
   await work('up');a.deepEqual((await read()).pose,parent.pose);
   await go('booster-view');const booster=await read();validate(booster,17,true,200);
