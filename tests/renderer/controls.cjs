@@ -5,7 +5,7 @@ const pageUrl=path=>/^https:/.test(path)?path:pathToFileURL(path).href;
 const online=/^https:/.test(file);
 const targets=[
  ['fan-view',34],['booster-view',17],['hpc-view',37],['combustion-view',13],
- ['hpt-view',22],['lpt-view',81],['trf-view',15],['drive-view',35],['external-view',9]
+ ['hpt-view',22],['lpt-view',81],['trf-view',15],['drive-view',35],['external-view',10]
 ];
 (async()=>{
  const b=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
@@ -77,13 +77,13 @@ const targets=[
    await tab('explode');await tab('solid');validate(await read(),count,false);
    await tab('explode');await work('assemble');validate(await read(),count,false);
    if(key==='booster-view'||key==='fan-view'||key==='hpc-view'){
-    await tab('explode');await work('context-focus');const whole=await read();a(whole.context&&whole.focused&&whole.count===283&&whole.other>0,JSON.stringify(whole));
+    await tab('explode');await work('context-focus');const whole=await read();a(whole.context&&whole.focused&&whole.count===284&&whole.other>0,JSON.stringify(whole));
     await work('context-focus');validate(await read(),count,true,200);
     await tab('half');const cut=await read();a(!cut.controls&&!cut.active&&cut.view==='half');
     await tab('solid');validate(await read(),count,false)
    }
    await click('aside [data-node="home"][aria-label="返回整机"]');const all=await read();
-   a.equal(all.count,283);a.deepEqual(all.pose,initial.pose);a.equal(all.level,0);a.equal(all.controls,0);
+   a.equal(all.count,284);a.deepEqual(all.pose,initial.pose);a.equal(all.level,0);a.equal(all.controls,0);
    console.log('MODULE_OK',name,key,count,home.coverage,assembled.coverage,moved.coverage);
   }
   await go('fan-view');await tab('explode');await click('#in');const parent=await read();
