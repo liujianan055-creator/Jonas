@@ -11978,6 +11978,7 @@ const Nav=(()=>{
  const nodes=Object.create(null),owner=Object.create(null),roots=[];
  const accStudy=typeof LPTACCStudy!=='undefined'?LPTACCStudy:null;
  const accTopic=!!(accStudy&&globalThis.__cfmWholeLPTACCVisual!==true);
+ const mountTopic=!!(MountLoadStudy&&globalThis.__cfmWholeMountVisual!==true);
  const hptAccStudy=typeof HPTACCStudy!=='undefined'?HPTACCStudy:null;
  const hdsStudy=typeof HDSStudy!=='undefined'?HDSStudy:null;
  const tgbInput=typeof TGBInputStudy!=='undefined'?TGBInputStudy:null;
@@ -12743,7 +12744,7 @@ const Nav=(()=>{
  dp('d-external','external-view','油箱、活门、换热及控制','Tank, valves, heat & control','external',['tank','av','heater','hx','eec','exciter','hptacc']);
  dp('d-front-lines','external-view',nodes['front-lines'].cn,nodes['front-lines'].en,'front-lines');
  if(eecConnectors){display('electrical-view','','电气系统','Electrical','eec-connectors',[],'shaft');if(n1Sensor)dp('d-n1-sensor','electrical-view',nodes['n1-sensor'].cn,nodes['n1-sensor'].en,'n1-sensor');if(n2Sensor)dp('d-n2-sensor','electrical-view',nodes['n2-sensor'].cn,nodes['n2-sensor'].en,'n2-sensor');if(t12Probe)dp('d-t12-probe','electrical-view',nodes['t12-probe'].cn,nodes['t12-probe'].en,'t12-probe');if(t12Lead){const k='t12-leads',d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,t12Lead.ids);d.direct.push(...t12Lead.context);d.ids.push(...t12Lead.context)}if(ffccv)dp('d-ffccv-sensor','electrical-view',nodes['ffccv-sensor'].cn,nodes['ffccv-sensor'].en,'ffccv-sensor');if(egt)dp('d-egt-harness','electrical-view',nodes['egt-harness'].cn,nodes['egt-harness'].en,'egt-harness');if(alt)dp('d-eec-alternator','electrical-view',nodes['eec-alternator'].cn,nodes['eec-alternator'].en,'eec-alternator');if(exciterDetail)dp('d-ignition-exciter','electrical-view',nodes['ignition-exciter'].cn,nodes['ignition-exciter'].en,'ignition-exciter');if(ignLead)dp('d-ignition-lead','electrical-view',nodes['ignition-lead'].cn,nodes['ignition-lead'].en,'ignition-lead');if(pt25Probe)dp('d-pt25-probe','electrical-view',nodes['pt25-probe'].cn,nodes['pt25-probe'].en,'pt25-probe');if(pt25Lead){const k='pt25-leads',d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,pt25Lead.ids);d.direct.push(...pt25Lead.context);d.ids.push(...pt25Lead.context)}dp('d-eec-connectors','electrical-view',nodes['eec-connectors'].cn,nodes['eec-connectors'].en,'eec-connectors');if(eecIdPlug){const d=dp('d-eec-id-plug','electrical-view',nodes['eec-id-plug'].cn,nodes['eec-id-plug'].en,'eec-id-plug',eecIdPlug.ids);d.direct.unshift(...eecIdPlug.context);d.ids.unshift(...eecIdPlug.context)}if(eecMount){const d=dp('d-eec-shock-mounts','electrical-view',nodes['eec-shock-mounts'].cn,nodes['eec-shock-mounts'].en,'eec-shock-mounts',eecMount.ids);d.direct.push(...eecMount.context);d.ids.push(...eecMount.context)}if(eecGround){const d=dp('d-eec-ground-strap','electrical-view',nodes['eec-ground-strap'].cn,nodes['eec-ground-strap'].en,'eec-ground-strap',eecGround.ids);d.direct.push(...eecGround.context);d.ids.push(...eecGround.context)}if(eecCooling){const d=dp('d-eec-cooling-duct','electrical-view',nodes['eec-cooling-duct'].cn,nodes['eec-cooling-duct'].en,'eec-cooling-duct',eecCooling.ids);d.direct.push(...eecCooling.context);d.ids.push(...eecCooling.context)}if(eecCoolingPort){const k='eec-cooling-ports',d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,eecCoolingPort.ids);d.direct.push('eecCoolingDuct',...eecCoolingPort.context.filter(id=>id!=='eecCoolingDuct'));d.ids.push(...eecCoolingPort.context)}if(eecRear){const k='eec-rear-cover',d=display('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,[],'shaft');d.direct.push('eecStudyCover','eecStudyChassis','eecCoolingCasePorts','eecCoolingDuct',...eecRear.all.filter(id=>!['eecStudyCover','eecStudyChassis','eecCoolingCasePorts','eecCoolingDuct'].includes(id)));d.ids.push(...eecRear.all)}if(eecPSS)for(const [v,g] of Object.entries(eecPSS.variants)){const k='eec-pss-'+v,d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,g.ids);d.direct.push(...g.context);d.ids.push(...g.context)}}
- const dm=display('mount-view','','发动机吊点','Engine Mounts',MountLoadStudy?'mount-hardware':null,MountLoadStudy?MountLoadStudy.allIds:[],'all');
+ const dm=display('mount-view','',globalThis.__cfmWholeMountVisual===true?'发动机安装节':'发动机吊点','Engine Mounts',MountLoadStudy?'mount-hardware':null,MountLoadStudy?MountLoadStudy.allIds:[],'all');
  if(aftLinkGroups)dp('d-mount-aft-link-groups','mount-view',nodes['mount-aft-link-groups'].cn,nodes['mount-aft-link-groups'].en,'mount-aft-link-groups');
  if(forwardMount)dp('d-mount-forward-detail','mount-view',nodes['mount-forward-detail'].cn,nodes['mount-forward-detail'].en,'mount-forward-detail');
  dm.study=!MountLoadStudy;
@@ -12779,7 +12780,7 @@ const Nav=(()=>{
   const resume=up?parentFrames.get(d.key):null;
   const depth=old&&hpcHierarchyActive(s)?s.hpcHierarchyLevel:
    !old&&s.scope==='all'&&s.view==='explode'?Math.round(300*s.spread):null;
-  const context=!!(s.presentationContext&&old&&branch[0]?.key===displayPath(d.key)[0]?.key&&!accTopic&&!eecConnectors&&!MountLoadStudy);
+  const context=!!(s.presentationContext&&old&&branch[0]?.key===displayPath(d.key)[0]?.key&&!accTopic&&!eecConnectors&&!mountTopic);
   const localHidden=old?new Set(s.hidden):null;
   learningStage(d,depth);
   show(d.nav,p,{view:'solid',context,...opt,display:d.key});
@@ -12897,6 +12898,7 @@ const Nav=(()=>{
  function studyLinks(d,p){
   if(p||d.up||s.scope!=='nav'||s.view!=='solid'||hpcHierarchyActive(s))return '';
   const links={
+   ...(globalThis.__cfmWholeMountVisual===true?{'mount-view':[['mounts.html','mount-forward-detail','前安装节独立教学'],['mounts.html','mount-aft-link-groups','后安装节独立教学'],['mounts.html','mount-load-path','安装节与推力杆对照']]}:{}),
    'hpt-view':[['acc-study.html','hptacc-inner','HPTACC 内供气管']],
    'lpt-view':[['acc-study.html','lptacc-install','LPTACC 冷却管']],
    'drive-view':[['acc-study.html','hds-protection','水平传动轴'],['acc-study.html','agb-handcrank','AGB 手摇机构']],
@@ -15945,7 +15947,7 @@ async function init(){
   }
   function readHash(){
    if(modal.open)modal.close();
-   const dir=location.hash.slice(1)||(MountLoadStudy?'mro/mount-aft-links/solid':'');
+   const dir=location.hash.slice(1)||(MountLoadStudy&&globalThis.__cfmWholeMountVisual!==true?'mro/mount-aft-links/solid':'');
    if(Nav.parse(dir))return;
    if(!dir&&s.nav)return Nav.home();
    if(s.nav){s=state={...defaultState(),labels:s.labels};setInactive()}

@@ -67,7 +67,7 @@ const mobile=process.env.FORMAT==='phone';
   await p.goto(u+'?renderer=cpu');
   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
   await p.locator('#moduleList [data-display="mount-view"]').click();
-  const mount=p.locator('#dialog a').filter({hasText:'前安装节'}).first();
+  const mount=p.locator('#panel a').filter({hasText:'前安装节独立教学'}).first();
   await mount.click();await model('mounts','mount-forward-detail');
   assert.equal(fs.readdirSync(temp).length,1);
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);assert.deepEqual(failed,[]);

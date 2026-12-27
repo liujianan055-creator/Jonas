@@ -34,7 +34,7 @@ const html=path.resolve('index.html');
   });
   await p.goto('file://'+html+'?renderer='+renderer);await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,{timeout:45000});await p.waitForTimeout(750);
   await click('#moduleList [data-display="hpc-view"]');await click('[data-view="explode"]');await click('aside [data-work="hierarchy-level-0"]');await click('aside [data-work="context-focus"]');
-  const initial=await state();a(initial.active&&initial.context);a.equal(initial.level,0);a.equal(initial.vis.length,265);
+  const initial=await state();a(initial.active&&initial.context);a.equal(initial.level,0);a.equal(initial.vis.length,276);
   if(renderer==='gpu')a.equal(initial.backend,'webgl2',JSON.stringify(initial.info));else a.equal(initial.backend,'wasm');
   let frames=[];
   for(const level of [0,100,200,300]){
