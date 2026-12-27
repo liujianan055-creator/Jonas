@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b111a">
 <title>CFM56-7B · 三维发动机图谱</title>
-<script>globalThis.__cfmWholeLPTACCVisual=true;globalThis.__cfmLPTACCStudy=true;globalThis.__cfmHPTACCStudy=true;globalThis.__cfmMountStudy=true;globalThis.__cfmWholeMountVisual=true;globalThis.__cfmWholeElectricalVisual=true;globalThis.__cfmWholeN2ExteriorVisual=true;globalThis.__cfmWholeAlternatorExteriorVisual=true;globalThis.__cfmWholeHMUExteriorVisual=true;globalThis.__cfmWholeFFTExteriorVisual=true;globalThis.__cfmWholeN1ExteriorVisual=true;globalThis.__cfmWholeOilClogVisual=true;globalThis.__cfmWholeEGTExteriorVisual=true;</script>
+<script>globalThis.__cfmWholeLPTACCVisual=true;globalThis.__cfmLPTACCStudy=true;globalThis.__cfmHPTACCStudy=true;globalThis.__cfmMountStudy=true;globalThis.__cfmWholeMountVisual=true;globalThis.__cfmWholeElectricalVisual=true;globalThis.__cfmWholeN2ExteriorVisual=true;globalThis.__cfmWholeAlternatorExteriorVisual=true;globalThis.__cfmWholeHMUExteriorVisual=true;globalThis.__cfmWholeFFTExteriorVisual=true;globalThis.__cfmWholeN1ExteriorVisual=true;globalThis.__cfmWholeOilClogVisual=true;globalThis.__cfmWholeEGTExteriorVisual=true;globalThis.__cfmWholeIdentificationVisual=true;</script>
 <style>*{box-sizing:border-box}
 :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;color-scheme:dark;color:#ecf3fc;background:#090f16;--outline:#283645;--faded:#98adbf;--active:#60e4d2;--panel:#101923;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 body{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;gap:7px;align-items:center;justify-content:center;border:0;background:transparent;padding:0 11px;min-height:38px;border-radius:8px;cursor:pointer;white-space:nowrap;font-size:14px;color:#b8c8d9;transition:background .12s,color .12s,border-color .12s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button[aria-pressed=true],button.active{color:var(--active);background:#153337}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--active);outline-offset:-1px}
@@ -6716,6 +6716,20 @@ const WholeEGTExteriorVisual=globalThis.__cfmWholeEGTExteriorVisual===true?(()=>
  return {ids};
 })():null;
 
+// D363: original non-scale teaching marker for engine identification.
+// No copied plate design, serial number, logo, certification data, mechanical
+// fasteners or real dimensions. It is not a real replacement nameplate.
+const WholeIdentificationVisual=globalThis.__cfmWholeIdentificationVisual===true?(()=>{
+ const fc=byId.fc,tank=byId.tank;
+ if(!fc||!tank)throw Error('Missing illustrated fan-case context');
+ const p=part('fan','engineIdentificationVisual','发动机铭牌位置示意（非比例教学）','Engine identification plate location (non-scale teaching)','右侧风扇机匣相邻滑油箱后方的原创非比例视觉标记。铭牌用于识别发动机型号、序号及构型等信息；本教学图无任何实机生产号、型号构型值或认证标识，不是实际铭牌复刻、维修或放行依据。',0,'case');
+ // These are arbitrary artwork fractions of the existing illustration only.
+ const u=(fc.hi-fc.lo)*.095,x=tank.hi+(fc.hi-tank.hi)*.43,r=fc.r*.955,q=-PI/2;
+ box(p,deep,x,r,0,u*1.25,u*.17,u*.90,{phase:q});
+ box(p,ice,x,r+u*.094,0,u*.79,u*.016,u*.14,{phase:q});
+ return {id:p.id,ids:[p.id]};
+})():null;
+
 const WholeElectricalVisual=globalThis.__cfmWholeElectricalVisual===true?(()=>{
  const e=byId.eec,q=byId.exciter,E=e.items.slice(),Q=q.items.slice();
  if(E.length!==13||Q.length!==13||E.slice(0,4).some(b=>b.mountRole!=='foot')||E[4].mountRole!=='body'||E[5].mountRole!=='cover'||Q.slice(0,4).some(b=>b.mountRole!=='foot')||Q[4].mountRole!=='mount'||Q[5].mountRole!=='body'||Q[6].mountRole!=='cover'||Q[9].mountRole!=='body'||Q[10].mountRole!=='cover')throw Error('Installed exterior observation map changed');
@@ -6768,6 +6782,7 @@ const AssemblyTree=(()=>{
   ...(WholeN1ExteriorVisual?[group('installed-n1-visual','关联电气 · N1外露头部示意（非SM归类）','agb',[row('observation','风扇框架右下侧一般区域教学外观',WholeN1ExteriorVisual.ids)])]:[]),
   ...(WholeOilClogVisual?[group('installed-oil-clog-visual','关联滑油 · 回油滤堵塞指示外观示意（非SM归类）','agb',[row('observation','旧回油滤一般邻近区域教学外观',WholeOilClogVisual.ids)])]:[]),
   ...(WholeEGTExteriorVisual?[group('installed-egt-visual','关联电气 · EGT接线盒外观示意（非SM归类）','agb',[row('observation','低压涡轮一般区域四个教学观察区',WholeEGTExteriorVisual.ids)])]:[]),
+  ...(WholeIdentificationVisual?[group('installed-identification-visual','整机识别 · 发动机铭牌位置示意（非SM归类）','fan',[row('observation','风扇机匣右侧非比例识别标记',WholeIdentificationVisual.ids)])]:[]),
   group('gbx','GBX · 附件传动','agb',[
    row('SM61','SM61 · IGB / No.3 Bearing',[...set('igb hGear rGear igCouple b3Housing igStud igNut b3B b3R b3Bi b3Bo b3Bc b3Ri b3Ro b3Rc s3lock rds'),...(IGBRadialStudy?.added||[])]),
    row('SM62','SM62 · TGB',[...set('tgb hds'),...(HDSStudy?.added||[]),...(TGBInputStudy?.ids||[]),...(TGBOutputStudy?.ids||[]),...(RDSStudy?.added||[])]),row('SM63','SM63 · AGB',[...set('gear starter idg edp fp'),...(AGBHandStudy?.ids||[]),...(AGBMagStudy?.ids||[]),...(AGBSpringStudy?.ids||[])]),row('related','关联滑油组件 · 归属待核',set('tank av pressure sfilter mcd scavenge rfilter heater hx lubBody lubShaft lubBand scavB scavC rfilterHead'))])
@@ -12269,6 +12284,7 @@ const Nav=(()=>{
  if(WholeN2ExteriorVisual)node('n2-installed','','N2转速传感器外部示意（非比例教学）','N2 sensor exterior silhouette','',WholeN2ExteriorVisual.ids.join(' '));
  if(WholeN1ExteriorVisual)node('n1-installed','','N1转速传感器外露头部示意（非比例教学）','N1 sensor exterior head','',WholeN1ExteriorVisual.ids.join(' '));
  if(WholeEGTExteriorVisual)node('egt-installed','','EGT接线盒外观示意（非比例教学）','EGT junction enclosure exteriors','',WholeEGTExteriorVisual.ids.join(' '));
+ if(WholeIdentificationVisual)node('engine-identification','','发动机铭牌位置示意（非比例教学）','Engine identification plate location','',WholeIdentificationVisual.ids.join(' '));
  if(WholeAlternatorExteriorVisual)node('alternator-installed','','EEC控制交流发电机外观示意（非比例教学）','EEC control alternator exterior silhouette','',WholeAlternatorExteriorVisual.ids.join(' '));
  if(WholeHMUExteriorVisual)node('hmu-installed','','HMU液压机械组件外观示意（非比例教学）','HMU exterior silhouette','',WholeHMUExteriorVisual.ids.join(' '));
  if(WholeFFTExteriorVisual)node('fft-installed','','燃油流量变送器外观示意（非比例教学）','Fuel flow transmitter exterior silhouette','',WholeFFTExteriorVisual.ids.join(' '));
@@ -12832,6 +12848,7 @@ const Nav=(()=>{
  if(WholeN2ExteriorVisual){linked.agb=[...(linked.agb||[]),'n2-installed'];linked['n2-installed']=['agb','installed-electrical'];}
  if(WholeN1ExteriorVisual){linked.fan=[...(linked.fan||[]),'n1-installed'];linked['n1-installed']=['fan','installed-electrical'];}
  if(WholeEGTExteriorVisual){linked.lpt=[...(linked.lpt||[]),'egt-installed'];linked['egt-installed']=['lpt','installed-electrical'];}
+ if(WholeIdentificationVisual){linked.fan=[...(linked.fan||[]),'engine-identification'];linked.external=[...(linked.external||[]),'engine-identification'];linked['engine-identification']=['fan','external'];}
  if(WholeAlternatorExteriorVisual){linked.agb=[...(linked.agb||[]),'alternator-installed'];linked['alternator-installed']=['agb','installed-electrical'];}
  if(WholeHMUExteriorVisual){linked.agb=[...(linked.agb||[]),'hmu-installed'];linked.external=[...(linked.external||[]),'hmu-installed'];linked['hmu-installed']=['agb','external'];}
  if(WholeFFTExteriorVisual){linked.fan=[...(linked.fan||[]),'fft-installed'];linked.external=[...(linked.external||[]),'fft-installed'];linked['fft-installed']=['fan','external'];}
@@ -12962,6 +12979,7 @@ const Nav=(()=>{
   if(WholeN2ExteriorVisual)dp('d-installed-n2','electrical-view','N2传感器外部示意','N2 sensor exterior silhouette','n2-installed');
  if(WholeN1ExteriorVisual)dp('d-installed-n1','electrical-view','N1传感器外露头部示意','N1 sensor exterior head','n1-installed');
  if(WholeEGTExteriorVisual)dp('d-installed-egt','electrical-view','EGT接线盒外观四区','EGT junction enclosure exteriors','egt-installed');
+ if(WholeIdentificationVisual)dp('d-engine-identification','external-view','发动机铭牌位置示意','Engine identification plate location','engine-identification');
   if(WholeAlternatorExteriorVisual)dp('d-installed-alternator','electrical-view','EEC控制交流发电机外观示意','EEC control alternator exterior silhouette','alternator-installed');
  }
  if(eecConnectors){display('electrical-view','','电气系统','Electrical','eec-connectors',[],'shaft');if(n1Sensor)dp('d-n1-sensor','electrical-view',nodes['n1-sensor'].cn,nodes['n1-sensor'].en,'n1-sensor');if(n2Sensor)dp('d-n2-sensor','electrical-view',nodes['n2-sensor'].cn,nodes['n2-sensor'].en,'n2-sensor');if(t12Probe)dp('d-t12-probe','electrical-view',nodes['t12-probe'].cn,nodes['t12-probe'].en,'t12-probe');if(t12Lead){const k='t12-leads',d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,t12Lead.ids);d.direct.push(...t12Lead.context);d.ids.push(...t12Lead.context)}if(ffccv)dp('d-ffccv-sensor','electrical-view',nodes['ffccv-sensor'].cn,nodes['ffccv-sensor'].en,'ffccv-sensor');if(egt)dp('d-egt-harness','electrical-view',nodes['egt-harness'].cn,nodes['egt-harness'].en,'egt-harness');if(alt)dp('d-eec-alternator','electrical-view',nodes['eec-alternator'].cn,nodes['eec-alternator'].en,'eec-alternator');if(exciterDetail)dp('d-ignition-exciter','electrical-view',nodes['ignition-exciter'].cn,nodes['ignition-exciter'].en,'ignition-exciter');if(ignLead)dp('d-ignition-lead','electrical-view',nodes['ignition-lead'].cn,nodes['ignition-lead'].en,'ignition-lead');if(pt25Probe)dp('d-pt25-probe','electrical-view',nodes['pt25-probe'].cn,nodes['pt25-probe'].en,'pt25-probe');if(pt25Lead){const k='pt25-leads',d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,pt25Lead.ids);d.direct.push(...pt25Lead.context);d.ids.push(...pt25Lead.context)}dp('d-eec-connectors','electrical-view',nodes['eec-connectors'].cn,nodes['eec-connectors'].en,'eec-connectors');if(eecIdPlug){const d=dp('d-eec-id-plug','electrical-view',nodes['eec-id-plug'].cn,nodes['eec-id-plug'].en,'eec-id-plug',eecIdPlug.ids);d.direct.unshift(...eecIdPlug.context);d.ids.unshift(...eecIdPlug.context)}if(eecMount){const d=dp('d-eec-shock-mounts','electrical-view',nodes['eec-shock-mounts'].cn,nodes['eec-shock-mounts'].en,'eec-shock-mounts',eecMount.ids);d.direct.push(...eecMount.context);d.ids.push(...eecMount.context)}if(eecGround){const d=dp('d-eec-ground-strap','electrical-view',nodes['eec-ground-strap'].cn,nodes['eec-ground-strap'].en,'eec-ground-strap',eecGround.ids);d.direct.push(...eecGround.context);d.ids.push(...eecGround.context)}if(eecCooling){const d=dp('d-eec-cooling-duct','electrical-view',nodes['eec-cooling-duct'].cn,nodes['eec-cooling-duct'].en,'eec-cooling-duct',eecCooling.ids);d.direct.push(...eecCooling.context);d.ids.push(...eecCooling.context)}if(eecCoolingPort){const k='eec-cooling-ports',d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,eecCoolingPort.ids);d.direct.push('eecCoolingDuct',...eecCoolingPort.context.filter(id=>id!=='eecCoolingDuct'));d.ids.push(...eecCoolingPort.context)}if(eecRear){const k='eec-rear-cover',d=display('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,[],'shaft');d.direct.push('eecStudyCover','eecStudyChassis','eecCoolingCasePorts','eecCoolingDuct',...eecRear.all.filter(id=>!['eecStudyCover','eecStudyChassis','eecCoolingCasePorts','eecCoolingDuct'].includes(id)));d.ids.push(...eecRear.all)}if(eecPSS)for(const [v,g] of Object.entries(eecPSS.variants)){const k='eec-pss-'+v,d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,g.ids);d.direct.push(...g.context);d.ids.push(...g.context)}}
