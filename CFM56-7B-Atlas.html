@@ -12360,6 +12360,11 @@ const Nav=(()=>{
  if(igbRadial)aux('igb-radial-study','IGB 径向锥齿轮与三列支承（独立教学）','IGB radial bevel gear & three bearing rows',igbRadial.ids);
  if(hdsStudy)aux('hds-protection','HDS 轴与保护管套接（独立教学）','HDS shaft & protective sleeve study',hdsStudy.ids);
  if(accStudy)aux('lptacc-install','LPTACC 六道上下外部冷却管（独立教学）','LPTACC cooling tubes (independent study)',['lcase',...accStudy.ids]);
+ // The main canvas ACC focus is an alias of existing installed teaching
+ // observations only. It owns no new meshes, hardware or maintenance nodes.
+ const wholeACC=globalThis.__cfmWholeLPTACCVisual===true&&accStudy&&hptAccStudy;
+ if(wholeACC)aux('whole-acc-focus','ACC 整机关联观察','ACC installed teaching context',[...hptAccStudy.ids,...accStudy.ids]);
+
  if(hptAccStudy){
   aux('hptacc-install','HPTACC 半环与三道内管 · 机匣关系（独立教学）','HPTACC manifold & case relation (independent study)',['hptcase','hptsup',...hptAccStudy.ids]);
   aux('hptacc-inner','HPTACC 半环与护环支承（独立教学）','HPTACC halves and shroud support',['hptsup',...hptAccStudy.ids]);
@@ -12965,6 +12970,10 @@ const Nav=(()=>{
  if(forwardMount)dp('d-mount-forward-detail','mount-view',nodes['mount-forward-detail'].cn,nodes['mount-forward-detail'].en,'mount-forward-detail');
  dm.study=!MountLoadStudy;
  for(const p of parts)if(p.id!=='fs'&&!displayOwner[p.id])throw Error('学习索引未归类 '+p.id);
+ // Not a new module or display owner: the tile is an alternate cross-module
+ // view of these same 14 observations, in their original whole-engine positions.
+ if(wholeACC){const ids=[...nodes['whole-acc-focus'].ids];displayNodes['acc-focus-view']={key:'acc-focus-view',up:'',cn:'ACC 整机关联',en:'ACC in engine',nav:'whole-acc-focus',thumb:'all',children:[],direct:ids.slice(),ids,alias:true};}
+
  const displayPath=key=>{let a=[];for(let d=displayNodes[key];d;d=displayNodes[d.up])a.unshift(d);return a};
  function displayRoot(st){return st.displayKey?displayPath(st.displayKey)[0]?.key:st.part?displayPath(displayOwner[st.part.id])[0]?.key:({fan:'fan-view',hpc:'hpc-view',combustion:'combustion-view',hpt:'hpt-view',lpt:'lpt-view',gearbox:'drive-view',external:'external-view','mount-hardware':'mount-view','mount-forward-detail':'mount-view','mount-aft-link-groups':'mount-view','eec-connectors':'electrical-view','eec-id-plug':'electrical-view','eec-id-plug-parts':'electrical-view','eec-shock-mounts':'electrical-view','eec-mount-parts':'electrical-view','eec-ground-strap':'electrical-view','eec-ground-parts':'electrical-view'})[path(st.nav)[0]?.key]||''}
  // Save only camera parameters. Returning to a parent must not roll back
@@ -13008,7 +13017,7 @@ const Nav=(()=>{
   const d=displayNodes[key];if(!d)return;
   if(d.study){showDialog('发动机吊点 · 独立验证','<p>分别观察前后安装节的连接关系。专题尚未并入整机装配。</p><div class="study-jump"><a href="mounts.html#mro/mount-forward-detail/solid">前安装节</a><a href="mounts.html#mro/mount-aft-link-groups/solid">后安装节</a><a href="mounts.html#mro/mount-load-path/solid">载荷路径</a></div><p class="note">离线请解压整套文件，保留同目录的 mounts.html。</p>');return;}
   if(typeof hpcPullArmed!=='undefined')hpcPullArmed=false;
-  goDisplay(d,p,opt)
+  goDisplay(d,p,d.alias&&!p&&opt.context===undefined?{...opt,context:true}:opt)
  }
  const displayAnchor=(k,t)=>'<button data-display="'+k+'">'+t+'</button>';
  function displayCrumbs(d){return '<div class="trail">'+anchor('home','整机')+displayPath(d.key).map(a=>'<i>›</i>'+displayAnchor(a.key,a.cn)).join('')+'</div>'}
@@ -13131,6 +13140,7 @@ const Nav=(()=>{
   const selected=p?(separatorSleeveMode(s,p)?'<p class="note">原中空套筒与支承环独立显示，保留装机相位；零件级位移仅用于教学，真实节流、锁止及配合待核。</p>':ogvObservationMode(s,p)?'<p class="note">原叶片与内平台同一观察身份，内环及围框封严留在原归属。外观/分解及纵剖显示C71内平台和凹口；父组横/局部剖保留既有原几何，单片独显可实际剖切。教学径向位移不是维修拆卸方向。</p>':vbvDoorMode(s,p)?'<p class="note">关闭位的原曲面门；隐藏和分离只用于观察，不表示打开VBV或真实拆卸路径。相邻中间盒内壁始终为独立固定结构。</p>':'')+'<p class="note">已选择：'+p.name+(s.slot>=0?' · 第 '+(segment?nozzleLearningIndex(p,s.slot)+1:s.slot+1)+(segment?' 段':separatorSleeveMode(s,p)?' 个套筒':vbvDoorMode(s,p)?' 扇门':sm61FastenerMode(s,p)?' 件':frontBearingMode(s,p)?' 个滚动体':sacNozzleMode(s,p)?' 件':swirlerMode(s,p)?' 个旋流器':sm55RollerMode(s,p)?' 个滚子':shroudObservationRow(p)?' 件':' 片'):'')+'。学习分组与原维修模块归属分别保留。</p>':'';
   const actual=segment?'<details class="display-record"><summary>零件详情 / 维修归属</summary><p>'+(rear?'SM54 · LPT Stage '+rearStage+' Nozzle / Inner Air Seal':lpt1?'SM53 · HPT Shroud & LPT Stage 1 Nozzle':'SM51 · HPT Nozzle')+'</p><p>'+p.desc+'</p><p>完整段的实物接缝、封严片、冷却结构、适用尺寸和件号待核。</p><div class="nav-record">'+Catalog.record(p)+'</div></details>':p?'<details class="display-record"><summary>零件详情 / 维修归属</summary>'+detail(p)+'</details>':'';
   return '<h2>'+d.cn+'</h2><div class="en">'+d.en+'</div><div class="engchips">'+go('assemble','复原装配')+go('xray',s.xray?'恢复实体':'透明外层',s.xray)+(s.view==='solid'&&s.scope==='nav'&&d.key!=='mount-view'&&d.key!=='d-n1-sensor'&&d.key!=='d-n2-sensor'&&d.key!=='d-t12-probe'&&d.key!=='d-t12-leads'&&d.key!=='d-pt25-probe'?go('context-focus',s.presentationContext?'退出整机参照':'整机半透明参照',!!s.presentationContext):'')+'</div>'+(s.presentationContext?'<p class="note">选中件不透明，其余已显示零件为半透明的整机位置参照。点击其他实体可切换选择，保留相机；退出参照恢复局部观察。</p>':'')+studyLinks(d,p)+selected+(sm52LearningKeys.has(d.key)?'<div class="engchips">'+go('80','80片教学示例',s.count!==76)+go('76','76片个案对照',s.count===76)+'</div><p class="note">两个数量模式的模型实例身份分别记录，不代表可互换真实构型。</p>':'')+hierarchyPanel(d,p)+pullPanel(d,p)+boosterPullPanel(d,p)+fanPullPanel(d,p)+(s.presentationContext&&p?.row&&s.slot>=0&&!teachingInstanceRow(p)&&!segment?'<p class="note">此排尚未完成逐片透明参照验证，当前高亮整排；仍可使用原单片观察。</p>':'')+ (d.key==='d-eec-cooling-ports'?'<p class="note">此为连续L形机箱局部观察区，不是独立制造零件。入口圆孔与排气长区域均为教学形貌；未建立真实格栅孔数、内部通道或安装，原软管端部有意留间隔。</p>':'')+(d.key==='d-t12-probe'?'<p class="note">7B T12位于进气短舱2:30。实机照片可辨短筒与纵向开口区域，图示后端四圆形安装观察位置与接地柱；当前局部教模不代表实际孔槽数量、尺寸、真实减振结构、内部铂元件或装机/维修。两外接电气接口及线束另行观察，未伪造路线。</p>':'')+(d.key==='d-n2-sensor'?'<p class="note">7B N2位于AGB前面9点，双螺栓、三接口。实际参考图呈短柱探头、双耳以及一轴向两侧向接口。局部教模不代表真实安装、孔位、内部感应元件、针脚、气隙、控制或维修分件。</p>':'')+(d.key==='d-n1-sensor'?'<p class="note">7B N1探杆通过4点风扇框架支板，确认两减振环、双螺栓安装及三电气接口。当前局部观察与真实装机隔离：非真实独立拆件、尺寸、孔位、针脚、内部磁性结构、气隙或维修依据；2R喷嘴不在此处建模。</p>':'')+(d.key==='d-eec-rear-cover'?'<p class="note">依据制造商图修正后端盖方位：与FPA相反。两个原稳定ID，旧壳与宽面盖不叠装。隐藏后盖可观察后端开口；没有实际孔系、密封、电路板或维修尺寸。</p>':'')+displayRows(d)+instance+(swirlerMode(s,p)?'<p class="note">20个既有教学旋流器各自保持中空实体、稳定序号和原装机相位。零件级径向展示位移非实物维修路径；真实数量、安装接口与内部流路待核。</p>':'')+(sm55RollerMode(s,p)?'<p class="note">滚子主体与两个端面同一模型编号，保持架与滚道独立。21/19为现有教学模型数量，径向位移非实物维修路径。选整列可恢复原整组观察。</p>':'')+(lptRotorObserved(p)&&d.key===lptRotorRoot(p)?'<p class="note">'+(p.id.startsWith('los')?lptRotorCount(p)+'段原模型外静子封严，基体和衬层同件观察。':'叶身、根部、平台及同编号叶冠共同观察与显隐；保留各自目录ID，不代表叶冠可拆。')+'</p>':'')+(stator?'<p class="note">单片操作保留整排共用环。序号仅用于模型定位，实际分段和拆装方式待核。</p>':'')+(vane?'<p class="note">单片观察仅使用实际叶身网格；可选择、透明参照及教学隐藏。共有外环、内环与可磨耗层仍属整排。不表示实机可单片拆卸。</p>':'')+actual+
+   (d.alias?'<p class="note">在同一整机主画布中观察既有HPTACC半环和LPTACC上下冷却管，周围模型透明作参照；不新增几何、真实活门、管路或装机数据。点击各观察区或目录即可选择，眼睛按钮隐藏及恢复。</p>':'')+
    (d.key==='d-fan-root-package'||d.key==='d-fan-disc'?'<p class="note">盘体与盘缘槽间实体是一件风扇盘，不按24个观察区拆件。独立叶片含专属叶根；叶间平台、示例改型完整垫片和下方垫块各自独立选择。编号仅为模型内序号，不是实机件号或配对依据；真实适用性、配合和拆装待核。</p>':'')+
    (d.key.startsWith('d-hpc-spool')?'<p class="note">盘腹模型分区随一体转鼓展示，不代表独立可拆件。</p>':'')+
    (d.key.startsWith('d-eec-pss-')?'<p class="note">非PMUX与PMUX互斥，不同时装机。P0通气塞不是外接软管；两个可选接口的PS13/P25对应序位未核。板及接头为外部观察体，不表示真实内部歧管、尺寸或维修步骤。</p>':'')+(d.key==='d-eec-cooling-duct'?'<p class="note">本专题仅观察进气冷却软管的可辨弯段。端部与机箱有意留间隙；真实孔位、接口形状、安装路径、出口和冷却腔待核。非实机装配与维修依据。</p>':'')+'<p class="note">此为学习视图分组。原维修模块目录与已验证实体不变；分组、实例编号和爆炸距离不代表实物拆卸顺序。</p>'+anchor(d.nav,'原维修/关联目录');
@@ -14665,8 +14675,8 @@ function scopeTo(k){
  fit();update()
 }
 function makeTiles(){
- const mini={home:'整机','fan-view':'Fan','booster-view':'Booster / FF','hpc-view':'HPC','combustion-view':'燃烧室','hpt-view':'HPT','lpt-view':'LPT','trf-view':'TRF','drive-view':'传动','external-view':'附件','mount-view':'吊点','electrical-view':'电气'};
- for(let k of ['home',...Nav.displayRoots]){
+ const mini={home:'整机','fan-view':'Fan','booster-view':'Booster / FF','hpc-view':'HPC','combustion-view':'燃烧室','hpt-view':'HPT','lpt-view':'LPT','trf-view':'TRF','drive-view':'传动','external-view':'附件','mount-view':'吊点','electrical-view':'电气','acc-focus-view':'ACC'};
+ for(let k of ['home',...Nav.displayRoots,...(Nav.displayNodes['acc-focus-view']?['acc-focus-view']:[])]){
   const d=Nav.displayNodes[k],m=d?.thumb||'all';
   const b=document.createElement('button');b.className='tile';if(d)b.dataset.display=k;else b.dataset.node=k;
   const title=d?.study?d.cn+' · 专题':d?.cn||'整机',en=d?.en||'Engine';
