@@ -15743,6 +15743,7 @@ const SectorCuts=(()=>{
 const Nav=(()=>{
  const nodes=Object.create(null),owner=Object.create(null),roots=[];
  const accStudy=typeof LPTACCStudy!=='undefined'?LPTACCStudy:null;
+ const accTopic=!!(accStudy&&globalThis.__cfmWholeLPTACCVisual!==true);
  const hptAccStudy=typeof HPTACCStudy!=='undefined'?HPTACCStudy:null;
  const hdsStudy=typeof HDSStudy!=='undefined'?HDSStudy:null;
  const tgbInput=typeof TGBInputStudy!=='undefined'?TGBInputStudy:null;
@@ -16544,7 +16545,7 @@ const Nav=(()=>{
   const resume=up?parentFrames.get(d.key):null;
   const depth=old&&hpcHierarchyActive(s)?s.hpcHierarchyLevel:
    !old&&s.scope==='all'&&s.view==='explode'?Math.round(300*s.spread):null;
-  const context=!!(s.presentationContext&&old&&branch[0]?.key===displayPath(d.key)[0]?.key&&!accStudy&&!eecConnectors&&!MountLoadStudy);
+  const context=!!(s.presentationContext&&old&&branch[0]?.key===displayPath(d.key)[0]?.key&&!accTopic&&!eecConnectors&&!MountLoadStudy);
   const localHidden=old?new Set(s.hidden):null;
   learningStage(d,depth);
   show(d.nav,p,{view:'solid',context,...opt,display:d.key});
@@ -16667,7 +16668,7 @@ const Nav=(()=>{
    'drive-view':[['acc-study.html','hds-protection','水平传动轴'],['acc-study.html','agb-handcrank','AGB 手摇机构']],
    'external-view':[['electrical.html','eec-connectors','EEC 接口'],['electrical.html','egt-harness','EGT 线束'],['electrical.html','ignition-lead','点火外接线']]
   }[d.key];
-  if(!links||links[0][0]==='acc-study.html'&&accStudy||links[0][0]==='electrical.html'&&eecConnectors)return '';
+  if(!links||links[0][0]==='acc-study.html'&&accTopic||links[0][0]==='electrical.html'&&eecConnectors)return '';
   return '<div class="study-jump">'+links.map(([file,key,label])=>'<a href="'+file+'#mro/'+key+'/solid">'+label+'</a>').join('')+'<small>独立教学专题 · 离线请解压整套文件。使用浏览器返回可回到当前模块。</small></div>'
  }
  function displayPanel(d,p){
