@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b111a">
 <title>CFM56-7B · 三维发动机图谱</title>
-<script>globalThis.__cfmWholeLPTACCVisual=true;globalThis.__cfmLPTACCStudy=true;globalThis.__cfmHPTACCStudy=true;globalThis.__cfmMountStudy=true;globalThis.__cfmWholeMountVisual=true;globalThis.__cfmWholeElectricalVisual=true;globalThis.__cfmWholeN2ExteriorVisual=true;globalThis.__cfmWholeAlternatorExteriorVisual=true;globalThis.__cfmWholeHMUExteriorVisual=true;</script>
+<script>globalThis.__cfmWholeLPTACCVisual=true;globalThis.__cfmLPTACCStudy=true;globalThis.__cfmHPTACCStudy=true;globalThis.__cfmMountStudy=true;globalThis.__cfmWholeMountVisual=true;globalThis.__cfmWholeElectricalVisual=true;globalThis.__cfmWholeN2ExteriorVisual=true;globalThis.__cfmWholeAlternatorExteriorVisual=true;globalThis.__cfmWholeHMUExteriorVisual=true;globalThis.__cfmWholeFFTExteriorVisual=true;</script>
 <style>*{box-sizing:border-box}
 :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;color-scheme:dark;color:#ecf3fc;background:#090f16;--outline:#283645;--faded:#98adbf;--active:#60e4d2;--panel:#101923;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 body{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;gap:7px;align-items:center;justify-content:center;border:0;background:transparent;padding:0 11px;min-height:38px;border-radius:8px;cursor:pointer;white-space:nowrap;font-size:14px;color:#b8c8d9;transition:background .12s,color .12s,border-color .12s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button[aria-pressed=true],button.active{color:var(--active);background:#153337}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--active);outline-offset:-1px}
@@ -6653,6 +6653,23 @@ const WholeHMUExteriorVisual=globalThis.__cfmWholeHMUExteriorVisual===true?(()=>
  return {id:p.id,ids:[p.id]}
 })():null;
 
+// D358: one original, non-scale closed illustrative silhouette; only a
+// general fan-case neighborhood, no actual device, interface, or mounting.
+const WholeFFTExteriorVisual=globalThis.__cfmWholeFFTExteriorVisual===true?(()=>{
+ const caseRef=byId.fc;
+ if(!caseRef)throw Error('Missing fan-case teaching context');
+ const p=part('agb','fftExteriorVisual','燃油流量变送器外观示意（非比例教学）','Fuel flow transmitter exterior silhouette (non-scale teaching)','原创封闭静态示意，概括民航燃油流量变送器家族的短筒及两端宽肩外形，位于风扇机匣上侧一般区域。没有真实装机位置、安装面、计量内部、管路、连接器接口、尺寸或功能。',0,'inner');
+ // Only arbitrary display coordinates of the established illustrated case.
+ const span=caseRef.hi-caseRef.lo,u=span*.115,x=caseRef.lo+span*.57,r=caseRef.r+u*.82,q=1.05;
+ const shell=(a,b,v,tone)=>add(p,tone,rod([x+a*u,r,0],[x+b*u,r,0],v*u,v*u,24,true),{phase:q,low:rod([x+a*u,r,0],[x+b*u,r,0],v*u,v*u,12,true)});
+ shell(-1.05,1.05,.58,gray);
+ shell(-1.36,-.99,.78,ice);
+ shell(.99,1.36,.78,ice);
+ // Closed ornamental rise only; not an electrical connector or port.
+ add(p,deep,rod([x+u*.12,r+u*.34,0],[x+u*.12,r+u*.92,0],u*.25,u*.25,16,true),{phase:q,low:rod([x+u*.12,r+u*.34,0],[x+u*.12,r+u*.92,0],u*.25,u*.25,8,true)});
+ return {id:p.id,ids:[p.id]}
+})():null;
+
 const WholeElectricalVisual=globalThis.__cfmWholeElectricalVisual===true?(()=>{
  const e=byId.eec,q=byId.exciter,E=e.items.slice(),Q=q.items.slice();
  if(E.length!==13||Q.length!==13||E.slice(0,4).some(b=>b.mountRole!=='foot')||E[4].mountRole!=='body'||E[5].mountRole!=='cover'||Q.slice(0,4).some(b=>b.mountRole!=='foot')||Q[4].mountRole!=='mount'||Q[5].mountRole!=='body'||Q[6].mountRole!=='cover'||Q[9].mountRole!=='body'||Q[10].mountRole!=='cover')throw Error('Installed exterior observation map changed');
@@ -6701,6 +6718,7 @@ const AssemblyTree=(()=>{
   ...(WholeN2ExteriorVisual?[group('installed-n2-visual','关联电气 · N2外观示意（非SM归类）','agb',[row('observation','AGB前侧一般区域教学外观',WholeN2ExteriorVisual.ids)])]:[]),
   ...(WholeAlternatorExteriorVisual?[group('installed-alternator-visual','关联电气 · 控制交流发电机外观示意（非SM归类）','agb',[row('observation','AGB前侧一般区域教学外观',WholeAlternatorExteriorVisual.ids)])]:[]),
   ...(WholeHMUExteriorVisual?[group('installed-hmu-visual','关联燃油组件 · HMU外观示意（非SM归类）','agb',[row('observation','AGB后侧燃油泵一般邻近区域教学外观',WholeHMUExteriorVisual.ids)])]:[]),
+  ...(WholeFFTExteriorVisual?[group('installed-fft-visual','关联燃油组件 · FFT外观示意（非SM归类）','agb',[row('observation','风扇机匣上侧一般区域教学外观',WholeFFTExteriorVisual.ids)])]:[]),
   group('gbx','GBX · 附件传动','agb',[
    row('SM61','SM61 · IGB / No.3 Bearing',[...set('igb hGear rGear igCouple b3Housing igStud igNut b3B b3R b3Bi b3Bo b3Bc b3Ri b3Ro b3Rc s3lock rds'),...(IGBRadialStudy?.added||[])]),
    row('SM62','SM62 · TGB',[...set('tgb hds'),...(HDSStudy?.added||[]),...(TGBInputStudy?.ids||[]),...(TGBOutputStudy?.ids||[]),...(RDSStudy?.added||[])]),row('SM63','SM63 · AGB',[...set('gear starter idg edp fp'),...(AGBHandStudy?.ids||[]),...(AGBMagStudy?.ids||[]),...(AGBSpringStudy?.ids||[])]),row('related','关联滑油组件 · 归属待核',set('tank av pressure sfilter mcd scavenge rfilter heater hx lubBody lubShaft lubBand scavB scavC rfilterHead'))])
@@ -12202,6 +12220,7 @@ const Nav=(()=>{
  if(WholeN2ExteriorVisual)node('n2-installed','','N2转速传感器外部示意（非比例教学）','N2 sensor exterior silhouette','',WholeN2ExteriorVisual.ids.join(' '));
  if(WholeAlternatorExteriorVisual)node('alternator-installed','','EEC控制交流发电机外观示意（非比例教学）','EEC control alternator exterior silhouette','',WholeAlternatorExteriorVisual.ids.join(' '));
  if(WholeHMUExteriorVisual)node('hmu-installed','','HMU液压机械组件外观示意（非比例教学）','HMU exterior silhouette','',WholeHMUExteriorVisual.ids.join(' '));
+ if(WholeFFTExteriorVisual)node('fft-installed','','燃油流量变送器外观示意（非比例教学）','Fuel flow transmitter exterior silhouette','',WholeFFTExteriorVisual.ids.join(' '));
  if(agbSpring)pack('agb-spring-seal','agb','AGB 弹簧加载式碳接触封严（独立教学）',agbSpring.ids.join(' '),'AGB spring-loaded carbon contact seal');
  if(agbMag)pack('agb-magnetic-seal','agb','AGB 磁性碳接触封严（独立教学）',agbMag.ids.join(' '),'AGB magnetic carbon contact seal');
  if(agbHand)pack('agb-handcrank','agb','AGB 手摇62齿齿轮轴与双支承（独立教学）',agbHand.ids.join(' '),'AGB handcranking gearshaft & bearings');
@@ -12756,6 +12775,7 @@ const Nav=(()=>{
  if(WholeN2ExteriorVisual){linked.agb=[...(linked.agb||[]),'n2-installed'];linked['n2-installed']=['agb','installed-electrical'];}
  if(WholeAlternatorExteriorVisual){linked.agb=[...(linked.agb||[]),'alternator-installed'];linked['alternator-installed']=['agb','installed-electrical'];}
  if(WholeHMUExteriorVisual){linked.agb=[...(linked.agb||[]),'hmu-installed'];linked.external=[...(linked.external||[]),'hmu-installed'];linked['hmu-installed']=['agb','external'];}
+ if(WholeFFTExteriorVisual){linked.fan=[...(linked.fan||[]),'fft-installed'];linked.external=[...(linked.external||[]),'fft-installed'];linked['fft-installed']=['fan','external'];}
  if(agbSpring){linked['agb-spring-seal']=['agb','transmission',...(agbMag?['agb-magnetic-seal']:[])];linked.agb=[...(linked.agb||[]),'agb-spring-seal'];linked.transmission.push('agb-spring-seal')}
  if(agbMag){linked['agb-magnetic-seal']=['agb','transmission'];linked.agb=[...(linked.agb||[]),'agb-magnetic-seal'];linked.transmission.push('agb-magnetic-seal')}
  if(agbHand){linked['agb-handcrank']=['agb','transmission',...(hdsStudy?['hds-protection']:[]),...(tgbOutput?['tgb-output']:[])];linked.agb=[...(linked.agb||[]),'agb-handcrank'];linked.transmission.push('agb-handcrank');if(hdsStudy)linked['hds-protection'].push('agb-handcrank')}
@@ -12873,6 +12893,7 @@ const Nav=(()=>{
  dp('d-external','external-view','油箱、活门、换热及控制','Tank, valves, heat & control','external',['tank','av','heater','hx','eec','exciter','hptacc'].filter(id=>!WholeElectricalVisual||!['eec','exciter'].includes(id)));
  dp('d-front-lines','external-view',nodes['front-lines'].cn,nodes['front-lines'].en,'front-lines');
  if(WholeHMUExteriorVisual)dp('d-installed-hmu','external-view','HMU液压机械组件外观示意','HMU exterior silhouette','hmu-installed');
+ if(WholeFFTExteriorVisual)dp('d-installed-fft','external-view','燃油流量变送器外观示意','Fuel flow transmitter exterior silhouette','fft-installed');
  if(WholeElectricalVisual){
   display('electrical-view','','电气系统','Electrical','installed-electrical',[],'shaft');
   dp('d-installed-eec','electrical-view','EEC 机箱外部观察','EEC installed teaching exterior','installed-eec');
