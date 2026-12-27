@@ -62,7 +62,7 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
    console.log('PUBLIC PROGRESS',width,await p.locator('img').count());
    await p.screenshot({path:'evidence/progress-'+width+'.png',fullPage:true})
   }
-  for(const file of ['CFM56-7B-Atlas.html','CFM56-7B-v1.11.1-offline.zip']){
+  for(const file of ['CFM56-7B-v1.11.1-complete.html','CFM56-7B-Atlas.html','CFM56-7B-v1.11.1-offline.zip']){
    const link=p.locator('.downloads a[href="'+file+'"]');
    const [d]=await Promise.all([p.waitForEvent('download'),link.click()]);
    assert.equal(hash(fs.readFileSync(await d.path())),urls[file]);

@@ -22,7 +22,7 @@ small{display:block;color:#91a6bd;font-size:12px;letter-spacing:0}summary{cursor
 .tabs{justify-content:start}.tabs button{font-size:15px}.tabs button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #8edbd4;outline-offset:3px}
 #compare{font-size:14px}.motion td:nth-last-child(2){background:none;color:inherit;font-weight:400}.motion td:last-child{font-weight:500;color:inherit}.motion td:last-child b,.motion td:nth-child(3) b{color:#8edbd4}
 @media(max-width:650px){.feature{padding:22px 0 8px}.focus-links{grid-template-columns:1fr;gap:12px}.tabs button{font-size:14px;padding:9px 6px}.focus-links small{font-size:13px}nav strong{font-size:12px}.kicker{line-height:1.5}table th br{display:block}a.cta{padding:8px 12px}table.motion th:first-child{width:28%}}
-.other-title{margin-top:32px;font-size:21px}.other-views{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.other-views a{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid #263b4e;color:#e8eff7}.other-views a:hover{color:#8edbd4;text-decoration:none}.other-views b{font:600 14px ui-monospace,monospace;color:#8edbd4}.other-views small{font:14px/1.7 system-ui,sans-serif;color:#9db3c8}#offline{scroll-margin-top:2rem}
+.other-title{margin-top:32px;font-size:21px}.other-views{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.other-views a{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid #263b4e;color:#e8eff7}.other-views a:hover{color:#8edbd4;text-decoration:none}.other-views b{font:600 14px ui-monospace,monospace;color:#8edbd4}.other-views small{font:14px/1.7 system-ui,sans-serif;color:#9db3c8}#offline{scroll-margin-top:2rem}#offline .downloads{margin:1.2rem 0;gap:12px 22px}#offline .downloads a{display:inline-flex;align-items:center;min-height:44px}#offline .offline-help{color:#9db3c8;font-size:.94rem}
 @media(max-width:660px){.other-views{grid-template-columns:1fr}.other-views a{padding:10px 0}.other-title{font-size:19px;margin-top:24px}.other-views small{font-size:13px}}
 </style></head><body>
 <nav><strong>CFM56-7B　/　v1.11.1</strong><a href="index.html?v=1.11.1" class="cta">打开三维整机 ↗</a></nav>
@@ -39,9 +39,11 @@ small{display:block;color:#91a6bd;font-size:12px;letter-spacing:0}summary{cursor
 <section><div class="kicker">04　 /　 模型边界</div><h2>模型编号与维修归属</h2>
 <p>片数与序号只标识教学模型中的对象。高压压气机第 9 级出口导向叶在后静子目录里供对照，维修目录仍保留 SM41 归属。一体转鼓的多个观察区保持同步移动。</p>
 <p>分解方向和间距用于看清空间关系。模型不能用于确认实物数量、维修拆装顺序、适航性或放行条件。模型中部分前油腔供油件与 2 号轴承支承存在几何相交。具体孔位、管路走向、封严及径向传动轴通道仍待核实。</p></section>
-<section id="offline"><div class="kicker">05　 /　 离线使用</div><h2>离线打开整机和专题</h2>
-<p>保存 HTML 文件后，可以直接用浏览器打开。整机单文件包含模型、脚本和三个计算内核。要使用附件传动、电气、安装节、后静子和新旧对照，请下载六页离线包。将文件解压到同一文件夹，双击 index.html，使用 Edge 或 Chrome 打开。离线文件保留下载时的版本。</p>
-<div class="downloads"><a class="cta" download="CFM56-7B-v1.11.1.html" href="CFM56-7B-Atlas.html">下载整机 v1.11.1 ↓</a><a download="CFM56-7B-v1.11.1-offline.zip" href="CFM56-7B-v1.11.1-offline.zip">六页离线包 ZIP ↓</a><a download="acc-study.html" href="acc-study.html">ACC 与传动 ↓</a><a download="electrical.html" href="electrical.html">电气 ↓</a><a download="mounts.html" href="mounts.html">安装节 ↓</a><a download="stator.html" href="stator.html">后静子 ↓</a><a download="compare.html" href="CFM56-7B-Compare.html">双版本对照 ↓</a></div></section>
+<section id="offline"><div class="kicker">05　 /　 离线使用</div><h2>一个文件，打开整机和五个专题</h2>
+<p>下载完整 HTML，用 Windows 的 Edge 或 Chrome 双击打开。点「辅助」里的「完整离线专题」，即可切换整机、同视角对照、前后安装节、轴系与静子、ACC 与附件、电气。无需安装或联网。</p>
+<div class="downloads"><a class="cta" download="CFM56-7B-v1.11.1-complete.html" href="CFM56-7B-v1.11.1-complete.html">下载完整 HTML · 5.96 MB</a><a download="CFM56-7B-v1.11.1-offline.zip" href="CFM56-7B-v1.11.1-offline.zip">六页离线包 ZIP</a><a download="CFM56-7B-v1.11.1.html" href="CFM56-7B-Atlas.html">仅下载整机</a></div>
+<p class="offline-help">离线文件保留下载时的版本。如浏览器不支持内嵌解压，请把 ZIP 全部解压到同一文件夹，再打开 index.html。</p>
+<details><summary>按专题单独下载</summary><div class="downloads"><a download="acc-study.html" href="acc-study.html">ACC 与传动</a><a download="electrical.html" href="electrical.html">电气</a><a download="mounts.html" href="mounts.html">安装节</a><a download="stator.html" href="stator.html">轴系与静子</a><a download="compare.html" href="CFM56-7B-Compare.html">同视角对照</a></div></details></section>
 <footer><a href="index.html?v=1.11.1">三维整机</a><a href="compare.html#all/cut">纵剖对照</a><a href="mounts.html">安装节</a><a href="stator.html">后静子专题</a><a href="#studies">独立专题</a><a href="https://github.com/liujianan055-creator/Jonas/actions">浏览器测试记录</a></footer></main><script>
 const slider=document.querySelector('input'),fig=document.querySelector('figure');
 slider.oninput=()=>fig.style.setProperty('--at',slider.value+'%');
