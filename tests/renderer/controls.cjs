@@ -5,7 +5,7 @@ const pageUrl=path=>/^https:/.test(path)?path:pathToFileURL(path).href;
 const online=/^https:/.test(file);
 const targets=[
  ['fan-view',34],['booster-view',17],['hpc-view',37],['combustion-view',13],
- ['hpt-view',20],['lpt-view',81],['trf-view',15],['drive-view',35],['external-view',12]
+ ['hpt-view',22],['lpt-view',81],['trf-view',15],['drive-view',35],['external-view',11]
 ];
 (async()=>{
  const b=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
@@ -77,13 +77,13 @@ const targets=[
    await tab('explode');await tab('solid');validate(await read(),count,false);
    await tab('explode');await work('assemble');validate(await read(),count,false);
    if(key==='booster-view'||key==='fan-view'||key==='hpc-view'){
-    await tab('explode');await work('context-focus');const whole=await read();a(whole.context&&whole.focused&&whole.count===264&&whole.other>0,JSON.stringify(whole));
+    await tab('explode');await work('context-focus');const whole=await read();a(whole.context&&whole.focused&&whole.count===265&&whole.other>0,JSON.stringify(whole));
     await work('context-focus');validate(await read(),count,true,200);
     await tab('half');const cut=await read();a(!cut.controls&&!cut.active&&cut.view==='half');
     await tab('solid');validate(await read(),count,false)
    }
    await click('aside [data-node="home"][aria-label="返回整机"]');const all=await read();
-   a.equal(all.count,264);a.deepEqual(all.pose,initial.pose);a.equal(all.level,0);a.equal(all.controls,0);
+   a.equal(all.count,265);a.deepEqual(all.pose,initial.pose);a.equal(all.level,0);a.equal(all.controls,0);
    console.log('MODULE_OK',name,key,count,home.coverage,assembled.coverage,moved.coverage);
   }
   await go('fan-view');await tab('explode');await click('#in');const parent=await read();
@@ -100,7 +100,7 @@ const targets=[
   await click('aside [data-display="d-boost-rot"]');validate(await read(),4,true,200);
   await work('up');a.deepEqual((await read()).pose,booster.pose);
   await tab('solid');await go('hpt-view');await tab('explode');await work('hierarchy-level-300');
-  await p.reload();await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);validate(await read(),20,true,300);
+  await p.reload();await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);validate(await read(),22,true,300);
   await go('lpt-view');await click('aside [data-display="d-lr-4"]');const stage=await read();a(stage.active&&stage.level===300&&stage.key==='d-lr-4');
   await show(file.replace(/[^/]+$/,'mounts.html'));
   const currentMount=await p.evaluate(()=>s.nav);a.equal(currentMount,'mount-aft-link-groups');
