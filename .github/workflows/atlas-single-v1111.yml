@@ -1,0 +1,43 @@
+name: Check standalone CFM56 offline download
+on:
+  push:
+    branches: [candidate/engine-single-v1111]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [msedge, chrome]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright
+      - run: node tests/renderer/complete.cjs
+        env:
+          ENGINE_BROWSER: ${{ matrix.browser }}
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [complete, progress]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright && npx playwright install chromium
+      - run: node tests/renderer/${{ matrix.check }}.cjs
+        env:
+          FORMAT: phone

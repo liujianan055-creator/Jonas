@@ -24,7 +24,7 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
    await p.mouse.click(box.x+box.width*.72,box.y+box.height*.5);
    assert(Math.abs(Number(await p.locator('input').inputValue())-72)<2);
    const download=p.locator('a[download]').first();
-   assert.equal(await download.getAttribute('href'),'CFM56-7B-Atlas.html');
+   assert.equal(await download.getAttribute('href'),'CFM56-7B-v1.11.1-complete.html');
    console.log('PROGRESS_PASS',width)
   }
   for(const [group,n] of [['front-static',10],['rear-static',6]]){
@@ -56,7 +56,7 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
   // The links live on the website. A local file: document has an opaque
   // origin and Chromium may navigate to adjacent HTML instead of downloading.
   // Exercise the actual same-origin links on an allowlisted test listener.
-  const served=['progress.html','CFM56-7B-Atlas.html','CFM56-7B-v1.11.1-offline.zip'];
+  const served=['progress.html','CFM56-7B-v1.11.1-complete.html','CFM56-7B-Atlas.html','CFM56-7B-v1.11.1-offline.zip'];
   const server=require('node:http').createServer((req,res)=>{
    const name=req.url.slice(1);
    if(!served.includes(name)){res.writeHead(404);res.end();return}

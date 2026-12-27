@@ -43,8 +43,10 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   });
   assert(delta>1000);console.log('PUBLIC COMPARE',delta);
   await p.setViewportSize({width:390,height:844});
-  for(const [f,n] of [['mounts.html','mount-aft-links'],['stator.html','hpc-rear-casing-seats'],['stator.html#mro/n1-bearing-drive/half','n1-bearing-drive']]){
-   await p.goto(base+f);await p.waitForFunction(n=>typeof ready!=='undefined'&&ready&&s.nav===n&&cam&&!!(lastPick||EngineRenderer.testIds()).some(Boolean),n);
+  for(const [f,n] of [['mounts.html','mount-aft-link-groups'],['mounts.html#mro/mount-aft-links/solid','mount-aft-links'],['stator.html','hpc-rear-casing-seats'],['stator.html#mro/n1-bearing-drive/half','n1-bearing-drive']]){
+   await p.goto(base+f);
+   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam&&(EngineRenderer.active?EngineRenderer.testIds():lastPick)?.some(Boolean));
+   assert.equal(await p.evaluate(()=>s.nav),n,'Unexpected study for '+f);
    console.log('PUBLIC STUDY',n)
   }
   await p.goto(base+'progress.html');
@@ -60,7 +62,7 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
    console.log('PUBLIC PROGRESS',width,await p.locator('img').count());
    await p.screenshot({path:'evidence/progress-'+width+'.png',fullPage:true})
   }
-  for(const file of ['CFM56-7B-Atlas.html','CFM56-7B-v1.11.1-offline.zip']){
+  for(const file of ['CFM56-7B-v1.11.1-complete.html','CFM56-7B-Atlas.html','CFM56-7B-v1.11.1-offline.zip']){
    const link=p.locator('.downloads a[href="'+file+'"]');
    const [d]=await Promise.all([p.waitForEvent('download'),link.click()]);
    assert.equal(hash(fs.readFileSync(await d.path())),urls[file]);

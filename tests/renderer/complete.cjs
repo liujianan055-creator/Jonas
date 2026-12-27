@@ -1,0 +1,76 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os');
+const path=require('node:path'),{pathToFileURL}=require('node:url'),crypto=require('node:crypto');
+const digests=require('./published-digests.json');
+const file='CFM56-7B-v1.11.1-complete.html';
+const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+const channel=process.env.ENGINE_BROWSER;
+const mobile=process.env.FORMAT==='phone';
+(async()=>{
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'发动机 离线验证 '));
+ const target=path.join(temp,'我的 7B 图谱 #1.html');
+ const raw=require('node:child_process').execFileSync('git',['show','HEAD:'+file],{maxBuffer:16*1024*1024});
+ assert.equal(sha(raw),digests[file]);
+ fs.writeFileSync(target,raw);
+ assert.equal(fs.readdirSync(temp).length,1);
+ const u=pathToFileURL(target).href;
+ if(channel)assert.equal(process.platform,'win32');
+ const b=await chromium.launch({channel:channel||undefined,headless:true});
+ try{
+  console.log('BROWSER',process.platform,os.release(),channel||'chromium',b.version(),raw.length,sha(raw));
+  const c=await b.newContext({offline:true,viewport:mobile?{width:390,height:844}:{width:1366,height:850},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:mobile?2:1});
+  const p=await c.newPage(),errors=[],failed=[],network=[];
+  p.setDefaultTimeout(50000);
+  p.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
+  p.on('requestfailed',r=>failed.push([r.url().slice(0,120),r.failure()?.errorText]));
+  p.on('pageerror',e=>errors.push(e.message));
+  const current=async topic=>{
+   const url=new URL(p.url());
+   assert.equal(url.protocol,'file:');
+   assert.equal(url.pathname,new URL(u).pathname);
+   assert.equal(url.searchParams.get('offlineTopic')||'index',topic);
+   assert.equal(await p.evaluate(()=>navigator.onLine),false);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  };
+  const model=async (topic,nav)=>{
+   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam&&(EngineRenderer.active?EngineRenderer.testIds():lastPick)?.some(Boolean));
+   await current(topic);
+   if(nav)assert.equal(await p.evaluate(()=>s.nav),nav);
+   const before=await p.evaluate(()=>s.zoom);
+   await p.locator('#in').click();
+   await p.waitForFunction(z=>s.zoom!==z,before);
+   console.log('MODEL_PASS',topic,await p.evaluate(()=>[s.nav,s.view,s.zoom,EngineRenderer.active]));
+  };
+  const menu=async index=>{
+   await p.locator('#aux').click();
+   const links=p.locator('#offlineTopicMenu a');
+   assert.equal(await links.count(),6);
+   assert.equal(await p.locator('#offlineTopicMenu [aria-current="page"]').count(),1);
+   const url=await links.nth(index).getAttribute('href');
+   await Promise.all([p.waitForURL(v=>v.pathname===new URL(url).pathname&&v.search===new URL(url).search),links.nth(index).click()]);
+  };
+  await p.goto(u);await model('index');
+  for(const [i,topic,nav] of [[2,'mounts','mount-aft-link-groups'],[3,'stator','hpc-rear-casing-seats'],[4,'acc-study','hptacc-inner'],[5,'electrical','eec-connectors'],[0,'index',null]]){
+   await menu(i);await model(topic,nav);
+  }
+  await p.goBack();await model('electrical','eec-connectors');
+  await p.goForward();await model('index');
+  await menu(1);
+  await p.waitForFunction(()=>document.querySelector('#progress')?.hidden&&document.querySelector('#now')?.width>20);
+  await current('compare');
+  await p.locator('#after').click();assert.equal(await p.locator('#split').inputValue(),'0');
+  await p.locator('#viewpoint').selectOption('cut');await p.locator('#subject').selectOption('fan');
+  await p.waitForFunction(()=>document.querySelector('#open3d').href.includes('#mro/fan/half'));
+  await p.locator('#open3d').click();await model('index','fan');assert.equal(await p.evaluate(()=>s.view),'half');
+  console.log('COMPARE_AND_RETURN_PASS');
+  await p.goto(u+'?renderer=cpu');
+  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
+  await p.locator('#moduleList [data-display="mount-view"]').click();
+  const mount=p.locator('#dialog a').filter({hasText:'前安装节'}).first();
+  await mount.click();await model('mounts','mount-forward-detail');
+  assert.equal(fs.readdirSync(temp).length,1);
+  assert.deepEqual(errors,[]);assert.deepEqual(network,[]);assert.deepEqual(failed,[]);
+  console.log('COMPLETE_OFFLINE_PASS',channel||'mobile',JSON.stringify({network,errors,failed}));
+ } finally {await b.close();fs.rmSync(temp,{recursive:true,force:true})}
+})().catch(e=>{console.error(e);process.exitCode=1});
