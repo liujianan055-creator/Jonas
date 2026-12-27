@@ -77,13 +77,13 @@ const targets=[
    await tab('explode');await tab('solid');validate(await read(),count,false);
    await tab('explode');await work('assemble');validate(await read(),count,false);
    if(key==='booster-view'||key==='fan-view'||key==='hpc-view'){
-    await tab('explode');await work('context-focus');const whole=await read();a(whole.context&&whole.focused&&whole.count===285&&whole.other>0,JSON.stringify(whole));
+    await tab('explode');await work('context-focus');const whole=await read();a(whole.context&&whole.focused&&whole.count===286&&whole.other>0,JSON.stringify(whole));
     await work('context-focus');validate(await read(),count,true,200);
     await tab('half');const cut=await read();a(!cut.controls&&!cut.active&&cut.view==='half');
     await tab('solid');validate(await read(),count,false)
    }
    await click('aside [data-node="home"][aria-label="返回整机"]');const all=await read();
-   a.equal(all.count,285);a.deepEqual(all.pose,initial.pose);a.equal(all.level,0);a.equal(all.controls,0);
+   a.equal(all.count,286);a.deepEqual(all.pose,initial.pose);a.equal(all.level,0);a.equal(all.controls,0);
    console.log('MODULE_OK',name,key,count,home.coverage,assembled.coverage,moved.coverage);
   }
   await go('fan-view');await tab('explode');await click('#in');const parent=await read();
