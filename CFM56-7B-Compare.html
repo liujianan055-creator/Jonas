@@ -11506,10 +11506,11 @@ const AGBSpringStudy=globalThis.__cfmAGBSpringStudy===true?(()=>{
 // separate fan-case/hanger fittings. CTC-234 supports the 12 o'clock
 // engine-side fitting and strut-side hanger. Not a measured casting, bolt
 // pattern, pin construction, lifting point or installation procedure.
-const ForwardMountStudy=MountLoadStudy&&globalThis.__cfmForwardMountStudy===true?(()=>{
+const buildForwardMountStudy=(visualOnly=false)=>{
+ const visualParts={};
  const ids=[],joints=[],x=1.032,bore=.0075,pinR=.0058,outer=.0135,zSide=.075,lowY=1.049,highY=1.085,midY=1.064;
  const warn=' 独立教学近似：借用C67原装机座包络，非实物铸件、孔位、销型、紧固件、尺寸、载荷或吊运依据。';
- function make(id,cn,en,desc){const p=part('bst',id,cn,en,desc+warn);p.forwardMountStudy=true;ids.push(id);return p}
+ function make(id,cn,en,desc){const p=visualOnly?{m:'bst',id,items:[],lo:99,hi:-99,r:0}:part('bst',id,cn,en,desc+warn);if(visualOnly)visualParts[id]=p;p.forwardMountStudy=true;ids.push(id);return p}
  function flat(g,A,B,C,D,N){
   const u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=hypot(...n);
   if(l<1e-13)throw Error('forward mount degenerate face');
@@ -11576,13 +11577,30 @@ const ForwardMountStudy=MountLoadStudy&&globalThis.__cfmForwardMountStudy===true
  const cp=pin('mountFPinCenter','中部连接示意销',midY,0);
  joints.push({cy:midY,cz:0,spans:[ears[0],center,ears[1]],body:[...centralEars,central],pin:cp,id:cp.p.id});
  for(const id of ids){
-  const p=byId[id],bb=[99,-99,99,-99,99,-99];
+  const p=visualOnly?visualParts[id]:byId[id],bb=[99,-99,99,-99,99,-99];
   for(const b of p.items)for(let k=0;k<b.g.v.length;k+=7)for(let j=0;j<3;j++){
    const v=b.g.v[k+j];bb[j*2]=Math.min(bb[j*2],v);bb[j*2+1]=Math.max(bb[j*2+1],v)
   }p.mountBounds=bb;
  }
  return {ids,joints,x,bore,pinR,outer,ears,center,pinSpan,lowY,highY,midY,zSide,saddle,
-  stations:[['mountFHanger','外侧叉耳横剖',x-.021],['mountFLinkR','双眼片横剖',x],['mountFCase','另一侧叉耳横剖',x+.021]]}
+  stations:[['mountFHanger','外侧叉耳横剖',x-.021],['mountFLinkR','双眼片横剖',x],['mountFCase','另一侧叉耳横剖',x+.021]],...(visualOnly?{visualParts}:{})}
+};
+const ForwardMountStudy=MountLoadStudy&&globalThis.__cfmForwardMountStudy===true?buildForwardMountStudy():null;
+// D366: reuse the already-authored static forward-mount teaching contours
+// at the original whole-engine artwork location. No real installation fit,
+// pin geometry, load or engineering dimension is inferred. The old saddle
+// is kept once; temporary visual parts never become additional stable IDs.
+const WholeForwardMountVisual=MountLoadStudy&&globalThis.__cfmWholeForwardMountVisual===true&&!ForwardMountStudy?(()=>{
+ const start=batches.length,study=buildForwardMountStudy(true),p=byId.mountF;
+ const components=['mountFCase','mountFHanger','mountFLinkR','mountFLinkL'];
+ const chosen=components.flatMap(id=>study.visualParts[id].items.filter(b=>b.forwardMountRole!=='original-saddle'));
+ batches.splice(start);
+ const kept=p.items.filter(b=>b===study.saddle);
+ if(kept.length!==1||!chosen.length)throw Error('Forward mount exterior artwork mismatch');
+ const retired=p.items.filter(b=>b!==study.saddle);
+ p.items=kept.slice();
+ for(const b of chosen)add(p,b.col,b.g,{...(b.low?{low:b.low}:{}),wholeForwardMountArt:true});
+ return {id:p.id,added:chosen.length,retired:retired.length,from:components,oldSaddle:kept[0]}
 })():null;
 // D268 — Able Aerospace CFM56-7 Engine Mount p2, aft H/I/J illustration:
 // left link assembly has two eyes, the illustrated center and right link
