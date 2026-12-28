@@ -12533,6 +12533,86 @@ const WholeHMUExteriorVisual=globalThis.__cfmWholeHMUExteriorVisual===true?(()=>
  return {id:p.id,ids:[p.id]}
 })():null;
 
+// D368: reuse the authored, non-functional D305 static artwork as an
+// alternate exterior inside the same prior teaching-only envelope. It is
+// not real housing scale, interface, installation orientation or function.
+function buildExistingHMUArtwork(){
+ const {min,max}=Math;
+ const off=.50,scale=[.128,.128,.096],toWorld=p=>[off+p[0]*scale[0],p[1]*scale[1],p[2]*scale[2]];
+ const box=(p,c,h,r)=>{const q=p.map((x,i)=>abs(x-c[i])-h[i]+r);return hypot(...q.map(x=>max(x,0)))+min(max(...q),0)-r};
+ const oval=(p,c,r)=>{const q=p.map((v,i)=>(v-c[i])/r[i]);return (hypot(...q)-1)*min(...r)};
+ const sm=(a,b,k)=>{const h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k*.25};
+ const roundX=(p,c,r,h,k)=>{const q=[hypot((p[1]-c[1])/r[0],(p[2]-c[2])/r[1])*r[0]-r[0]+k,abs(p[0]-c[0])-h+k];return hypot(max(q[0],0),max(q[1],0))+min(max(...q),0)-k};
+ const roundY=(p,c,r,h,k)=>{const q=[hypot(p[0]-c[0],p[2]-c[2])-r+k,abs(p[1]-c[1])-h+k];return hypot(max(q[0],0),max(q[1],0))+min(max(...q),0)-k};
+ function cast(p){
+  // Broad horizontal trunk, right bulge, lower lobes and left vertical
+  // projection are clearly visible. Rounded high regions abstract cast
+  // bosses WITHOUT asserting hidden port type/count or openings.
+  let f=box(p,[0,.07,-.10],[.94,.51,.45],.15);
+  for(const [c,r,k] of [
+   [[.67,.02,-.035],[.39,.46,.53],.16],
+   [[.33,-.43,-.035],[.58,.43,.47],.21],
+   [[.20,-.76,-.05],[.43,.31,.42],.19],
+   [[-.70,-.44,-.01],[.30,.57,.49],.17],
+   [[-.54,.43,-.06],[.37,.31,.40],.16],
+   [[.24,.48,-.12],[.31,.26,.32],.14],
+   [[.69,.42,-.06],[.25,.26,.32],.13],
+   [[-.47,.09,.36],[.37,.20,.23],.13],
+   [[.34,.05,.37],[.43,.22,.21],.13]
+  ])f=sm(f,oval(p,c,r),k);
+  // Representative integrated high cast regions, flat rounded crowns rather
+  // than assumed machined fluid interfaces. Shape only, not boss count.
+  for(const [c,r,h,k] of [[[-.81,.68,-.13],.215,.25,.055],[[-.38,.68,-.08],.17,.25,.045],[[.12,.73,-.15],.16,.27,.052],[[.60,.61,-.07],.205,.22,.055]])f=sm(f,roundY(p,c,r,h,k),.105);
+  f=sm(f,roundX(p,[.955,.015,-.030],[.405,.465],.109,.04),.09);
+  // Smooth vertical lower-left and front lower-right raised cast pads.
+  f=sm(f,box(p,[-.72,-.72,.33],[.245,.30,.258],.10),.12);
+  f=sm(f,box(p,[.58,-.59,.32],[.29,.25,.268],.10),.10);
+  return max(f,p[2]-.596);
+ }
+ const left=p=>box(p,[-.72,-.72,.635],[.248,.277,.032],.022);
+ const lower=p=>box(p,[.58,-.59,.630],[.285,.22,.028],.020);
+ const end=p=>{const q=[abs(p[0]-1.140)-.035, hypot((p[1]-.015)/.416,(p[2]+.030)/.49)*.416-.416];return hypot(max(q[0]+.016,0),max(q[1]+.016,0))+min(max(q[0]+.016,q[1]+.016),0)-.016};
+ // Crack-free marching tetrahedra on a common diagonal lattice. Each
+ // extracted point is computed in canonical endpoint order. Gradient normals
+ // provide smooth cast shading, excluding all hypothetical hidden geometry.
+ function sculpt(field,bounds,n){
+  const g=mesh(),P=[],F=[],D=bounds.map(([a,b])=>(b-a)/n),ix=(i,j,k)=>(i*(n+1)+j)*(n+1)+k;
+  for(let i=0;i<=n;i++)for(let j=0;j<=n;j++)for(let k=0;k<=n;k++){const p=[bounds[0][0]+D[0]*i,bounds[1][0]+D[1]*j,bounds[2][0]+D[2]*k];P.push(p);F.push(field(p)+1.173e-7)}
+  const cache=new Map(),h=1e-4;
+  function vertex(a,b){if(a>b)[a,b]=[b,a];const key=a*P.length+b;if(cache.has(key))return cache.get(key);const t=F[a]/(F[a]-F[b]),p=P[a].map((v,i)=>lerp(v,P[b][i],t)),N=p.map((_,i)=>{const u=p.slice(),v=p.slice();u[i]+=h;v[i]-=h;return (field(u)-field(v))/(2*h*scale[i])}),l=hypot(...N),v=g.v.length/7,fb=P[b].map((q,i)=>(q-P[a][i])*scale[i]*(F[b]>F[a]?1:-1)),fl=hypot(...fb);vert(g,...toWorld(p),...(l>1e-9?N.map(v=>v/l):fb.map(v=>v/fl)),1);cache.set(key,v);return v}
+  function emit(a,b,c,outside){const A=g.v.slice(7*a,7*a+3),B=g.v.slice(7*b,7*b+3),C=g.v.slice(7*c,7*c+3),u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],O=toWorld(P[outside]),dot=N.reduce((s,q,i)=>s+q*(O[i]-A[i]),0);const order=dot>=0?[a,b,c]:[a,c,b],L=hypot(...N),uN=N.map(x=>x*(dot>=0?1:-1)/L);for(const j of order){const nr=g.v.slice(7*j+3,7*j+6),align=nr.reduce((s,x,k)=>s+x*uN[k],0);if(align>.12)g.t.push(j);else{const q=g.v.slice(7*j,7*j+3),nn=nr.map((x,k)=>x+uN[k]*(.35-align)),nl=hypot(...nn);g.t.push(vert(g,...q,...nn.map(x=>x/nl),1))}}}
+  // Six tetrahedra around cube diagonal 0->7; same face diagonal in
+  // adjoining cubes. Two-inside cases split edge quadrangle consistently.
+  const tet=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++){
+   const V=[ix(i,j,k),ix(i+1,j,k),ix(i,j+1,k),ix(i+1,j+1,k),ix(i,j,k+1),ix(i+1,j,k+1),ix(i,j+1,k+1),ix(i+1,j+1,k+1)];
+   if(V.every(a=>F[a]>0)||V.every(a=>F[a]<=0))continue;
+   for(const T of tet){const A=T.map(t=>V[t]).filter(a=>F[a]<=0),B=T.map(t=>V[t]).filter(a=>F[a]>0);if(!A.length||!B.length)continue;
+    if(A.length===1)emit(...B.map(b=>vertex(A[0],b)),B[0]);else if(B.length===1)emit(...A.map(a=>vertex(a,B[0])),B[0]);else{const a=vertex(A[0],B[0]),b=vertex(A[0],B[1]),c=vertex(A[1],B[1]),d=vertex(A[1],B[0]);emit(a,b,c,B[0]);emit(a,c,d,B[0])}
+   }
+  }return g;
+ }
+ const bodyBounds=[[-1.20,1.19],[-1.15,1.13],[-.77,.74]],entries=[
+  ['HMU不规则连续铸壳（教学）','HMU continuous cast housing','照片见宽横向主壳、右侧圆鼓、下部多层圆鼓、左侧纵长分支与顶部凸座。用一件闭合连续圆滑包络表达铸造体积；凸座为概括且不表示可用接口或实际数目。',cast,bodyBounds,35,23,0x668e9b9f,'body'],
+  ['HMU左下方盖状观察区（教学）','HMU lower-left cover region','正面左下有醒目的近矩形金属盖状区；仅圆角外轮廓，不复制标签、紧固件或真实拆卸关系。',left,[[-1.05,-.39],[-1.09,-.35],[.58,.69]],12,8,0x9ab4bfc4,'leftCover'],
+  ['HMU右下方盖状观察区（教学）','HMU lower-right cover region','照片见右下近矩形盖状区域；仅观察外部平面和四角过渡，不复制保护件、紧固件或隐藏连接。',lower,[[.20,.96],[-.90,-.28],[.58,.69]],12,8,0x8ba0aeb5,'lowerCover'],
+  ['HMU右端圆形盖状观察区（教学）','HMU right-end circular cover region','外周右端见圆形凸缘和盖面，简化为封闭圆盖外形；实际边缘、螺栓数和压力/驱动接口未知。',end,[[1.085,1.195],[-.46,.49],[-.60,.54]],16,10,0x90b0bcc0,'endCover']
+ ];
+ return entries.map((entry)=>{const [,, ,G,B,n,l,col]=entry;return {g:sculpt(G,B,n),low:sculpt(G,B,l),col}});
+}
+
+const WholeHMUArtReuse=WholeHMUExteriorVisual&&globalThis.__cfmWholeHMUArtReuse===true?(()=>{
+ const p=byId[WholeHMUExteriorVisual.id],old=p.items.slice(),art=buildExistingHMUArtwork();
+ if(old.length!==3||art.length!==4||old.some(b=>b.phase!==old[0].phase))throw Error('HMU exterior teaching bounds mismatch');
+ const bounds=items=>{let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const b of items)for(const g of [b.g,b.low].filter(Boolean))for(let k=0;k<g.v.length;k+=7)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],g.v[k+j]);hi[j]=Math.max(hi[j],g.v[k+j])}return {lo,hi}};
+ const a=bounds(art),b=bounds(old),factor=b.hi.map((v,j)=>(v-b.lo[j])/(a.hi[j]-a.lo[j])),mid=x=>x.lo.map((v,j)=>(v+x.hi[j])/2);
+ const srcMid=mid(a),dstMid=mid(b);
+ const fit=g=>{const v=g.v.slice();for(let k=0;k<v.length;k+=7){for(let j=0;j<3;j++)v[k+j]=dstMid[j]+factor[j]*(v[k+j]-srcMid[j]);const n=factor.map((q,j)=>v[k+3+j]/q),len=hypot(...n);for(let j=0;j<3;j++)v[k+3+j]=n[j]/len}return {v,t:g.t.slice()}};
+ p.items=[];
+ for(const c of art)add(p,c.col,fit(c.g),{phase:old[0].phase,low:fit(c.low),wholeHMUArtReuse:true});
+ return {id:p.id,reused:p.items.length,old:old.length,authoringArtworkOnly:true}
+})():null;
+
 // D358: one original, non-scale closed illustrative silhouette; only a
 // general fan-case neighborhood, no actual device, interface, or mounting.
 const WholeFFTExteriorVisual=globalThis.__cfmWholeFFTExteriorVisual===true?(()=>{
