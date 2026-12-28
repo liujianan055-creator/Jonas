@@ -6850,7 +6850,28 @@ const WholeOilClogVisual=globalThis.__cfmWholeOilClogVisual===true?(()=>{
  const [a,b,y0,y1,z0,z1]=ref.bounds,u=(b-a)*.36,q=Math.atan2((z0+z1)/2,(y0+y1)/2),x=(a+b)/2,r=Math.hypot((y0+y1)/2,(z0+z1)/2)+Math.max(y1-y0,z1-z0)*.65;
  const art=(l,h,w,c)=>add(p,c,rod([x+l*u,r,0],[x+h*u,r,0],w*u,w*u,20,true),{phase:q,low:rod([x+l*u,r,0],[x+h*u,r,0],w*u,w*u,12,true)});
  art(-.9,.7,.42,gray);art(-.22,.08,.72,ice);art(.65,1.02,.28,deep);
- return {id:p.id,ids:[p.id]}
+ // D382 visual trial: reuse only three previously authored, closed D314
+ // civilian catalogue artwork silhouettes. No plate, hole, real joint,
+ // interface or mounting detail. Keep the existing D360 decorative ring
+ // and old teaching display envelope; never infer installation dimensions.
+ const old=p.items.slice(),saved={lo:p.lo,hi:p.hi,r:p.r,bounds:p.bounds.slice()};
+ function tri(g,A,B,C){const u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],L=hypot(...n);if(L<1e-15)return;const k=g.v.length/7;for(const p of [A,B,C])vert(g,...p,...n.map(x=>x/L),1);g.t.push(k,k+1,k+2)}
+ function round(P,N){const g=mesh(),pt=(a,r,t)=>[a,r*cos(t),r*sin(t)];for(let i=0;i<P.length;i++){const [a,r]=P[i],[A,R]=P[(i+1)%P.length];for(let j=0;j<N;j++){const t=TAU*j/N,u=TAU*(j+1)/N,b=pt(a,r,t),c=pt(a,r,u),d=pt(A,R,u),e=pt(A,R,t);tri(g,b,c,d);tri(g,b,d,e)}}return g}
+ const body=N=>round([[.413,0],[.413,.037],[.420,.044],[.431,.049],[.542,.049],[.555,.048],[.565,.043],[.577,.041],[.585,.033],[.585,0]],N);
+ const front=N=>round([[.315,0],[.315,.024],[.322,.028],[.343,.028],[.352,.035],[.367,.035],[.374,.031],[.382,.034],[.408,.034],[.408,0]],N);
+ const rear=N=>round([[.590,0],[.590,.033],[.602,.036],[.609,.031],[.638,.031],[.651,.026],[.667,.026],[.672,.022],[.672,0]],N);
+ // Close the arbitrary study-layout gaps inside the original display
+ // envelope. The fit below is illustrative, not a mechanical assembly fit.
+ function fit(g,sourceLo,sourceHi,targetLo,targetHi,scaleR){
+  const v=g.v.slice(),kx=(targetHi-targetLo)*u/(sourceHi-sourceLo),kr=scaleR*u*.96; // stay inside the old faceted artwork envelope
+  for(let i=0;i<v.length;i+=7){const [a,y,z,nx,ny,nz]=v.slice(i,i+6),N=[nx/kx,ny/kr,nz/kr],l=hypot(...N);v.splice(i,6,x+targetLo*u+kx*(a-sourceLo),r+kr*y,kr*z,...N.map(w=>w/l));}
+  return {v,t:g.t.slice()};
+ }
+ for(const item of [old[0],old[2]])item.wholeOilClogArtPrior=true;
+ for(const [make,lo,hi,L,H,R,col,role] of [[front,.315,.408,-.9,-.4,.42/.049,gray,'front'],[body,.413,.585,-.4,.65,.42/.049,gray,'body'],[rear,.590,.672,.65,1.02,.28/.036,deep,'rear']])add(p,col,fit(make(120),lo,hi,L,H,R),{phase:q,low:fit(make(60),lo,hi,L,H,R),wholeOilClogArt:true,wholeOilClogArtRole:role});
+ p.lo=saved.lo;p.hi=saved.hi;p.r=saved.r;p.bounds=saved.bounds;
+ p.desc+=' 复用既有D314民航替代品的三段封闭非比例外观艺术体，位置及环肩保留原教学示意，未复制安装耳板、接口、螺纹或实际装机。';
+ return {id:p.id,ids:[p.id],artReuse:3}
 })():null;
 
 // D361: four original non-scale, closed EGT junction enclosure teaching
@@ -9836,6 +9857,8 @@ function render(st,width,height,quality=1,custom=null,sink=null){
    if(b.frontAccOld&&!accPrior||b.frontAccNew&&accPrior||b.frontAccContext&&!isFrontAGB(st)||isFrontAGB(st)&&(p.id==='fc'&&!b.frontAccContext||p.id==='gear'&&b.agbStation==null))continue;
    const atsArtwork=globalThis.__cfmWholeATSArtReuse===true&&p.id==='starter'&&st.mode==='structure'&&installedGBX(st)&&!isFrontAGB(st);
    if(b.wholeATSArtPrior&&atsArtwork||b.wholeATSArt&&!atsArtwork)continue;
+   const oilClogArtwork=p.id==='oilClogExteriorVisual'&&st.mode==='structure';
+   if(b.wholeOilClogArtPrior&&oilClogArtwork||b.wholeOilClogArt&&!oilClogArtwork)continue;
    const exciterArtwork=globalThis.__cfmWholeExciterCaseArtReuse===true&&st.mode==='structure'&&['exciter','exciterPeerVisual'].includes(p.id);
    if(b.wholeExciterCaseArtPrior&&exciterArtwork||b.wholeExciterCaseArt&&!exciterArtwork)continue;
    const idgPrior=st.gbx==='idg-prior';

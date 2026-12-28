@@ -94,6 +94,18 @@ const mobile=process.env.FORMAT==='phone';
   assert.equal(await p.evaluate(()=>s.labels),true);
   await p.locator('#leaders [data-link=lpt]').click();await idle();assert.equal(await p.evaluate(()=>s.displayKey),'lpt-view');
   console.log('D378_LABELS_ON_PICK_PASS',JSON.stringify(labelPick));
+  // D382: the newly reused artwork must be directly selectable in the whole model.
+  await p.goto(u+'?renderer=cpu&layers=0&bands=0');await idle();
+  assert.equal(await p.evaluate(()=>WholeOilClogVisual.artReuse),3);
+  await p.locator('#camera').click();await p.locator('#preset [data-pose=side]').click();await idle();
+  const oilPick=()=>p.evaluate(()=>{const r=canvas.getBoundingClientRect(),W=canvas.width,H=canvas.height,idx=byId.oilClogExteriorVisual.index,ids=lastPick;let n=0,pos=null;
+   for(let i=0;i<ids.length;i++)if((ids[i]>>>12)===idx){n++;if(!pos){const x=Math.round(r.left+(i%W+.5)*r.width/W),y=Math.round(r.top+(Math.floor(i/W)+.5)*r.height/H);if(document.elementFromPoint(x,y)===canvas&&lookup(x-r.left,y-r.top)[0]?.id==='oilClogExteriorVisual')pos={x,y}}}
+   return {n,pos,scope:s.scope,selected:viewportPick?.p?.id||null,hidden:s.hidden.has('oilClogExteriorVisual')};});
+  const oil=await oilPick();assert(oil.scope==='all'&&oil.n>0&&oil.pos,JSON.stringify(oil));
+  if(mobile)await p.touchscreen.tap(oil.pos.x,oil.pos.y);else await p.mouse.click(oil.pos.x,oil.pos.y);await idle();assert.equal((await oilPick()).selected,'oilClogExteriorVisual');
+  await p.locator('[data-pickaction=hide]').click();await idle();const oilHidden=await oilPick();assert(oilHidden.hidden&&oilHidden.n===0);
+  await p.locator('[data-pickaction=hide]').click();await idle();const oilRestored=await oilPick();assert(!oilRestored.hidden&&oilRestored.n===oil.n);
+  await p.locator('[data-pickaction=clear]').click();await idle();assert.equal((await oilPick()).selected,null);console.log('D382_WHOLE_OIL_CLOG_ART_PASS',JSON.stringify(oilRestored));
   await p.goto(u);await model('index');
   await require('./acc-installed.cjs')(p,mobile);
   await p.goto(u);await model('index');
