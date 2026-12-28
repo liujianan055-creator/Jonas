@@ -16071,6 +16071,31 @@ function drawLabels(){
   }
  }
  let svg='',links=[],occupied=[];
+ // In the solid whole-engine view, callout buttons must not capture taps
+ // intended for already-drawn external teaching parts. Use the same visible
+ // pick map as the existing anchors, without additional GPU readback.
+ const wholeLabels=s.mode==='structure'&&s.view==='solid'&&s.scope==='all'&&!s.module&&!s.part&&
+  globalThis.__cfmWholeACCFeedVisual===true&&globalThis.__cfmWholeMountVisual===true;
+ const map=wholeLabels&&EngineRenderer.active?EngineRenderer.anchors():null;
+ const pick=wholeLabels?(map?.pixels||lastPick):null;
+ const cw=map?.w||canvas.width,ch=map?.h||canvas.height;
+ const external=pick?new Set([...(Nav.displayNodes['acc-focus-view']?.ids||[]),...(MountLoadStudy?.allIds||[]),
+  ...(WholeElectricalVisual?.all||[]),'starter','idg','edp','fp','hmuExteriorVisual','fftExteriorVisual','oilClogExteriorVisual'].map(id=>byId[id]?.index).filter(Boolean)):null;
+ const conflicts=(x,y,wi)=>occupied.some(p=>Math.abs(p[0]-x)<(p[2]+wi)/2&&Math.abs(p[1]-y)<31);
+ function coversExternal(x,y,wi){
+  if(!external||pick.length!==cw*ch)return false;
+  const l=Math.max(0,Math.floor((x-wi/2-4)*cw/w)),r=Math.min(cw-1,Math.ceil((x+wi/2+4)*cw/w));
+  const t=Math.max(0,Math.floor((y-20)*ch/h)),b=Math.min(ch-1,Math.ceil((y+20)*ch/h));
+  for(let j=t;j<=b;j++)for(let i=l;i<=r;i++)if(external.has(pick[j*cw+i]>>>12))return true;
+  return false;
+ }
+ // Keep the original position whenever it is clear. If a visible part is
+ // covered, try the nearest outward/crosswise positions away from controls.
+ // The selected shape and all the model geometry stay exactly as authored.
+ const sceneRect=wholeLabels?scene.getBoundingClientRect():null;
+ const toolRects=sceneRect?['views','options','actions','bar','preset'].map(id=>$(id)).filter(e=>e&&!e.hidden&&e.getClientRects().length).map(e=>e.getBoundingClientRect()):[];
+ const clearTools=(x,y,wi)=>toolRects.every(q=>x+wi/2+5<q.left-sceneRect.left||x-wi/2-5>q.right-sceneRect.left||
+   y+20<q.top-sceneRect.top||y-20>q.bottom-sceneRect.top);
  for(let a of items){
   let [px,py]=project(...a.xyz),x=w*a.x,y=h*a.level;
   if(px<0||px>w||py<0||py>h)continue;
@@ -16089,7 +16114,19 @@ function drawLabels(){
   if(abs(s.yaw+.57)>.9||s.panX||s.panY)x=lerp(x,px,.77);
   let wi=(a.label.length*14+10)+(!thin&&a.abbr?39:0);
   x=clamp(x,wi/2+7,w-wi/2-8);
-  if(occupied.some(p=>Math.abs(p[0]-x)<(p[2]+wi)/2&&Math.abs(p[1]-y)<31))continue;
+  if(coversExternal(x,y,wi)){
+   const direction=a.top?-1:1,candidates=[];
+   for(const dy of [0,22,36,50,64,82])for(const dx of [0,-wi/2-12,wi/2+12,-wi-16,wi+16]){
+    if(!dy&&!dx)continue;
+    const xx=clamp(x+dx,wi/2+7,w-wi/2-8),yy=clamp(y+direction*dy,22,h-22);
+    candidates.push([xx,yy,(xx-x)**2+(yy-y)**2]);
+   }
+   candidates.sort((a,b)=>a[2]-b[2]);
+   const safe=candidates.find(([xx,yy])=>!conflicts(xx,yy,wi)&&clearTools(xx,yy,wi)&&!coversExternal(xx,yy,wi));
+   if(!safe)continue;
+   [x,y]=safe;
+  }
+  if(conflicts(x,y,wi))continue;
   occupied.push([x,y,wi]);
   let end=y+(a.top?16:-16),knee=py+(end-py)*.64;
   svg+='<polyline points="'+px+','+py+' '+x+','+knee+' '+x+','+end+'" stroke="'+a.color+'" opacity=".66" stroke-width="1.05" fill="none"/><circle cx="'+px+'" cy="'+py+'" r="5.8" fill="'+a.color+'" fill-opacity=".22" stroke="'+a.color+'" stroke-width=".8"/><circle cx="'+px+'" cy="'+py+'" r="2.6" fill="'+a.color+'"/>';
