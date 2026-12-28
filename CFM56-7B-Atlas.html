@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b111a">
 <title>CFM56-7B · 三维发动机图谱</title>
+<script>globalThis.__cfmWholeLPTACCVisual=true;globalThis.__cfmLPTACCStudy=true;globalThis.__cfmHPTACCStudy=true;globalThis.__cfmMountStudy=true;globalThis.__cfmWholeMountVisual=true;globalThis.__cfmWholeElectricalVisual=true;globalThis.__cfmWholeN2ExteriorVisual=true;globalThis.__cfmWholeAlternatorExteriorVisual=true;globalThis.__cfmWholeHMUExteriorVisual=true;globalThis.__cfmWholeFFTExteriorVisual=true;globalThis.__cfmWholeN1ExteriorVisual=true;globalThis.__cfmWholeOilClogVisual=true;globalThis.__cfmWholeEGTExteriorVisual=true;globalThis.__cfmWholeIdentificationVisual=true;globalThis.__cfmWholeACCFeedVisual=true;</script>
 <style>*{box-sizing:border-box}
 :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;color-scheme:dark;color:#ecf3fc;background:#090f16;--outline:#283645;--faded:#98adbf;--active:#60e4d2;--panel:#101923;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 body{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;gap:7px;align-items:center;justify-content:center;border:0;background:transparent;padding:0 11px;min-height:38px;border-radius:8px;cursor:pointer;white-space:nowrap;font-size:14px;color:#b8c8d9;transition:background .12s,color .12s,border-color .12s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button[aria-pressed=true],button.active{color:var(--active);background:#153337}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--active);outline-offset:-1px}
@@ -6563,6 +6564,298 @@ const IgnitionLeadStudy=globalThis.__cfmIgnitionLeadStudy===true&&IgnitionExcite
  return {ids,all:ids,R,x:.4457,stations:[['ignLeadFold','回弯护套横剖',.2997],['ignLeadMiddle','双段包络横剖',.4457],['ignLeadEnd','端部观察区横剖',.7227]]};
 })():null;
 
+// D354: Reuse the existing installed educational enclosure meshes as
+// independently selectable observation regions. No vertices, geometry,
+// transforms, materials, interfaces, or engineering facts are added.
+// D355: static, non-proportional educational silhouette for the previously
+// absent N2 sensor exterior in the broad existing AGB front-side region.
+// Use only the established teaching starter vicinity as a visual reference;
+// not an as-built station, attachment, probe, fit or connector specification.
+const WholeN2ExteriorVisual=globalThis.__cfmWholeN2ExteriorVisual===true?(()=>{
+ const ref=FrontAGBFit.sockets.find(o=>o.id==='starter');
+ if(!ref||!byId.gear||!byId.starter)throw Error('Missing original AGB teaching context');
+ const p=part('agb','n2ExteriorVisual','N2转速传感器外部示意（非比例教学）','N2 sensor exterior silhouette (non-scale teaching)', '仅用简化封闭块状外表和圆形视觉端部表示民航7B资料所示附件大致类别，放在原教模AGB前侧一般区域；不代表实际精确安装位置/方向、接口数或适用构型。无实际探杆、内部、针脚、连接、功能、尺寸、制造或维修依据。',0,'inner');
+ // All quantities below are arbitrary visual fractions of the original
+ // teaching display, not measured physical dimensions or a mating surface.
+ const u=ref.flange,face=FrontAGBFit.face,q=ref.q+.13,r=ref.r-.025;
+ // A simple clipped-corner solid housing and capped ornamental end
+ // silhouettes, unrelated to actual sensor construction.
+ const g=mesh(),H=u*.41,D=u*.45,k=u*.085,x0=face-u*.60,x1=face;
+ const outline=[[-H+k,-D],[H-k,-D],[H,-D+k],[H,D-k],[H-k,D],[-H+k,D],[-H,D-k],[-H,-D+k]];
+ for(let i=0;i<outline.length;i++){
+  const a=outline[i],b=outline[(i+1)%outline.length],dy=b[0]-a[0],dz=b[1]-a[1],l=hypot(dy,dz),j=g.v.length/7;
+  for(const [x,t] of [[x0,a],[x0,b],[x1,b],[x1,a]])vert(g,x,r+t[0],t[1],0,dz/l,-dy/l);
+  quad(g,j,j+1,j+2,j+3);
+ }
+ for(const side of [-1,1]){
+  const j=g.v.length/7;for(const t of outline)vert(g,side<0?x0:x1,r+t[0],t[1],side,0,0);
+  for(let i=1;i<outline.length-1;i++)if(side>0)g.t.push(j,j+i,j+i+1);else g.t.push(j,j+i+1,j+i);
+ }
+ add(p,gray,g,{phase:q});
+ // Closed, generic exterior marks; deliberately no bores, threads or
+ // contacts. The observation is a single visual identity.
+ const cap=(a,b,right)=>add(p,ice,rod(a,b,right,right,24,true),{phase:q,low:rod(a,b,right,right,12,true)});
+ cap([face-u*.60,r,0],[face-u*.78,r,0],u*.19);
+ cap([face-u*.29,r,-u*.45],[face-u*.29,r,-u*.61],u*.13);
+ cap([face-u*.29,r,u*.45],[face-u*.29,r,u*.61],u*.13);
+ return {id:p.id,ids:[p.id]}
+})():null;
+
+// D356: original illustrative closed, non-scale exterior of the control
+// alternator near the upper AGB teaching region. This miniature is not a
+// stator design: no interfaces, openings, internals or installation details.
+const WholeAlternatorExteriorVisual=globalThis.__cfmWholeAlternatorExteriorVisual===true?(()=>{
+ const ref=FrontAGBFit.sockets.find(o=>o.id==='starter');
+ if(!ref||!byId.gear)throw Error('Missing AGB teaching context');
+ const p=part('agb','alternatorExteriorVisual','EEC控制交流发电机外观示意（非比例教学）','EEC control alternator exterior silhouette (non-scale teaching)','仅为民航附件类别的一般圆筒状封闭外观，在原教模AGB前侧上部一般区域展示。位置、大小、轮廓和装饰端面均非实机测量或装机关系；不含孔、实际安装耳、转子、定子内部、接线、接口、功能或维修依据。',0,'inner');
+ // Arbitrary display fractions of existing teaching artwork, not actual
+ // dimensions, angles or attachment geometry. Closed visual primitives only.
+ const u=ref.flange,q=ref.q+.29,r=ref.r-.034,x=FrontAGBFit.face;
+ const shell=(a,b,v,w,col)=>add(p,col,rod([a,r,0],[b,r,0],v,w,28,true),{phase:q,low:rod([a,r,0],[b,r,0],v,w,14,true)});
+ shell(x-u*.80,x-u*.63,u*.49,u*.50,ti);
+ shell(x-u*.63,x-u*.13,u*.50,u*.50,gray);
+ shell(x-u*.13,x,u*.59,u*.59,deep);
+ return {id:p.id,ids:[p.id]}
+})():null;
+
+// D357: simplified original closed visual of the civil HMU in the broad
+// AGB/pump neighborhood, not a physical housing, mount, interface or fit.
+const WholeHMUExteriorVisual=globalThis.__cfmWholeHMUExteriorVisual===true?(()=>{
+ const pump=byId.fp, ref=FuelPumpJoint;
+ if(!pump||!ref||!byId.gear)throw Error('Missing AGB teaching context');
+ const p=part('agb','hmuExteriorVisual','HMU液压机械组件外观示意（非比例教学）','HMU exterior silhouette (non-scale teaching)','原创简化封闭外观表示民航7B液压机械组件的大致宽壳与圆滑轮廓，置于原教学燃油泵附近的AGB后侧一般区域。造型与位置不是实机测量或真实装机、配合、接口、功能、尺寸、内部、管路或维修依据。',0,'inner');
+ // Arbitrary display fractions derived only from old visual extent to
+ // keep the illustration readable. No real geometry, fastening or ports.
+ const span=pump.gbxBounds[1]-pump.gbxBounds[0],u=span*.28,q=ref.q-.12,r=ref.r+.11,x=pump.gbxBounds[1]+span*.035;
+ const outline=[[-.67,-.78],[-.18,-.96],[.45,-.91],[.76,-.68],[.86,-.15],[.79,.62],[.42,.91],[-.20,.95],[-.69,.65],[-.83,.18],[-.80,-.39]];
+ const rings=[[x,.76],[x+u*.23,1],[x+u*.97,1],[x+u*1.21,.73]],g=mesh();
+ for(let k=0;k<rings.length-1;k++){
+  const [a,sa]=rings[k],[b,sb]=rings[k+1];
+  for(let i=0;i<outline.length;i++){
+   const A=outline[i],B=outline[(i+1)%outline.length];let j=g.v.length/7;
+   const dy=B[0]-A[0],dz=B[1]-A[1],l=hypot(dy,dz);
+   for(const [X,t,sc] of [[a,A,sa],[a,B,sa],[b,B,sb],[b,A,sb]])vert(g,X,r+t[0]*u*sc,t[1]*u*sc,0,dz/l,-dy/l);
+   quad(g,j,j+1,j+2,j+3);
+  }
+ }
+ for(const k of [0,rings.length-1]){
+  const [X,sc]=rings[k],sign=k?1:-1,j=g.v.length/7;
+  for(const t of outline)vert(g,X,r+t[0]*u*sc,t[1]*u*sc,sign,0,0);
+  for(let i=1;i<outline.length-1;i++)if(sign>0)g.t.push(j,j+i,j+i+1);else g.t.push(j,j+i+1,j+i);
+ }
+ add(p,gray,g,{phase:q});
+ // Two simply rounded, closed ornamental silhouette regions, not actual
+ // covers, interfaces, chambers, or engineering component boundaries.
+ const lobe=(a,b,size,tone)=>add(p,tone,rod(a,b,size,size,24,true),{phase:q,low:rod(a,b,size,size,12,true)});
+ lobe([x+u*.21,r-u*.68,-u*.24],[x+u*.90,r-u*.68,-u*.24],u*.31,ti);
+ lobe([x+u*.30,r+u*.19,u*.65],[x+u*.77,r+u*.19,u*.65],u*.28,deep);
+ pump.desc+=' 整机可另观察邻近的HMU非比例外部教学示意，原泵网格不变。此非真实安装、间隙、机械连接或管路证明。';
+ return {id:p.id,ids:[p.id]}
+})():null;
+
+// D358: one original, non-scale closed illustrative silhouette; only a
+// general fan-case neighborhood, no actual device, interface, or mounting.
+const WholeFFTExteriorVisual=globalThis.__cfmWholeFFTExteriorVisual===true?(()=>{
+ const caseRef=byId.fc;
+ if(!caseRef)throw Error('Missing fan-case teaching context');
+ const p=part('agb','fftExteriorVisual','燃油流量变送器外观示意（非比例教学）','Fuel flow transmitter exterior silhouette (non-scale teaching)','原创封闭静态示意，概括民航燃油流量变送器家族的短筒及两端宽肩外形，位于风扇机匣上侧一般区域。没有真实装机位置、安装面、计量内部、管路、连接器接口、尺寸或功能。',0,'inner');
+ // Only arbitrary display coordinates of the established illustrated case.
+ const span=caseRef.hi-caseRef.lo,u=span*.115,x=caseRef.lo+span*.57,r=caseRef.r+u*.82,q=1.05;
+ const shell=(a,b,v,tone)=>add(p,tone,rod([x+a*u,r,0],[x+b*u,r,0],v*u,v*u,24,true),{phase:q,low:rod([x+a*u,r,0],[x+b*u,r,0],v*u,v*u,12,true)});
+ shell(-1.05,1.05,.58,gray);
+ shell(-1.36,-.99,.78,ice);
+ shell(.99,1.36,.78,ice);
+ // Closed ornamental rise only; not an electrical connector or port.
+ add(p,deep,rod([x+u*.12,r+u*.34,0],[x+u*.12,r+u*.92,0],u*.25,u*.25,16,true),{phase:q,low:rod([x+u*.12,r+u*.34,0],[x+u*.12,r+u*.92,0],u*.25,u*.25,8,true)});
+ return {id:p.id,ids:[p.id]}
+})():null;
+
+// D359: generic educational silhouette of the exposed N1 sensor head.
+// No probe, sleeve, interface, actual fit, internal, or operational geometry.
+const WholeN1ExteriorVisual=globalThis.__cfmWholeN1ExteriorVisual===true?(()=>{
+ const reference=byId.frame;
+ if(!reference)throw Error('Missing old fan-frame illustration');
+ const p=part('agb','n1ExteriorVisual','N1转速传感器外露头部示意（非比例教学）','N1 speed sensor exterior head (non-scale teaching)','民航7B N1传感器的简化封闭外露头部教学外形，置于旧教学风扇框架右下侧一般区域。不表示实际装机、法兰、接口、探杆、导套、尺寸、连接或功能；不钻旧件。',0,'inner');
+ // Arbitrary visual artwork fractions and approximate region only.
+ const span=FanFrameProof.tail-FanFrameProof.lead,u=span*.12,x=FanFrameProof.lead+span*.69,r=reference.r+u*.23,q=-2.04;
+ const badge=(a,b,size,tone)=>add(p,tone,rod([x,r+a*u,0],[x,r+b*u,0],size*u,size*u,22,true),{phase:q,low:rod([x,r+a*u,0],[x,r+b*u,0],size*u,size*u,12,true)});
+ badge(0,.52,.60,gray);
+ badge(.45,1.07,.47,ice);
+ // Non-connector ornamental, fully closed end only.
+ badge(1.00,1.22,.28,deep);
+ return {id:p.id,ids:[p.id]}
+})():null;
+
+// D360: original, non-scale educational icon of a clogging indicator's exterior.
+// Near the established illustrated scavenge filter only; not an installed device,
+// mechanical interface, operational part, dimensions or actual orientation.
+const WholeOilClogVisual=globalThis.__cfmWholeOilClogVisual===true?(()=>{
+ const ref=byId.rfilterHead;
+ if(!ref||!byId.rfilter)throw Error('Missing illustrated filter reference');
+ const p=part('agb','oilClogExteriorVisual','回油滤堵塞指示开关外观示意（非比例教学）','Scavenge filter clogging indicator exterior (non-scale teaching)','原创封闭的简化柱形及宽肩外形，置于旧回油滤一般邻近区域，仅表示学习关联。并非实机安装侧向、方向、接口、连接、功能、真实构型、尺寸或维修依据。',0,'inner');
+ // Decorative drawing scale and position from the prior illustration only.
+ const [a,b,y0,y1,z0,z1]=ref.bounds,u=(b-a)*.36,q=Math.atan2((z0+z1)/2,(y0+y1)/2),x=(a+b)/2,r=Math.hypot((y0+y1)/2,(z0+z1)/2)+Math.max(y1-y0,z1-z0)*.65;
+ const art=(l,h,w,c)=>add(p,c,rod([x+l*u,r,0],[x+h*u,r,0],w*u,w*u,20,true),{phase:q,low:rod([x+l*u,r,0],[x+h*u,r,0],w*u,w*u,12,true)});
+ art(-.9,.7,.42,gray);art(-.22,.08,.72,ice);art(.65,1.02,.28,deep);
+ return {id:p.id,ids:[p.id]}
+})():null;
+
+// D361: four original non-scale, closed EGT junction enclosure teaching
+// silhouettes, displayed only in broad upper/lower sides of the old LPT case.
+// No probes, wiring, mounting hardware, ports, actual clocking or engineering.
+const WholeEGTExteriorVisual=globalThis.__cfmWholeEGTExteriorVisual===true?(()=>{
+ const ref=byId.lcase;if(!ref)throw Error('Missing illustrated LPT case');
+ const ids=[],span=ref.hi-ref.lo,u=span*.075,x=ref.lo+span*.21,r=ref.r*.80;
+ for(const [tag,label,q] of [['upperA','上侧一',.82],['upperB','上侧二',-.82],['lowerA','下侧一',2.32],['lowerB','下侧二',-2.32]]){
+  const p=part('agb','egtExterior'+tag,'EGT接线盒外观 · '+label+'（非比例教学）','EGT junction enclosure exterior '+tag+' (non-scale teaching)','民航EGT线束接线盒的封闭非比例外部教学外形；四个一般观察区对应既有教学LPT区域两侧的上/下方分类。只表示类别和一般邻近关系，不是实机装机方向、安装面、位置、接口、线束走线、尺寸、构型或功能。',0,'inner');
+  // Decorative simplified silhouette, not a reproduction of a mounting plate.
+  box(p,gray,x,r,0,u*.96,u*.70,u*.78,{phase:q});
+  box(p,ice,x,r-u*.20,0,u*1.05,u*.20,u*1.06,{phase:q});
+  ids.push(p.id);
+ }
+ return {ids};
+})():null;
+
+// D363: original non-scale teaching marker for engine identification.
+// No copied plate design, serial number, logo, certification data, mechanical
+// fasteners or real dimensions. It is not a real replacement nameplate.
+const WholeIdentificationVisual=globalThis.__cfmWholeIdentificationVisual===true?(()=>{
+ const fc=byId.fc,tank=byId.tank;
+ if(!fc||!tank)throw Error('Missing illustrated fan-case context');
+ const p=part('fan','engineIdentificationVisual','发动机铭牌位置示意（非比例教学）','Engine identification plate location (non-scale teaching)','右侧风扇机匣相邻滑油箱后方的原创非比例视觉标记。铭牌用于识别发动机型号、序号及构型等信息；本教学图无任何实机生产号、型号构型值或认证标识，不是实际铭牌复刻、维修或放行依据。',0,'case');
+ // These are arbitrary artwork fractions of the existing illustration only.
+ const u=(fc.hi-fc.lo)*.095,x=tank.hi+(fc.hi-tank.hi)*.43,r=fc.r*.955,q=-PI/2;
+ box(p,deep,x,r,0,u*1.25,u*.17,u*.90,{phase:q});
+ box(p,ice,x,r+u*.094,0,u*.79,u*.016,u*.14,{phase:q});
+ return {id:p.id,ids:[p.id]};
+})():null;
+
+const WholeElectricalVisual=globalThis.__cfmWholeElectricalVisual===true?(()=>{
+ const e=byId.eec,q=byId.exciter,E=e.items.slice(),Q=q.items.slice();
+ if(E.length!==13||Q.length!==13||E.slice(0,4).some(b=>b.mountRole!=='foot')||E[4].mountRole!=='body'||E[5].mountRole!=='cover'||Q.slice(0,4).some(b=>b.mountRole!=='foot')||Q[4].mountRole!=='mount'||Q[5].mountRole!=='body'||Q[6].mountRole!=='cover'||Q[9].mountRole!=='body'||Q[10].mountRole!=='cover')throw Error('Installed exterior observation map changed');
+ // Derive only display bounds from the already-authored geometry, exactly
+ // as for existing observation objects. Original batch order is untouched.
+ function assign(p,items,origin){
+  p.items=items;p.mountCase=true;p.mountStation=origin.mountStation;
+  p.lo=99;p.hi=-99;p.r=0;const bb=[99,-99,99,-99,99,-99];
+  for(const b of items){b.p=p;for(let i=0;i<b.g.v.length;i+=7){
+   const [x,y,z]=b.g.v.slice(i,i+3),c=cos(b.phase),s=sin(b.phase);
+   p.lo=Math.min(p.lo,x);p.hi=Math.max(p.hi,x);p.r=Math.max(p.r,hypot(y,z));
+   const pt=[x,y*c-z*s,y*s+z*c];for(let j=0;j<3;j++){bb[j*2]=Math.min(bb[j*2],pt[j]);bb[j*2+1]=Math.max(bb[j*2+1],pt[j])}
+  }}p.bounds=bb;return p.id
+ }
+ const warn='仅对原非比例教学外观分组，不代表真实部件、可拆分件、接口布局、通道标识或装机维修依据。';
+ function region(origin,id,cn,en,items){return assign(part(origin.m,id,cn,en,warn,0,origin.zone),items,origin)}
+ e.name='EEC 机箱主体（教学观察）';e.en='EEC enclosure body (teaching observation)';e.desc=warn;
+ q.name='点火激励器观察一（教学）';q.en='Ignition exciter observation 1';q.desc=warn;
+ const eec=[assign(e,[E[4]],e),region(e,'eecCoverVisual','EEC 盖板与外表面（教学观察）','EEC cover & exterior observation',E.slice(5,8)),region(e,'eecFeetVisual','EEC 安装脚观察组（教学）','EEC support-foot observation',E.slice(0,4)),region(e,'eecInterfaceVisual','EEC 既有接头面（教学观察）','EEC existing exterior interface face',E.slice(8))];
+ const exciters=[assign(q,Q.slice(5,9),q),region(q,'exciterPeerVisual','点火激励器观察二（教学）','Ignition exciter observation 2',Q.slice(9)),region(q,'exciterSupportVisual','点火激励器共用支承（教学观察）','Ignition exciter support observation',Q.slice(0,5))];
+ return {eec,exciters,all:[...eec,...exciters,...(WholeN2ExteriorVisual?.ids||[]),...(WholeAlternatorExteriorVisual?.ids||[]),...(WholeN1ExteriorVisual?.ids||[]),...(WholeEGTExteriorVisual?.ids||[])],added:[...eec.slice(1),...exciters.slice(1)]}
+})():null;
+
+// Whole-canvas ACC exterior study. The dimensions below are artwork coordinates
+// in the existing teaching scene. They do not define hardware or its interfaces.
+const WholeACCFeedVisual=globalThis.__cfmWholeACCFeedVisual===true&&globalThis.__cfmWholeLPTACCVisual===true?(()=>{
+ const high=[],low=[],at=EngineFrame.at;
+ const body=(bucket,id,name,en,desc)=>{
+  const p=part('agb',id,name,en,desc+' 外形与弯管为非比例教学示意，真实连接、走向及构型待核。',0,'outer');
+  bucket.push(id);return p;
+ };
+ // Continuously transported circular sections. Rounded corners are sampled
+ // with quadratic arcs, and the two display endpoints are closed independently.
+ const sub=(a,b)=>a.map((v,i)=>v-b[i]),unit=v=>v.map(x=>x/Math.hypot(...v));
+ const dot3=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+ const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ function outline(line,r,n,steps){
+  const g=mesh(),points=[line[0]];
+  for(let i=1;i<line.length-1;i++){
+   const a=line[i-1],b=line[i],c=line[i+1];
+   const left=mix(b,a,.39),right=mix(b,c,.39);
+   for(let j=0;j<=steps;j++){
+    const t=j/steps;
+    points.push(mix(mix(left,b,t),mix(b,right,t),t))
+   }
+  }
+  points.push(line.at(-1));
+  let u=null;
+  for(let j=0;j<points.length;j++){
+   const p=points[j],dir=unit(sub(points[Math.min(j+1,points.length-1)],points[Math.max(0,j-1)]));
+   if(!u)u=Math.abs(dir[1])<.86?[0,1,0]:[0,0,1];
+   const along=dot3(u,dir);
+   u=unit(u.map((v,i)=>v-along*dir[i]));
+   const v=cross3(dir,u),first=g.v.length/7;
+   for(let i=0;i<n;i++){
+    const angle=TAU*i/n,normal=u.map((a,q)=>a*cos(angle)+v[q]*sin(angle));
+    vert(g,...p.map((a,q)=>a+r*normal[q]),...normal)
+   }
+   if(j)for(let i=0;i<n;i++){
+    const a=first+i,b=first+(i+1)%n;
+    quad(g,a-n,b-n,b,a)
+   }
+  }
+  for(const end of [0,1]){
+   const start=end?(points.length-1)*n:0;
+   const center=end?points.at(-1):points[0],neighbor=end?points.at(-2):points[1];
+   const normal=unit(sub(center,neighbor)),k=vert(g,...center,...normal);
+   for(let i=0;i<n;i++)vert(g,...g.v.slice((start+i)*7,(start+i)*7+3),...normal);
+   for(let i=0;i<n;i++){
+    const a=k+1+i,b=k+1+(i+1)%n;
+    if(end)g.t.push(k,a,b);else g.t.push(k,b,a)
+   }
+  }
+  return g
+ }
+ // Rings give the viewer depth cues on a bend. No fastener or joint count implied.
+ function collar(p,a,b,r,col=bright,end=r){
+  add(p,col,rod(a,b,r,end,24),{low:rod(a,b,r,end,12)})
+ }
+ function run(p,col,r,path){
+  add(p,col,outline(path,r,18,6),{low:outline(path,r,10,3)});
+  for(const [a,b] of [[path[0],path[1]],[path.at(-1),path.at(-2)]]){
+   const length=Math.hypot(...sub(b,a));
+   collar(p,a,mix(a,b,Math.min(.30,r*.48/length)),r*1.19,bright)
+  }
+ }
+ // Use the illustrated case extents as landmarks. System colours are visual
+ // identifiers only. Zero-angle, mounting provisions and flow internals are omitted.
+ const front=byId.hfront.lo,span=byId.hback.hi-front;
+ const X=t=>front+span*t;
+ const vh=X(.53),vl=X(.18),rh=.604,rl=.64,ch=3,cl=4.16;
+ const vH=body(high,'accHighValve','HPTACC 控制阀','HPTACC control valve','高压压气机右侧。对照两段引气管和通往高压涡轮的供气管。');
+ const vL=body(low,'accLowValve','LPTACC 控制阀','LPTACC control valve','风扇框架后方、核心机右下侧。沿外部供气管可找到低压涡轮的冷却管组。');
+ function valve(p,x,r,q,l,d,col){
+  const pt=(a,b=0,c=0)=>at(x+a*l,r+b*d,q+c);
+  collar(p,pt(-1),pt(-.65),d*.85,gray,d*1.12);
+  collar(p,pt(-.65),pt(.66),d*1.12,col);
+  collar(p,pt(.66),pt(1),d*1.12,ice,d*.85);
+  for(const sign of [-1,1]){
+   collar(p,pt(.85*sign),pt(sign),d*1.12,bright);
+   collar(p,pt(.62*sign),pt(.7*sign),d*1.19,deep);
+  }
+  collar(p,pt(-.09,.64),pt(-.09,1.48),d*.60,deep);
+  collar(p,pt(-.09,1.37,-.244),pt(-.09,1.37,.195),d*.58,gray);
+  collar(p,pt(-.09,1.37,-.252),pt(-.09,1.37,-.184),d*.68,col);
+  collar(p,pt(-.09,1.37,.158),pt(-.09,1.37,.22),d*.68,bright);
+ }
+ valve(vH,vh,rh,ch,.087,.051,brass);
+ valve(vL,vl,rl,cl,.098,.059,ice);
+ const fourth=body(high,'accHighFeed4','HPTACC · 四级引气管','HPTACC fourth-stage supply','由压气机四级一侧引向控制阀。');
+ const ninth=body(high,'accHighFeed9','HPTACC · 九级引气管','HPTACC ninth-stage supply','由压气机后部引至控制阀上侧。');
+ const hotPipe=body(high,'accHighDuct','HPTACC · 供气主管','HPTACC delivery duct','从控制阀向后延伸至高压涡轮机匣外周，内侧半环在机匣里面。');
+ const coolPipe=body(low,'accLowDuct','LPTACC · 供气主管','LPTACC delivery duct','由右下侧向后延伸至低压涡轮冷却管组前部。末端仅标示通往分配区域的方向。');
+ run(fourth,brass,.027,[at(vh-.087,rh,ch),at(vh-.143,rh,ch),at(vh-.154,.566,3.05),at(X(.47),.518,3.12),at(X(.51),.467,3.12)]);
+ run(ninth,brass,.024,[at(vh+.011,rh,2.855),at(vh+.011,rh,2.56),at(X(.69),.597,2.31),at(X(.89),.574,2.23),at(X(.95),.478,2.10)]);
+ const hEnd=byId.hptcase.lo+.51*(byId.hptcase.hi-byId.hptcase.lo);
+ run(hotPipe,brass,.034,[at(vh+.087,rh,ch),at(X(.82),rh,ch),at(X(1),.621,2.94),at(2.15,.621,2.94),at(2.32,.599,3),at(hEnd,.596,3)]);
+ const fork=[at(hEnd,.596,3)];
+ for(let j=1;j<=12;j++)fork.push(at(hEnd,.596,3-j*.221));
+ run(hotPipe,brass,.0255,fork);
+ run(hotPipe,brass,.0255,Array.from({length:13},(_,j)=>at(hEnd,.596,3+j*.221)));
+ run(coolPipe,ice,.042,[at(vl+.098,rl,cl),at(X(.42),.631,cl),at(X(.64),.625,3.91),at(2.06,.639,3.72),at(2.29,.649,3.67),at(2.5,.692,3.59),at(2.70,.656,3.45),at(2.784,.627,3.43)]);
+ return {high,low,ids:[...high,...low]};
+})():null;
+
 const AssemblyTree=(()=>{
  const set=s=>s.split(' '),row=(key,name,ids)=>({key,name,ids}),group=(key,name,m,rows)=>({key,name,m,rows});
  const hpr=HPCRotorProof.keep;
@@ -6572,7 +6865,7 @@ const AssemblyTree=(()=>{
    row('SM21','SM21 · Fan & Booster',set('cone cone2 fanrow platform spacer shim fandisk retain bdrum bs1 br2 bs2 br3 bs3 br4 bs4 fanAx')),
    row('SM22','SM22 · Bearing Support',set('b1B b2R b2i b2o b2c b1iF b1iA b1o b1c b1sl b1seal b1bf b1nut b1s b2s b1jet b2jet '+FrontService.ids.join(" "))),
    row('SM23','SM23 · Fan Frame / Case',set('fc liner acoustic split ogv frame vbv s3stat igHub ogvInner fanMidBox coreStruts')),
-   row('related','关联组件 · 维修归属待核',set('fs eec exciter'))]),
+   row('related','关联组件 · 维修归属待核',[...set('fs eec exciter'),...(WholeElectricalVisual?.added||[])])]),
   group('hpc','HPC · 高压压气机','hpc',[
    row('SM31','SM31 · HPC Rotor',hpr),row('SM32','SM32 · HPC Forward Stator',front),row('SM33','SM33 · HPC Rear Stator',HPCAftCaseSplit?[...rear,HPCAftCaseSplit.lower]:rear),row('related','关联引气 · 归属待核',['bleed'])]),
   group('combustion','Combustion · 燃烧室','sac',[
@@ -6585,6 +6878,17 @@ const AssemblyTree=(()=>{
    row('SM56','SM56 · LPT Frame',set('rearframe plug exit film5 sleeve5 spt5 hubseal rs framehub cover5 sep sepcover feed45 damp5 scav45 trfOuterCase trfFairing trfPlateLock aftGasketSeal trfAftFlange'))]),
   ...(MountLoadStudy?[group('mount-study','装机安装节 · 对照验证','bst',[row('relation','装机证据组（非 SM 归类）',MountLoadStudy.allIds),...(ForwardMountStudy?[row('forward-detail','前安装节独立证据组（非 SM 归类）',ForwardMountStudy.ids)]:[]),...(AftMountLinkStudy?[row('aft-link-groups','后安装节实际分组教学（非 SM 归类）',AftMountLinkStudy.ids)]:[])])]:[]),
   ...(EECConnectorStudy?[group('electrical-study','电气 · EEC独立教学（非SM归类）','fan',[row('eec-connectors','EEC机箱与电气接口',EECConnectorStudy.ids),...(N1SensorStudy?[row('n1-sensor','N1转速传感器观察总成',N1SensorStudy.ids)]:[]),...(N2SensorStudy?[row('n2-sensor','N2转速传感器观察总成',N2SensorStudy.ids)]:[]),...(T12ProbeStudy?[row('t12-probe','T12温度传感器探头及支座观察',T12ProbeStudy.ids)]:[]),...(T12LeadStudy?[row('t12-leads','T12外接线与连接器观察',T12LeadStudy.ids)]:[]),...(PT25ProbeStudy?[row('pt25-probe','PT25温度及压力探头观察',PT25ProbeStudy.ids)]:[]),...(PT25LeadStudy?[row('pt25-leads','PT25外接护套与连接器观察',PT25LeadStudy.ids)]:[]),...(FFCCVStudy?[row('ffccv-sensor','FFCCV振动传感器观察',FFCCVStudy.ids)]:[]),...(EGTHarnessStudy?[row('egt-harness','EGT双探头热电偶线束观察',EGTHarnessStudy.ids)]:[]),...(EECAlternatorStudy?[row('eec-alternator','EEC交流发电机定子壳及接口',EECAlternatorStudy.ids)]:[]),...(IgnitionExciterStudy?[row('ignition-exciter','CH92100点火激励器外部观察',IgnitionExciterStudy.ids)]:[]),...(IgnitionLeadStudy?[row('ignition-lead','SAC点火外接线外部观察',IgnitionLeadStudy.ids)]:[]),...(EECIdPlugStudy?[row('eec-id-plug','ID Plug外接件',EECIdPlugStudy.ids)]:[]),...(EECMountStudy?[row('eec-shock-mounts','EEC减振安装观察组',EECMountStudy.ids)]:[]),...(EECGroundStudy?[row('eec-ground-strap','EEC接地带观察组',EECGroundStudy.ids)]:[]),...(EECCoolingStudy?[row('eec-cooling-duct','EEC冷却软管局部',EECCoolingStudy.ids)]:[]),...(EECCoolingPortStudy?[row('eec-cooling-ports','EEC机箱冷却进出接口局部',EECCoolingPortStudy.ids)]:[]),...(EECPSSStudy?[row('eec-pss-std','EEC压力子系统 · 非PMUX',EECPSSStudy.variants.std.ids),row('eec-pss-pmux','EEC压力子系统 · PMUX',EECPSSStudy.variants.pmux.ids)]:[])])]:[]),
+  ...(WholeN2ExteriorVisual?[group('installed-n2-visual','关联电气 · N2外观示意（非SM归类）','agb',[row('observation','AGB前侧一般区域教学外观',WholeN2ExteriorVisual.ids)])]:[]),
+  ...(WholeAlternatorExteriorVisual?[group('installed-alternator-visual','关联电气 · 控制交流发电机外观示意（非SM归类）','agb',[row('observation','AGB前侧一般区域教学外观',WholeAlternatorExteriorVisual.ids)])]:[]),
+  ...(WholeHMUExteriorVisual?[group('installed-hmu-visual','关联燃油组件 · HMU外观示意（非SM归类）','agb',[row('observation','AGB后侧燃油泵一般邻近区域教学外观',WholeHMUExteriorVisual.ids)])]:[]),
+  ...(WholeFFTExteriorVisual?[group('installed-fft-visual','关联燃油组件 · FFT外观示意（非SM归类）','agb',[row('observation','风扇机匣上侧一般区域教学外观',WholeFFTExteriorVisual.ids)])]:[]),
+  ...(WholeN1ExteriorVisual?[group('installed-n1-visual','关联电气 · N1外露头部示意（非SM归类）','agb',[row('observation','风扇框架右下侧一般区域教学外观',WholeN1ExteriorVisual.ids)])]:[]),
+  ...(WholeOilClogVisual?[group('installed-oil-clog-visual','关联滑油 · 回油滤堵塞指示外观示意（非SM归类）','agb',[row('observation','旧回油滤一般邻近区域教学外观',WholeOilClogVisual.ids)])]:[]),
+  ...(WholeEGTExteriorVisual?[group('installed-egt-visual','关联电气 · EGT接线盒外观示意（非SM归类）','agb',[row('observation','低压涡轮一般区域四个教学观察区',WholeEGTExteriorVisual.ids)])]:[]),
+  ...(WholeACCFeedVisual?[group('installed-acc-feed','ACC · 控制阀与外部管路（教学观察）','agb',[
+   row('acc-high','HPTACC · 高压涡轮间隙控制',WholeACCFeedVisual.high),
+   row('acc-low','LPTACC · 低压涡轮间隙控制',WholeACCFeedVisual.low)])]:[]),
+  ...(WholeIdentificationVisual?[group('installed-identification-visual','整机识别 · 发动机铭牌位置示意（非SM归类）','fan',[row('observation','风扇机匣右侧非比例识别标记',WholeIdentificationVisual.ids)])]:[]),
   group('gbx','GBX · 附件传动','agb',[
    row('SM61','SM61 · IGB / No.3 Bearing',[...set('igb hGear rGear igCouple b3Housing igStud igNut b3B b3R b3Bi b3Bo b3Bc b3Ri b3Ro b3Rc s3lock rds'),...(IGBRadialStudy?.added||[])]),
    row('SM62','SM62 · TGB',[...set('tgb hds'),...(HDSStudy?.added||[]),...(TGBInputStudy?.ids||[]),...(TGBOutputStudy?.ids||[]),...(RDSStudy?.added||[])]),row('SM63','SM63 · AGB',[...set('gear starter idg edp fp'),...(AGBHandStudy?.ids||[]),...(AGBMagStudy?.ids||[]),...(AGBSpringStudy?.ids||[])]),row('related','关联滑油组件 · 归属待核',set('tank av pressure sfilter mcd scavenge rfilter heater hx lubBody lubShaft lubBand scavB scavC rfilterHead'))])
@@ -11082,10 +11386,11 @@ const Catalog=(()=>{
   if(p.id==='tank')note='<strong>A · 资料支持</strong>　从机尾向前看，滑油箱在风扇机匣右侧；外侧可见油量视窗，下部为供油出口。<br><strong>B · 教学近似</strong>　箱体外形、位置包络及连接线。<br><strong>C · 待核</strong>　准确安装尺寸、管路走形及适用件号。<br><a href="https://www.boeing.com/content/dam/boeing/v2/airports/arff/arff_complete.pdf#page=51" target="_blank" rel="noopener">Boeing 737NG 右侧位置图</a> · R1、R3。';
   if(p.mountProof)note='<strong>A · 资料支持：</strong> 737NG 上的 CFM56-7B，前/后框架、四短连杆及两根推力杆连接拓扑。<br><strong>B · 教学近似：</strong> 采用既有教学包络，座面随当前教学机匣。<br><strong>C · 待核：</strong> 真实位置尺寸、销孔、载荷及适用件号。<br><a href="https://repository.tudelft.nl/file/File_fe07dda4-245d-49c1-8d7e-2d398984bb8a#page=67" target="_blank" rel="noopener">TU Delft · 图 4.3–4.5</a>，图示用于拓扑识别。';
   if(p.mountCase){
-   const x=p.id==='eec'?'EEC 在右上侧、滑油箱上方。':'点火激励器组在右下侧、滑油箱下方。';
-   const other=p.id==='eec'?'exciter':'eec';
+   const equipment=WholeElectricalVisual?.eec.includes(p.id)?'eec':WholeElectricalVisual?.exciters.includes(p.id)?'exciter':p.id;
+   const x=equipment==='eec'?'EEC 在右上侧、滑油箱上方。':'点火激励器组在右下侧、滑油箱下方。';
+   const other=equipment==='eec'?'exciter':'eec';
    note='<strong>A · 资料支持</strong>　由机尾向前看，'+x+'<br><strong>B · 教学近似</strong>　外壳、安装脚与接头面。<br><strong>C · 待核</strong>　绝对站位、安装尺寸、具体件号和接头细节。<br>来源：R3 7–8 页装机照片。';
-   info+='<div class="group frontJump"><a href="#layout/'+p.id+'/right">右侧装机</a><a href="#layout/'+p.id+'/solo">单看本件</a><a href="#layout/'+other+'/right">'+(other==='eec'?'看 EEC':'看点火激励器')+'</a><a href="#layout/oil-tank/right">看滑油箱</a></div>';
+   info+='<div class="group frontJump"><a href="#layout/'+equipment+'/right">右侧装机</a><a href="#layout/'+equipment+'/solo">单看本件</a><a href="#layout/'+other+'/right">'+(other==='eec'?'看 EEC':'看点火激励器')+'</a><a href="#layout/oil-tank/right">看滑油箱</a></div>';
   }
   if(p.station3)note='<strong>B · 教学近似</strong>　滚道与带窗口的保持架是教学几何，不代表该构型的真实截面；滚动体数沿用示意。<br><strong>C · 待核</strong>　圈件配合、载荷及锁止、齿轮箱接口和油路。';
   if(p.third){
@@ -11977,6 +12282,8 @@ const CoreView=(()=>{
 const Nav=(()=>{
  const nodes=Object.create(null),owner=Object.create(null),roots=[];
  const accStudy=typeof LPTACCStudy!=='undefined'?LPTACCStudy:null;
+ const accTopic=!!(accStudy&&globalThis.__cfmWholeLPTACCVisual!==true);
+ const mountTopic=!!(MountLoadStudy&&globalThis.__cfmWholeMountVisual!==true);
  const hptAccStudy=typeof HPTACCStudy!=='undefined'?HPTACCStudy:null;
  const hdsStudy=typeof HDSStudy!=='undefined'?HDSStudy:null;
  const tgbInput=typeof TGBInputStudy!=='undefined'?TGBInputStudy:null;
@@ -12080,6 +12387,19 @@ const Nav=(()=>{
  if(rds)pack('rds-study-parts','tgb','RDS 分段轴、壳体及中部轴承（教学）',rds.added.join(' '),'RDS sections & mid-bearing');
  if(tgbOutput)pack('tgb-output','tgb','TGB 水平输出锥齿轮及双轴承（独立教学）',tgbOutput.ids.join(' '),'TGB horizontal output & bearings');
  node('agb','gearbox','附件齿轮箱','AGB','63','gear');
+ if(WholeN2ExteriorVisual)node('n2-installed','','N2转速传感器外部示意（非比例教学）','N2 sensor exterior silhouette','',WholeN2ExteriorVisual.ids.join(' '));
+ if(WholeN1ExteriorVisual)node('n1-installed','','N1转速传感器外露头部示意（非比例教学）','N1 sensor exterior head','',WholeN1ExteriorVisual.ids.join(' '));
+ if(WholeEGTExteriorVisual)node('egt-installed','','EGT接线盒外观示意（非比例教学）','EGT junction enclosure exteriors','',WholeEGTExteriorVisual.ids.join(' '));
+ const feedACC=typeof WholeACCFeedVisual==='undefined'?null:WholeACCFeedVisual;
+ if(feedACC){
+  node('acc-high-installed','','HPTACC 控制阀与管路','HPTACC valve & ducts','',feedACC.high.join(' '));
+  node('acc-low-installed','','LPTACC 控制阀与管路','LPTACC valve & duct','',feedACC.low.join(' '));
+ }
+ if(WholeIdentificationVisual)node('engine-identification','','发动机铭牌位置示意（非比例教学）','Engine identification plate location','',WholeIdentificationVisual.ids.join(' '));
+ if(WholeAlternatorExteriorVisual)node('alternator-installed','','EEC控制交流发电机外观示意（非比例教学）','EEC control alternator exterior silhouette','',WholeAlternatorExteriorVisual.ids.join(' '));
+ if(WholeHMUExteriorVisual)node('hmu-installed','','HMU液压机械组件外观示意（非比例教学）','HMU exterior silhouette','',WholeHMUExteriorVisual.ids.join(' '));
+ if(WholeFFTExteriorVisual)node('fft-installed','','燃油流量变送器外观示意（非比例教学）','Fuel flow transmitter exterior silhouette','',WholeFFTExteriorVisual.ids.join(' '));
+ if(WholeOilClogVisual)node('oil-clog-installed','','回油滤堵塞指示开关外观示意（非比例教学）','Scavenge filter clogging indicator exterior','',WholeOilClogVisual.ids.join(' '));
  if(agbSpring)pack('agb-spring-seal','agb','AGB 弹簧加载式碳接触封严（独立教学）',agbSpring.ids.join(' '),'AGB spring-loaded carbon contact seal');
  if(agbMag)pack('agb-magnetic-seal','agb','AGB 磁性碳接触封严（独立教学）',agbMag.ids.join(' '),'AGB magnetic carbon contact seal');
  if(agbHand)pack('agb-handcrank','agb','AGB 手摇62齿齿轮轴与双支承（独立教学）',agbHand.ids.join(' '),'AGB handcranking gearshaft & bearings');
@@ -12134,6 +12454,12 @@ const Nav=(()=>{
  aux('lube','润滑组件与回油滤','Lubrication unit & scavenge filter',OilUnit.ids);
  aux('oil-mount','AGB 后侧装机','Aft accessory pads',['gear','fp',...OilUnit.ids]);
  aux('external','外围关联件','Accessories','tank starter edp idg fp av pressure sfilter mcd scavenge rfilter heater hx lubBody lubShaft lubBand scavB scavC rfilterHead eec exciter hptacc noz ign exit plug');
+ if(WholeElectricalVisual){
+  nodes.external.ids.push(...WholeElectricalVisual.added);
+  aux('installed-electrical','电气附件 · 原装机教学外观','Installed electrical exterior',WholeElectricalVisual.all);
+  aux('installed-eec','EEC 机箱与外表观察','EEC exterior observation',WholeElectricalVisual.eec);
+  aux('installed-exciters','点火激励器及共用支承观察','Ignition exciters exterior observation',WholeElectricalVisual.exciters);
+ }
  aux('front-sump','前油腔装配','Forward sump',[...SumpAssembly.keep,'hpFront','igCouple','igStud','igNut','rGear',...FrontService.ids]);
  aux('fan-train','风扇传动与支承','Fan drive','fandisk fanAx b1sl b1B b2R b1s b2s igHub');
  aux('sac-ngv','燃烧室出口与 HPT 入口','Combustor exit & HPT inlet','outer inner ngv');
@@ -12161,6 +12487,11 @@ const Nav=(()=>{
  if(igbRadial)aux('igb-radial-study','IGB 径向锥齿轮与三列支承（独立教学）','IGB radial bevel gear & three bearing rows',igbRadial.ids);
  if(hdsStudy)aux('hds-protection','HDS 轴与保护管套接（独立教学）','HDS shaft & protective sleeve study',hdsStudy.ids);
  if(accStudy)aux('lptacc-install','LPTACC 六道上下外部冷却管（独立教学）','LPTACC cooling tubes (independent study)',['lcase',...accStudy.ids]);
+ // The main canvas ACC focus is an alias of existing installed teaching
+ // observations only. It owns no new meshes, hardware or maintenance nodes.
+ const wholeACC=globalThis.__cfmWholeLPTACCVisual===true&&accStudy&&hptAccStudy;
+ if(wholeACC)aux('whole-acc-focus','ACC 整机关联观察','ACC installed teaching context',[...(feedACC?.ids||[]),...hptAccStudy.ids,...accStudy.ids]);
+
  if(hptAccStudy){
   aux('hptacc-install','HPTACC 半环与三道内管 · 机匣关系（独立教学）','HPTACC manifold & case relation (independent study)',['hptcase','hptsup',...hptAccStudy.ids]);
   aux('hptacc-inner','HPTACC 半环与护环支承（独立教学）','HPTACC halves and shroud support',['hptsup',...hptAccStudy.ids]);
@@ -12625,6 +12956,14 @@ const Nav=(()=>{
  if(rds){linked['rds-study']=['transmission','tgb','igb',...(igbRadial?['igb-radial-study']:[]),...(tgbInput?['tgb-input']:[])];linked['rds-study-parts']=['rds-study'];linked.tgb=[...(linked.tgb||[]),'rds-study'];linked.transmission.push('rds-study');linked.igb=[...(linked.igb||[]),'rds-study'];if(tgbInput)linked['tgb-input'].push('rds-study')}
  if(igbRadial){linked['igb-radial-study']=['igb','ig-drive','transmission',...(tgbInput?['tgb-input']:[])];linked['igb-radial-bearings']=['igb-radial-study'];linked.igb=[...(linked.igb||[]),'igb-radial-study'];linked['ig-drive']=[...(linked['ig-drive']||[]),'igb-radial-study'];linked.transmission.push('igb-radial-study');if(tgbInput)linked['tgb-input'].push('igb-radial-study')}
  if(rds&&igbRadial)linked['igb-radial-study'].push('rds-study');
+ if(WholeN2ExteriorVisual){linked.agb=[...(linked.agb||[]),'n2-installed'];linked['n2-installed']=['agb','installed-electrical'];}
+ if(WholeN1ExteriorVisual){linked.fan=[...(linked.fan||[]),'n1-installed'];linked['n1-installed']=['fan','installed-electrical'];}
+ if(WholeEGTExteriorVisual){linked.lpt=[...(linked.lpt||[]),'egt-installed'];linked['egt-installed']=['lpt','installed-electrical'];}
+ if(WholeIdentificationVisual){linked.fan=[...(linked.fan||[]),'engine-identification'];linked.external=[...(linked.external||[]),'engine-identification'];linked['engine-identification']=['fan','external'];}
+ if(WholeAlternatorExteriorVisual){linked.agb=[...(linked.agb||[]),'alternator-installed'];linked['alternator-installed']=['agb','installed-electrical'];}
+ if(WholeHMUExteriorVisual){linked.agb=[...(linked.agb||[]),'hmu-installed'];linked.external=[...(linked.external||[]),'hmu-installed'];linked['hmu-installed']=['agb','external'];}
+ if(WholeFFTExteriorVisual){linked.fan=[...(linked.fan||[]),'fft-installed'];linked.external=[...(linked.external||[]),'fft-installed'];linked['fft-installed']=['fan','external'];}
+ if(WholeOilClogVisual){linked.agb=[...(linked.agb||[]),'oil-clog-installed'];linked.external=[...(linked.external||[]),'oil-clog-installed'];linked['oil-clog-installed']=['agb','external'];}
  if(agbSpring){linked['agb-spring-seal']=['agb','transmission',...(agbMag?['agb-magnetic-seal']:[])];linked.agb=[...(linked.agb||[]),'agb-spring-seal'];linked.transmission.push('agb-spring-seal')}
  if(agbMag){linked['agb-magnetic-seal']=['agb','transmission'];linked.agb=[...(linked.agb||[]),'agb-magnetic-seal'];linked.transmission.push('agb-magnetic-seal')}
  if(agbHand){linked['agb-handcrank']=['agb','transmission',...(hdsStudy?['hds-protection']:[]),...(tgbOutput?['tgb-output']:[])];linked.agb=[...(linked.agb||[]),'agb-handcrank'];linked.transmission.push('agb-handcrank');if(hdsStudy)linked['hds-protection'].push('agb-handcrank')}
@@ -12659,6 +12998,13 @@ const Nav=(()=>{
  if(eecIdPlug){linked['eec-connectors'].push('eec-id-plug');linked['eec-id-plug']=['eec-connectors'];linked['eec-id-plug-parts']=['eec-id-plug']}
  if(aftLinkGroups)linked['mount-aft-link-groups']=['mount-aft-links','mount-load-path',...(forwardMount?['mount-forward-detail']:[])];
  if(forwardMount)linked['mount-forward-detail']=['mount-load-path','mount-aft-links'];
+ if(feedACC){
+  linked['acc-high-installed']=['hptacc-install','acc-low-installed','hpc'];
+  linked['acc-low-installed']=['lptacc-install','acc-high-installed','hpc'];
+  linked['hptacc-install'].unshift('acc-high-installed');
+  linked['lptacc-install'].unshift('acc-low-installed');
+  linked.hpc=[...(linked.hpc||[]),'acc-high-installed','acc-low-installed'];
+ }
  // The learning index is a presentation overlay, not a new MRO owner or mesh.
  const displayNodes=Object.create(null),displayRoots=[],displayOwner=Object.create(null);
  function display(key,up,cn,en,nav,ids=[],thumb='all'){
@@ -12739,14 +13085,35 @@ const Nav=(()=>{
  if(hdsStudy)dp('d-hds-protection','drive-view',nodes['hds-protection'].cn,nodes['hds-protection'].en,'hds-protection');
  dp('d-driven','drive-view','齿轮箱驱动附件','Driven accessories','external',['starter','edp','idg','fp']);
  display('external-view','','外围附件','Externals','external',[],'shaft');
- dp('d-external','external-view','油箱、活门、换热及控制','Tank, valves, heat & control','external',['tank','av','heater','hx','eec','exciter','hptacc']);
+ dp('d-external','external-view','油箱、活门、换热及控制','Tank, valves, heat & control','external',['tank','av','heater','hx','eec','exciter','hptacc'].filter(id=>!WholeElectricalVisual||!['eec','exciter'].includes(id)));
+ if(feedACC)for(const name of ['high','low']){
+  const k='acc-'+name+'-installed';
+  dp('d-'+k,'external-view',nodes[k].cn,nodes[k].en,k);
+ }
  dp('d-front-lines','external-view',nodes['front-lines'].cn,nodes['front-lines'].en,'front-lines');
+ if(WholeHMUExteriorVisual)dp('d-installed-hmu','external-view','HMU液压机械组件外观示意','HMU exterior silhouette','hmu-installed');
+ if(WholeFFTExteriorVisual)dp('d-installed-fft','external-view','燃油流量变送器外观示意','Fuel flow transmitter exterior silhouette','fft-installed');
+ if(WholeOilClogVisual)dp('d-installed-oil-clog','external-view','回油滤堵塞指示开关外观示意','Scavenge filter clogging indicator exterior','oil-clog-installed');
+ if(WholeElectricalVisual){
+  display('electrical-view','','电气系统','Electrical','installed-electrical',[],'shaft');
+  dp('d-installed-eec','electrical-view','EEC 机箱外部观察','EEC installed teaching exterior','installed-eec');
+  dp('d-installed-exciters','electrical-view','点火激励器组','Ignition exciters installed exterior','installed-exciters');
+  if(WholeN2ExteriorVisual)dp('d-installed-n2','electrical-view','N2传感器外部示意','N2 sensor exterior silhouette','n2-installed');
+ if(WholeN1ExteriorVisual)dp('d-installed-n1','electrical-view','N1传感器外露头部示意','N1 sensor exterior head','n1-installed');
+ if(WholeEGTExteriorVisual)dp('d-installed-egt','electrical-view','EGT接线盒外观四区','EGT junction enclosure exteriors','egt-installed');
+ if(WholeIdentificationVisual)dp('d-engine-identification','external-view','发动机铭牌位置示意','Engine identification plate location','engine-identification');
+  if(WholeAlternatorExteriorVisual)dp('d-installed-alternator','electrical-view','EEC控制交流发电机外观示意','EEC control alternator exterior silhouette','alternator-installed');
+ }
  if(eecConnectors){display('electrical-view','','电气系统','Electrical','eec-connectors',[],'shaft');if(n1Sensor)dp('d-n1-sensor','electrical-view',nodes['n1-sensor'].cn,nodes['n1-sensor'].en,'n1-sensor');if(n2Sensor)dp('d-n2-sensor','electrical-view',nodes['n2-sensor'].cn,nodes['n2-sensor'].en,'n2-sensor');if(t12Probe)dp('d-t12-probe','electrical-view',nodes['t12-probe'].cn,nodes['t12-probe'].en,'t12-probe');if(t12Lead){const k='t12-leads',d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,t12Lead.ids);d.direct.push(...t12Lead.context);d.ids.push(...t12Lead.context)}if(ffccv)dp('d-ffccv-sensor','electrical-view',nodes['ffccv-sensor'].cn,nodes['ffccv-sensor'].en,'ffccv-sensor');if(egt)dp('d-egt-harness','electrical-view',nodes['egt-harness'].cn,nodes['egt-harness'].en,'egt-harness');if(alt)dp('d-eec-alternator','electrical-view',nodes['eec-alternator'].cn,nodes['eec-alternator'].en,'eec-alternator');if(exciterDetail)dp('d-ignition-exciter','electrical-view',nodes['ignition-exciter'].cn,nodes['ignition-exciter'].en,'ignition-exciter');if(ignLead)dp('d-ignition-lead','electrical-view',nodes['ignition-lead'].cn,nodes['ignition-lead'].en,'ignition-lead');if(pt25Probe)dp('d-pt25-probe','electrical-view',nodes['pt25-probe'].cn,nodes['pt25-probe'].en,'pt25-probe');if(pt25Lead){const k='pt25-leads',d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,pt25Lead.ids);d.direct.push(...pt25Lead.context);d.ids.push(...pt25Lead.context)}dp('d-eec-connectors','electrical-view',nodes['eec-connectors'].cn,nodes['eec-connectors'].en,'eec-connectors');if(eecIdPlug){const d=dp('d-eec-id-plug','electrical-view',nodes['eec-id-plug'].cn,nodes['eec-id-plug'].en,'eec-id-plug',eecIdPlug.ids);d.direct.unshift(...eecIdPlug.context);d.ids.unshift(...eecIdPlug.context)}if(eecMount){const d=dp('d-eec-shock-mounts','electrical-view',nodes['eec-shock-mounts'].cn,nodes['eec-shock-mounts'].en,'eec-shock-mounts',eecMount.ids);d.direct.push(...eecMount.context);d.ids.push(...eecMount.context)}if(eecGround){const d=dp('d-eec-ground-strap','electrical-view',nodes['eec-ground-strap'].cn,nodes['eec-ground-strap'].en,'eec-ground-strap',eecGround.ids);d.direct.push(...eecGround.context);d.ids.push(...eecGround.context)}if(eecCooling){const d=dp('d-eec-cooling-duct','electrical-view',nodes['eec-cooling-duct'].cn,nodes['eec-cooling-duct'].en,'eec-cooling-duct',eecCooling.ids);d.direct.push(...eecCooling.context);d.ids.push(...eecCooling.context)}if(eecCoolingPort){const k='eec-cooling-ports',d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,eecCoolingPort.ids);d.direct.push('eecCoolingDuct',...eecCoolingPort.context.filter(id=>id!=='eecCoolingDuct'));d.ids.push(...eecCoolingPort.context)}if(eecRear){const k='eec-rear-cover',d=display('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,[],'shaft');d.direct.push('eecStudyCover','eecStudyChassis','eecCoolingCasePorts','eecCoolingDuct',...eecRear.all.filter(id=>!['eecStudyCover','eecStudyChassis','eecCoolingCasePorts','eecCoolingDuct'].includes(id)));d.ids.push(...eecRear.all)}if(eecPSS)for(const [v,g] of Object.entries(eecPSS.variants)){const k='eec-pss-'+v,d=dp('d-'+k,'electrical-view',nodes[k].cn,nodes[k].en,k,g.ids);d.direct.push(...g.context);d.ids.push(...g.context)}}
- const dm=display('mount-view','','发动机吊点','Engine Mounts',MountLoadStudy?'mount-hardware':null,MountLoadStudy?MountLoadStudy.allIds:[],'all');
+ const dm=display('mount-view','',globalThis.__cfmWholeMountVisual===true?'发动机安装节':'发动机吊点','Engine Mounts',MountLoadStudy?'mount-hardware':null,MountLoadStudy?MountLoadStudy.allIds:[],'all');
  if(aftLinkGroups)dp('d-mount-aft-link-groups','mount-view',nodes['mount-aft-link-groups'].cn,nodes['mount-aft-link-groups'].en,'mount-aft-link-groups');
  if(forwardMount)dp('d-mount-forward-detail','mount-view',nodes['mount-forward-detail'].cn,nodes['mount-forward-detail'].en,'mount-forward-detail');
  dm.study=!MountLoadStudy;
  for(const p of parts)if(p.id!=='fs'&&!displayOwner[p.id])throw Error('学习索引未归类 '+p.id);
+ // Not a new module or display owner: the tile is an alternate cross-module
+ // view of these same installed observations, in their original whole-engine positions.
+ if(wholeACC){const ids=[...nodes['whole-acc-focus'].ids];displayNodes['acc-focus-view']={key:'acc-focus-view',up:'',cn:'ACC 整机关联',en:'ACC in engine',nav:'whole-acc-focus',thumb:'all',children:[],direct:ids.slice(),ids,alias:true};}
+
  const displayPath=key=>{let a=[];for(let d=displayNodes[key];d;d=displayNodes[d.up])a.unshift(d);return a};
  function displayRoot(st){return st.displayKey?displayPath(st.displayKey)[0]?.key:st.part?displayPath(displayOwner[st.part.id])[0]?.key:({fan:'fan-view',hpc:'hpc-view',combustion:'combustion-view',hpt:'hpt-view',lpt:'lpt-view',gearbox:'drive-view',external:'external-view','mount-hardware':'mount-view','mount-forward-detail':'mount-view','mount-aft-link-groups':'mount-view','eec-connectors':'electrical-view','eec-id-plug':'electrical-view','eec-id-plug-parts':'electrical-view','eec-shock-mounts':'electrical-view','eec-mount-parts':'electrical-view','eec-ground-strap':'electrical-view','eec-ground-parts':'electrical-view'})[path(st.nav)[0]?.key]||''}
  // Save only camera parameters. Returning to a parent must not roll back
@@ -12778,7 +13145,7 @@ const Nav=(()=>{
   const resume=up?parentFrames.get(d.key):null;
   const depth=old&&hpcHierarchyActive(s)?s.hpcHierarchyLevel:
    !old&&s.scope==='all'&&s.view==='explode'?Math.round(300*s.spread):null;
-  const context=!!(s.presentationContext&&old&&branch[0]?.key===displayPath(d.key)[0]?.key&&!accStudy&&!eecConnectors&&!MountLoadStudy);
+  const context=!!(s.presentationContext&&old&&branch[0]?.key===displayPath(d.key)[0]?.key&&!accTopic&&!eecConnectors&&!mountTopic);
   const localHidden=old?new Set(s.hidden):null;
   learningStage(d,depth);
   show(d.nav,p,{view:'solid',context,...opt,display:d.key});
@@ -12790,7 +13157,7 @@ const Nav=(()=>{
   const d=displayNodes[key];if(!d)return;
   if(d.study){showDialog('发动机吊点 · 独立验证','<p>分别观察前后安装节的连接关系。专题尚未并入整机装配。</p><div class="study-jump"><a href="mounts.html#mro/mount-forward-detail/solid">前安装节</a><a href="mounts.html#mro/mount-aft-link-groups/solid">后安装节</a><a href="mounts.html#mro/mount-load-path/solid">载荷路径</a></div><p class="note">离线请解压整套文件，保留同目录的 mounts.html。</p>');return;}
   if(typeof hpcPullArmed!=='undefined')hpcPullArmed=false;
-  goDisplay(d,p,opt)
+  goDisplay(d,p,d.alias&&!p&&opt.context===undefined?{...opt,context:true}:opt)
  }
  const displayAnchor=(k,t)=>'<button data-display="'+k+'">'+t+'</button>';
  function displayCrumbs(d){return '<div class="trail">'+anchor('home','整机')+displayPath(d.key).map(a=>'<i>›</i>'+displayAnchor(a.key,a.cn)).join('')+'</div>'}
@@ -12896,12 +13263,14 @@ const Nav=(()=>{
  function studyLinks(d,p){
   if(p||d.up||s.scope!=='nav'||s.view!=='solid'||hpcHierarchyActive(s))return '';
   const links={
+   ...(WholeElectricalVisual?{'electrical-view':[['electrical.html','eec-connectors','EEC 接口独立教学'],['electrical.html','ignition-exciter','点火激励器独立教学'],['electrical.html','egt-harness','EGT 线束独立教学']]}:{}),
+   ...(globalThis.__cfmWholeMountVisual===true?{'mount-view':[['mounts.html','mount-forward-detail','前安装节独立教学'],['mounts.html','mount-aft-link-groups','后安装节独立教学'],['mounts.html','mount-load-path','安装节与推力杆对照']]}:{}),
    'hpt-view':[['acc-study.html','hptacc-inner','HPTACC 内供气管']],
    'lpt-view':[['acc-study.html','lptacc-install','LPTACC 冷却管']],
    'drive-view':[['acc-study.html','hds-protection','水平传动轴'],['acc-study.html','agb-handcrank','AGB 手摇机构']],
    'external-view':[['electrical.html','eec-connectors','EEC 接口'],['electrical.html','egt-harness','EGT 线束'],['electrical.html','ignition-lead','点火外接线']]
   }[d.key];
-  if(!links||links[0][0]==='acc-study.html'&&accStudy||links[0][0]==='electrical.html'&&eecConnectors)return '';
+  if(!links||links[0][0]==='acc-study.html'&&accTopic||links[0][0]==='electrical.html'&&eecConnectors)return '';
   return '<div class="study-jump">'+links.map(([file,key,label])=>'<a href="'+file+'#mro/'+key+'/solid">'+label+'</a>').join('')+'<small>独立教学专题 · 离线请解压整套文件。使用浏览器返回可回到当前模块。</small></div>'
  }
  function displayPanel(d,p){
@@ -12911,6 +13280,7 @@ const Nav=(()=>{
   const selected=p?(separatorSleeveMode(s,p)?'<p class="note">原中空套筒与支承环独立显示，保留装机相位；零件级位移仅用于教学，真实节流、锁止及配合待核。</p>':ogvObservationMode(s,p)?'<p class="note">原叶片与内平台同一观察身份，内环及围框封严留在原归属。外观/分解及纵剖显示C71内平台和凹口；父组横/局部剖保留既有原几何，单片独显可实际剖切。教学径向位移不是维修拆卸方向。</p>':vbvDoorMode(s,p)?'<p class="note">关闭位的原曲面门；隐藏和分离只用于观察，不表示打开VBV或真实拆卸路径。相邻中间盒内壁始终为独立固定结构。</p>':'')+'<p class="note">已选择：'+p.name+(s.slot>=0?' · 第 '+(segment?nozzleLearningIndex(p,s.slot)+1:s.slot+1)+(segment?' 段':separatorSleeveMode(s,p)?' 个套筒':vbvDoorMode(s,p)?' 扇门':sm61FastenerMode(s,p)?' 件':frontBearingMode(s,p)?' 个滚动体':sacNozzleMode(s,p)?' 件':swirlerMode(s,p)?' 个旋流器':sm55RollerMode(s,p)?' 个滚子':shroudObservationRow(p)?' 件':' 片'):'')+'。学习分组与原维修模块归属分别保留。</p>':'';
   const actual=segment?'<details class="display-record"><summary>零件详情 / 维修归属</summary><p>'+(rear?'SM54 · LPT Stage '+rearStage+' Nozzle / Inner Air Seal':lpt1?'SM53 · HPT Shroud & LPT Stage 1 Nozzle':'SM51 · HPT Nozzle')+'</p><p>'+p.desc+'</p><p>完整段的实物接缝、封严片、冷却结构、适用尺寸和件号待核。</p><div class="nav-record">'+Catalog.record(p)+'</div></details>':p?'<details class="display-record"><summary>零件详情 / 维修归属</summary>'+detail(p)+'</details>':'';
   return '<h2>'+d.cn+'</h2><div class="en">'+d.en+'</div><div class="engchips">'+go('assemble','复原装配')+go('xray',s.xray?'恢复实体':'透明外层',s.xray)+(s.view==='solid'&&s.scope==='nav'&&d.key!=='mount-view'&&d.key!=='d-n1-sensor'&&d.key!=='d-n2-sensor'&&d.key!=='d-t12-probe'&&d.key!=='d-t12-leads'&&d.key!=='d-pt25-probe'?go('context-focus',s.presentationContext?'退出整机参照':'整机半透明参照',!!s.presentationContext):'')+'</div>'+(s.presentationContext?'<p class="note">选中件不透明，其余已显示零件为半透明的整机位置参照。点击其他实体可切换选择，保留相机；退出参照恢复局部观察。</p>':'')+studyLinks(d,p)+selected+(sm52LearningKeys.has(d.key)?'<div class="engchips">'+go('80','80片教学示例',s.count!==76)+go('76','76片个案对照',s.count===76)+'</div><p class="note">两个数量模式的模型实例身份分别记录，不代表可互换真实构型。</p>':'')+hierarchyPanel(d,p)+pullPanel(d,p)+boosterPullPanel(d,p)+fanPullPanel(d,p)+(s.presentationContext&&p?.row&&s.slot>=0&&!teachingInstanceRow(p)&&!segment?'<p class="note">此排尚未完成逐片透明参照验证，当前高亮整排；仍可使用原单片观察。</p>':'')+ (d.key==='d-eec-cooling-ports'?'<p class="note">此为连续L形机箱局部观察区，不是独立制造零件。入口圆孔与排气长区域均为教学形貌；未建立真实格栅孔数、内部通道或安装，原软管端部有意留间隔。</p>':'')+(d.key==='d-t12-probe'?'<p class="note">7B T12位于进气短舱2:30。实机照片可辨短筒与纵向开口区域，图示后端四圆形安装观察位置与接地柱；当前局部教模不代表实际孔槽数量、尺寸、真实减振结构、内部铂元件或装机/维修。两外接电气接口及线束另行观察，未伪造路线。</p>':'')+(d.key==='d-n2-sensor'?'<p class="note">7B N2位于AGB前面9点，双螺栓、三接口。实际参考图呈短柱探头、双耳以及一轴向两侧向接口。局部教模不代表真实安装、孔位、内部感应元件、针脚、气隙、控制或维修分件。</p>':'')+(d.key==='d-n1-sensor'?'<p class="note">7B N1探杆通过4点风扇框架支板，确认两减振环、双螺栓安装及三电气接口。当前局部观察与真实装机隔离：非真实独立拆件、尺寸、孔位、针脚、内部磁性结构、气隙或维修依据；2R喷嘴不在此处建模。</p>':'')+(d.key==='d-eec-rear-cover'?'<p class="note">依据制造商图修正后端盖方位：与FPA相反。两个原稳定ID，旧壳与宽面盖不叠装。隐藏后盖可观察后端开口；没有实际孔系、密封、电路板或维修尺寸。</p>':'')+displayRows(d)+instance+(swirlerMode(s,p)?'<p class="note">20个既有教学旋流器各自保持中空实体、稳定序号和原装机相位。零件级径向展示位移非实物维修路径；真实数量、安装接口与内部流路待核。</p>':'')+(sm55RollerMode(s,p)?'<p class="note">滚子主体与两个端面同一模型编号，保持架与滚道独立。21/19为现有教学模型数量，径向位移非实物维修路径。选整列可恢复原整组观察。</p>':'')+(lptRotorObserved(p)&&d.key===lptRotorRoot(p)?'<p class="note">'+(p.id.startsWith('los')?lptRotorCount(p)+'段原模型外静子封严，基体和衬层同件观察。':'叶身、根部、平台及同编号叶冠共同观察与显隐；保留各自目录ID，不代表叶冠可拆。')+'</p>':'')+(stator?'<p class="note">单片操作保留整排共用环。序号仅用于模型定位，实际分段和拆装方式待核。</p>':'')+(vane?'<p class="note">单片观察仅使用实际叶身网格；可选择、透明参照及教学隐藏。共有外环、内环与可磨耗层仍属整排。不表示实机可单片拆卸。</p>':'')+actual+
+   (d.alias?'<p class="note">沿右侧管路观察两只控制阀。金色为高压侧，银蓝色为低压侧。点选名称可单独突出显示，眼睛按钮可隐藏或恢复。外形与走管为教学近似，接口和安装尺寸待核。</p>':'')+
    (d.key==='d-fan-root-package'||d.key==='d-fan-disc'?'<p class="note">盘体与盘缘槽间实体是一件风扇盘，不按24个观察区拆件。独立叶片含专属叶根；叶间平台、示例改型完整垫片和下方垫块各自独立选择。编号仅为模型内序号，不是实机件号或配对依据；真实适用性、配合和拆装待核。</p>':'')+
    (d.key.startsWith('d-hpc-spool')?'<p class="note">盘腹模型分区随一体转鼓展示，不代表独立可拆件。</p>':'')+
    (d.key.startsWith('d-eec-pss-')?'<p class="note">非PMUX与PMUX互斥，不同时装机。P0通气塞不是外接软管；两个可选接口的PS13/P25对应序位未核。板及接头为外部观察体，不表示真实内部歧管、尺寸或维修步骤。</p>':'')+(d.key==='d-eec-cooling-duct'?'<p class="note">本专题仅观察进气冷却软管的可辨弯段。端部与机箱有意留间隙；真实孔位、接口形状、安装路径、出口和冷却腔待核。非实机装配与维修依据。</p>':'')+'<p class="note">此为学习视图分组。原维修模块目录与已验证实体不变；分组、实例编号和爆炸距离不代表实物拆卸顺序。</p>'+anchor(d.nav,'原维修/关联目录');
@@ -14445,8 +14815,8 @@ function scopeTo(k){
  fit();update()
 }
 function makeTiles(){
- const mini={home:'整机','fan-view':'Fan','booster-view':'Booster / FF','hpc-view':'HPC','combustion-view':'燃烧室','hpt-view':'HPT','lpt-view':'LPT','trf-view':'TRF','drive-view':'传动','external-view':'附件','mount-view':'吊点','electrical-view':'电气'};
- for(let k of ['home',...Nav.displayRoots]){
+ const mini={home:'整机','fan-view':'Fan','booster-view':'Booster / FF','hpc-view':'HPC','combustion-view':'燃烧室','hpt-view':'HPT','lpt-view':'LPT','trf-view':'TRF','drive-view':'传动','external-view':'附件','mount-view':'吊点','electrical-view':'电气','acc-focus-view':'ACC'};
+ for(let k of ['home',...(Nav.displayNodes['acc-focus-view']?['acc-focus-view']:[]),...Nav.displayRoots]){
   const d=Nav.displayNodes[k],m=d?.thumb||'all';
   const b=document.createElement('button');b.className='tile';if(d)b.dataset.display=k;else b.dataset.node=k;
   const title=d?.study?d.cn+' · 专题':d?.cn||'整机',en=d?.en||'Engine';
@@ -15944,7 +16314,7 @@ async function init(){
   }
   function readHash(){
    if(modal.open)modal.close();
-   const dir=location.hash.slice(1)||(MountLoadStudy?'mro/mount-aft-links/solid':'');
+   const dir=location.hash.slice(1)||(MountLoadStudy&&globalThis.__cfmWholeMountVisual!==true?'mro/mount-aft-links/solid':'');
    if(Nav.parse(dir))return;
    if(!dir&&s.nav)return Nav.home();
    if(s.nav){s=state={...defaultState(),labels:s.labels};setInactive()}
@@ -15978,6 +16348,7 @@ async function init(){
    if(electrics){
     const k=electrics[2]||'right';
     setMode('structure');
+    if(WholeElectricalVisual&&k==='solo'){Nav.showDisplay(electrics[1]==='eec'?'d-installed-eec':'d-installed-exciters',null,{view:'solid'});pose('right');s.yaw=2.69;s.el=.21;return update()}
     s.part=byId[electrics[1]];s.module=s.part.m;
     s.scope=k==='solo'?'part':'all';
     s.view=k==='section'?'half':k==='explode'?'explode':'solid';
