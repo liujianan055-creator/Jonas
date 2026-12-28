@@ -15,13 +15,14 @@ module.exports=async function checkACC(p,mobile){
     focus:presentationFocus(s)?.ids.size,selected:viewportPick?.p?.id||null,hidden:[...s.hidden],
     pose:[s.yaw,s.el,s.zoom,s.panX,s.panY],context:s.presentationContext};
  });
- await settle();
+ await settle();await p.waitForLoadState('networkidle');
  const entry='#moduleList [data-display="acc-focus-view"]';
  assert.equal(await p.locator(entry).count(),1);
  assert.equal(await p.locator('#moduleList .tile').nth(1).getAttribute('data-display'),'acc-focus-view');
  await tap('#views [data-view=solid]');await tap(entry);
  const hash=new URL(p.url()).hash;
  assert.equal(hash,'#mro/whole-acc-focus/solid/display-acc-focus-view/context');
+ await p.waitForLoadState('networkidle');await p.waitForTimeout(600);
  await p.reload();await settle();
  const base=await read();
  assert(base.context&&base.focus===20,JSON.stringify(base));
