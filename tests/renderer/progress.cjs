@@ -76,4 +76,7 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
    await host.close()
   }finally{server.close()}
  } finally {await browser.close()}
+ if(process.env.GITHUB_REF_NAME==='candidate/engine-single-v1111'){
+  for(const FORMAT of ['desktop','phone'])require('node:child_process').execFileSync(process.execPath,[require('node:path').join(__dirname,'controls.cjs'),'index.html'],{stdio:'inherit',env:{...process.env,FORMAT}});
+ }
 })().catch(e=>{console.error(e);process.exitCode=1})

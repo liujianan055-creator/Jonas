@@ -25,6 +25,13 @@ const mobile=process.env.FORMAT==='phone';
   p.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
   p.on('requestfailed',r=>failed.push([r.url().slice(0,120),r.failure()?.errorText]));
   p.on('pageerror',e=>errors.push(e.message));
+  // A new navigation can otherwise cancel the previous page's local blob workers.
+  const idle=async()=>{
+   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam&&!drag&&!fastMode&&!queued&&!timer);
+   await p.evaluate(()=>new Promise(resolve=>typeof requestIdleCallback==='function'?requestIdleCallback(()=>resolve(),{timeout:1300}):setTimeout(resolve,160)));
+   await p.waitForLoadState('networkidle');
+   await p.waitForTimeout(650);
+  };
   const current=async topic=>{
    const url=new URL(p.url());
    assert.equal(url.protocol,'file:');
@@ -35,11 +42,12 @@ const mobile=process.env.FORMAT==='phone';
   };
   const model=async (topic,nav)=>{
    await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam&&(EngineRenderer.active?EngineRenderer.testIds():lastPick)?.some(Boolean));
-   await current(topic);
+   await idle();await current(topic);
    if(nav)assert.equal(await p.evaluate(()=>s.nav),nav);
    const before=await p.evaluate(()=>s.zoom);
    await p.locator('#in').click();
    await p.waitForFunction(z=>s.zoom!==z,before);
+   await idle();
    console.log('MODEL_PASS',topic,await p.evaluate(()=>[s.nav,s.view,s.zoom,EngineRenderer.active]));
   };
   const menu=async index=>{
@@ -50,6 +58,8 @@ const mobile=process.env.FORMAT==='phone';
    const url=await links.nth(index).getAttribute('href');
    await Promise.all([p.waitForURL(v=>v.pathname===new URL(url).pathname&&v.search===new URL(url).search),links.nth(index).click()]);
   };
+  await p.goto(u);await model('index');assert.equal(await p.evaluate(()=>limits(s).vis.filter(x=>x.id==='engineIdentificationVisual').length),1);assert.equal(await p.evaluate(()=>Nav.displayNodes['acc-focus-view'].ids.length),20);assert.equal(await p.evaluate(()=>limits(s).vis.filter(x=>x.id.startsWith('egtExterior')).length),4);assert.equal(await p.evaluate(()=>limits(s).vis.filter(x=>x.id==='oilClogExteriorVisual').length),1);assert.equal(await p.evaluate(()=>limits(s).vis.filter(x=>x.id==='n1ExteriorVisual').length),1);assert.equal(await p.evaluate(()=>limits(s).vis.filter(x=>x.id==='fftExteriorVisual').length),1);assert.equal(await p.evaluate(()=>limits(s).vis.filter(x=>x.id==='hmuExteriorVisual').length),1);assert.equal(await p.evaluate(()=>limits(s).vis.filter(x=>x.id==='alternatorExteriorVisual').length),1);assert.equal(await p.evaluate(()=>limits(s).vis.filter(x=>x.id==='n2ExteriorVisual').length),1);
+  await require('./acc-installed.cjs')(p,mobile);
   await p.goto(u);await model('index');
   for(const [i,topic,nav] of [[2,'mounts','mount-aft-link-groups'],[3,'stator','hpc-rear-casing-seats'],[4,'acc-study','hptacc-inner'],[5,'electrical','eec-connectors'],[0,'index',null]]){
    await menu(i);await model(topic,nav);
@@ -65,10 +75,15 @@ const mobile=process.env.FORMAT==='phone';
   await p.locator('#open3d').click();await model('index','fan');assert.equal(await p.evaluate(()=>s.view),'half');
   console.log('COMPARE_AND_RETURN_PASS');
   await p.goto(u+'?renderer=cpu');
-  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam);
+  await idle();
   await p.locator('#moduleList [data-display="mount-view"]').click();
-  const mount=p.locator('#dialog a').filter({hasText:'前安装节'}).first();
+  const mount=p.locator('#panel a').filter({hasText:'前安装节独立教学'}).first();
   await mount.click();await model('mounts','mount-forward-detail');
+  await p.goto(u+'?renderer=cpu');
+  await idle();
+  await p.locator('#moduleList [data-display="electrical-view"]').click();
+  const electrical=p.locator('#panel a').filter({hasText:'EEC 接口独立教学'}).first();
+  await electrical.click();await model('electrical','eec-connectors');
   assert.equal(fs.readdirSync(temp).length,1);
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);assert.deepEqual(failed,[]);
   console.log('COMPLETE_OFFLINE_PASS',channel||'mobile',JSON.stringify({network,errors,failed}));
