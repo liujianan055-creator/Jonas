@@ -12769,6 +12769,13 @@ for(const code of ['3B','3R']){
 
 </script><script>"use strict";
 const defaultState=()=>({mode:'structure',view:'partial',halfSide:'left',fanCut:false,angle:121,plane:2.54,spread:.52,yaw:-.57,el:.208,zoom:1,panX:0,panY:0,hidden:new Set(),casing:true,module:null,part:null,scope:'all',ph1:0,ph2:0,spool:'both',spin:false,stage:0,flow:'all',frontOil:false,fwd:0,fLens:"core",fStep:0,fOne:false,fLayer:0,fDrive:"engine",fSeal:"all",fBolt:false,fCutOnly:false,vbv:false,labels:true,focus:null});
+// Whole-engine landing/explicit reset: show the existing exterior in its own
+// assembly context. Keep the legacy defaultState for saved routes and studies.
+function wholeExteriorHome(st){
+ if(globalThis.__cfmWholeACCFeedVisual===true&&globalThis.__cfmWholeMountVisual===true)
+  Object.assign(st,{view:'solid',yaw:3.4,el:.23});
+ return st;
+}
 let E,buffer,state=defaultState(),lastPick,cam,heap,workspace;
 const bladesOnly=p=>p?.row&&p.row.kind!=='strut';
 const isolate=st=>st.scope==='blade'||st.scope==='part'||st.scope==='sample3';
@@ -17106,7 +17113,7 @@ const Nav=(()=>{
   const restore=!clear&&s.displayKey&&parentFrames.get('home');
   parentFrames.clear();learningStage(null);learningResetMotion();
   reset();try{history.replaceState(null,'',location.pathname+location.search)}catch{}
-  fit();if(restore)Object.assign(s,restore);update()
+  fit();if(restore)Object.assign(s,restore);else wholeExteriorHome(s);update()
  }
  function show(key,p=null,opt={}){
   if(key==='home')return home();
