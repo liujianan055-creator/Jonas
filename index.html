@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b111a">
 <title>CFM56-7B · 三维发动机图谱</title>
-<script>globalThis.__cfmWholeLPTACCVisual=true;globalThis.__cfmLPTACCStudy=true;globalThis.__cfmHPTACCStudy=true;globalThis.__cfmMountStudy=true;globalThis.__cfmWholeMountVisual=true;globalThis.__cfmWholeForwardMountVisual=true;globalThis.__cfmWholeElectricalVisual=true;globalThis.__cfmWholeN2ExteriorVisual=true;globalThis.__cfmWholeAlternatorExteriorVisual=true;globalThis.__cfmWholeHMUExteriorVisual=true;globalThis.__cfmWholeHMUArtReuse=true;globalThis.__cfmWholeFFTExteriorVisual=true;globalThis.__cfmWholeN1ExteriorVisual=true;globalThis.__cfmWholeOilClogVisual=true;globalThis.__cfmWholeEGTExteriorVisual=true;globalThis.__cfmWholeIdentificationVisual=true;globalThis.__cfmWholeACCFeedVisual=true;</script>
+<script>globalThis.__cfmWholeLPTACCVisual=true;globalThis.__cfmLPTACCStudy=true;globalThis.__cfmHPTACCStudy=true;globalThis.__cfmMountStudy=true;globalThis.__cfmWholeMountVisual=true;globalThis.__cfmWholeForwardMountVisual=true;globalThis.__cfmWholeAftHangerArt=true;globalThis.__cfmWholeElectricalVisual=true;globalThis.__cfmWholeN2ExteriorVisual=true;globalThis.__cfmWholeAlternatorExteriorVisual=true;globalThis.__cfmWholeHMUExteriorVisual=true;globalThis.__cfmWholeHMUArtReuse=true;globalThis.__cfmWholeFFTExteriorVisual=true;globalThis.__cfmWholeN1ExteriorVisual=true;globalThis.__cfmWholeOilClogVisual=true;globalThis.__cfmWholeEGTExteriorVisual=true;globalThis.__cfmWholeIdentificationVisual=true;globalThis.__cfmWholeACCFeedVisual=true;</script>
 <style>*{box-sizing:border-box}
 :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;color-scheme:dark;color:#ecf3fc;background:#090f16;--outline:#283645;--faded:#98adbf;--active:#60e4d2;--panel:#101923;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 body{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;gap:7px;align-items:center;justify-content:center;border:0;background:transparent;padding:0 11px;min-height:38px;border-radius:8px;cursor:pointer;white-space:nowrap;font-size:14px;color:#b8c8d9;transition:background .12s,color .12s,border-color .12s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button[aria-pressed=true],button.active{color:var(--active);background:#153337}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--active);outline-offset:-1px}
@@ -4988,7 +4988,60 @@ const MountLoadStudy=globalThis.__cfmMountStudy===true?(()=>{
  const evener=make('trf','mountAEvener','平衡横梁','Aft mount evener bar','两根长推力杆的后端分别接到平衡横梁两侧。横梁外形沿用教学表示。');
  const forks=make('trf','mountAForks','后框架四处叉耳','Turbine rear frame clevis locations','每处成对叉耳夹住一条短连杆的下端眼。叉耳底座仍贴在当前后框架教学外壳，耳形和孔位不代表实物。');
  const pins=make('trf','mountAPins','四个连接销（示意组）','Four lower joining pins (schematic)','每个示意销穿过一对叉耳及一条短连杆的下端眼。未按实机描绘销头、锁紧、螺母或配合。');
- box(a,ice,aftX,.970,0,.149,.046,.248,{mountRole:'upper'});
+ const oldAftHanger=box(a,ice,aftX,.970,0,.149,.046,.248,{mountRole:'upper'});
+ // D369: original, non-functional sculpted teaching exterior for the old
+ // hanger display region. The uneven plate-like outer contour differentiates
+ // it visually from a box. No real dimensions, interfaces, hole patterns,
+ // load-bearing construction or installation data inferred. All coordinates
+ // are confined to the pre-existing artwork box, not a physical fit claim.
+ if(globalThis.__cfmWholeAftHangerArt===true){
+  const src=oldAftHanger.g.v,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<src.length;i+=7)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],src[i+j]);hi[j]=Math.max(hi[j],src[i+j])}
+  const q=p=>p.map((v,i)=>lo[i]+(hi[i]-lo[i])*(v+1)*.5);
+  const slices=[
+   [-1,.57,-.24,-.86,.31],[-.91,.72,-.17,-.98,.36],[-.78,.81,-.10,-1,.48],
+   [-.55,.89,-.04,-1,.59],[-.42,1,0,-1,.96],[-.15,.95,.02,-1,1],[.19,.94,.03,-1,1],
+   [.38,.92,.04,-1,.91],[.48,.79,.16,-1,.59],[.69,.84,.10,-1,.47],[.88,.73,.18,-.98,.38],[1,.51,.29,-.86,.25]
+  ];
+  function form(low){
+   const g=mesh(),rings=[];
+   const lerpS=(a,b,t)=>a.map((v,j)=>lerp(v,b[j],t));
+   function ring([z,w,x0,y0,y1]){
+    const d=y1-y0,bottom=x0,top=x0+.025*w;
+    // An original flared lower silhouette and broad raised upper surface
+    // form one generic sculpted display body, without copying the drawing
+    // or suggesting an actual interface, opening or independent hardware.
+    const pts=[[top+.67*w,y1],[top-.70*w,y1],[x0-.83*w,y1-.15*d],[x0-.90*w,y0+.53*d],
+     [x0-w,y0+.46*d],[x0-w,y0+.17*d],[x0-.90*w,y0],[x0+.90*w,y0],[x0+w,y0+.17*d],
+     [x0+w,y0+.46*d],[x0+.92*w,y0+.53*d],[x0+.82*w,y1-.15*d]];
+    // Tiny authored bevels against the flat upper and lower faces; these
+    // belong only to this low-detail visual form, not a manufactured edge.
+    const ring=[];
+    for(let j=0;j<pts.length;j++){
+     const prev=pts[(j+pts.length-1)%pts.length],v=pts[j],next=pts[(j+1)%pts.length];
+     if(low)ring.push(q([...v,z]));else {
+      for(const [a,b,t] of [[prev,v,.83],[v,v,0],[v,next,.17]])ring.push(q([lerp(a[0],b[0],t),lerp(a[1],b[1],t),z]));
+     }
+    }
+    return ring
+   }
+   for(let i=0;i<slices.length;i++){
+    if(i&&!low)rings.push(ring(lerpS(slices[i-1],slices[i],.5)));
+    rings.push(ring(slices[i]));
+   }
+   const tri=(a,b,c,direction)=>{
+    const u=b.map((v,j)=>v-a[j]),v=c.map((x,j)=>x-a[j]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=hypot(...N);
+    if(!(len>1e-12))throw Error('Aft teaching contour degenerate');
+    const n=N.map(x=>x/len),k=g.v.length/7;
+    if(direction!==0&&n[2]*direction<0){[b,c]=[c,b];for(let j=0;j<3;j++)n[j]*=-1}
+    for(const p of [a,b,c])vert(g,...p,...n);g.t.push(k,k+1,k+2)
+   };
+   for(let i=1;i<rings.length;i++){const A=rings[i-1],B=rings[i];for(let j=0;j<A.length;j++){const k=(j+1)%A.length;tri(A[j],A[k],B[k],0);tri(A[j],B[k],B[j],0)}}
+   for(const [A,dir] of [[rings[0],-1],[rings.at(-1),1]]){const c=A[0].map((_,j)=>A.reduce((s,p)=>s+p[j],0)/A.length);for(let k=0;k<A.length;k++)tri(c,A[k],A[(k+1)%A.length],dir)}
+   return g
+  }
+  oldAftHanger.g=form(false);oldAftHanger.low=form(true);oldAftHanger.wholeAftHangerArt=true
+ }
  axisRod(evener,brass,[beam[0],beam[1],-.159],[beam[0],beam[1],.159],.026,.026,'evener');
  // Closed through-bored rings, all drawn from the same local study axis.
  function eye(p,col,local,center,bore,outer,span,role){
