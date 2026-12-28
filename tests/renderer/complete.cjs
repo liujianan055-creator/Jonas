@@ -80,6 +80,14 @@ const mobile=process.env.FORMAT==='phone';
   assert(labelPick.pixels>0&&labelPick.blocked===0&&labelPick.pos&&labelPick.labels>0,JSON.stringify(labelPick));
   if(mobile)await p.touchscreen.tap(labelPick.pos.x,labelPick.pos.y);else await p.mouse.click(labelPick.pos.x,labelPick.pos.y);await idle();
   assert.equal(await p.evaluate(()=>viewportPick?.p?.id),'mountA');
+  // D380: selecting the part must not open a panel over the actual model.
+  const selectedDock=()=>p.evaluate(()=>{const b=$('viewportSelection'),c=canvas.getBoundingClientRect(),r=b.getBoundingClientRect(),ids=lastPick,idx=byId.mountA.index;let n=0,blocked=0;
+   for(let i=0;i<ids.length;i++)if((ids[i]>>>12)===idx){n++;const x=c.left+(i%canvas.width+.5)*c.width/canvas.width,y=c.top+(Math.floor(i/canvas.width)+.5)*c.height/canvas.height;if(b.contains(document.elementFromPoint(x,y)))blocked++}
+   return {n,blocked,docked:b.classList.contains('docked'),hidden:b.hidden,inert:$('views').inert,overlap:Math.max(0,Math.min(c.right,r.right)-Math.max(c.left,r.left))*Math.max(0,Math.min(c.bottom,r.bottom)-Math.max(c.top,r.top)),selected:viewportPick?.p?.id,pose:[s.yaw,s.el,s.zoom,s.panX,s.panY,cam.sc,cam.dx,cam.dy,c.width,c.height]}});
+  const dock=await selectedDock();assert(dock.docked&&!dock.hidden&&dock.inert&&dock.overlap===0&&dock.blocked===0&&dock.n===labelPick.pixels,JSON.stringify(dock));
+  await p.locator('[data-pickdock=views]').click();await idle();const viewTool=await selectedDock();assert(viewTool.hidden&&!viewTool.inert&&viewTool.selected==='mountA');assert.deepEqual(viewTool.pose,dock.pose);
+  await p.locator('#viewportSelectionOpen').click();await idle();assert.deepEqual(await selectedDock(),dock);
+  console.log('D380_WHOLE_SELECTION_DOCK_PASS',JSON.stringify(dock));
   await p.locator('[data-pickaction=hide]').click();await idle();assert(await p.evaluate(()=>s.hidden.has('mountA')));
   await p.locator('[data-pickaction=hide]').click();await idle();assert(!(await p.evaluate(()=>s.hidden.has('mountA'))));
   await p.locator('[data-pickaction=clear]').click();await idle();

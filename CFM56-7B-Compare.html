@@ -549,6 +549,8 @@ header .brand small{font:13px var(--mono);color:#80cfc5}
 #viewportSelection.docked{position:absolute;inset:0 7px 0;width:auto;max-width:none;display:flex;align-items:center;gap:5px;padding:3px 4px;box-shadow:none;border-radius:10px;background:#0e1823;overflow:hidden}
 #viewportSelection.docked .pick-head{flex:0 0 auto;min-width:0;gap:3px!important;max-width:46%}
 #viewportSelection.docked [data-pickname]{flex:0 1 auto;min-width:42px;max-width:clamp(42px,16vw,110px);font-size:12px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+/* Wide whole-engine selection can show the full part name without covering model pixels. */
+#viewportSelection.docked.whole-wide-dock [data-pickname]{max-width:min(33vw,340px);font-size:13px}
 #viewportSelection.docked button{min-height:34px;height:34px;font-size:12px;padding-inline:7px}
 #viewportSelection.docked button[data-pickdock=views]{border-color:#39636a;color:var(--active)}
 #viewportSelection.docked button[data-pickaction=clear]{min-width:26px;padding:0;font-size:18px}
