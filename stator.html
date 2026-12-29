@@ -14263,12 +14263,14 @@ const Engineering=(()=>{
  }
  function groupOf(id){return Object.keys(candidates).find(k=>candidates[k].includes(id))}
  const index=new Map(parts.map(p=>[p.id,{p,mm:maintenance(p),sys:systems(p),group:groupOf(p.id)}]));
+ // Search aliases for the owner's terminology; no new part, geometry or route.
+ const userAliases=Object.freeze({mountF:'前吊点 发动机吊点',mountA:'后吊点 发动机吊点',accHighValve:'HPTCCV',accLowValve:'LPTCCV'});
  function lookup(mode,text='',filter=''){
   const words=text.toLowerCase().replace(/sm\s*[- ]?\s*(\d\d)/g,'sm$1').trim().split(/\s+/);
   return parts.filter(p=>{
    const d=index.get(p.id);
    if(mode==='llp'&&(!d.group||filter&&filter!==d.group))return false;
-   const terms=[Catalog.tree.get(p.id).words,p.id,...Nav.route(p).flatMap(n=>[n.cn,n.en]),...d.mm,d.sys,d.group||'',d.group?'llp 候选':''].join(' ').toLowerCase();
+   const terms=[Catalog.tree.get(p.id).words,p.id,...Nav.route(p).flatMap(n=>[n.cn,n.en]),...d.mm,d.sys,d.group||'',d.group?'llp 候选':'',userAliases[p.id]||''].join(' ').toLowerCase();
    return words.every(t=>t===('@'+p.id).toLowerCase()||(!t.startsWith('@')&&terms.includes(t)))
   })
  }
