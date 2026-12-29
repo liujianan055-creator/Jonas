@@ -17553,7 +17553,7 @@ const Nav=(()=>{
   finish()
  }
  // Existing exterior observation IDs use the normal whole-engine viewing preset.
- const exteriorWorldPart=()=>globalThis.__cfmWholeACCFeedVisual===true&&globalThis.__cfmWholeMountVisual===true&&globalThis.__cfmIndependentStudyPage!==true&&((s.nav==='mount-hardware'&&['mountF','mountA'].includes(s.part?.id))||(s.nav==='acc-high-installed'&&s.part?.id==='accHighValve')||(s.nav==='acc-low-installed'&&s.part?.id==='accLowValve'));
+ const exteriorWorldPart=()=>globalThis.__cfmWholeACCFeedVisual===true&&globalThis.__cfmWholeMountVisual===true&&globalThis.__cfmIndependentStudyPage!==true&&((s.nav==='mount-hardware'&&['mountF','mountA'].includes(s.part?.id))||(s.nav==='acc-high-installed'&&s.part?.id==='accHighValve')||(s.nav==='acc-low-installed'&&s.part?.id==='accLowValve')||(WholeElectricalVisual&&['external','installed-electrical','installed-eec','installed-exciters'].includes(s.nav)&&[...WholeElectricalVisual.eec,...WholeElectricalVisual.exciters].includes(s.part?.id)));
  function finish(){
   if(s.view==='cross'){
    const {lo,hi}=limits(s);

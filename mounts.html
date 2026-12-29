@@ -13789,7 +13789,7 @@ const Nav=(()=>{
   finish()
  }
  // Existing exterior observation IDs use the normal whole-engine viewing preset.
- const exteriorWorldPart=()=>globalThis.__cfmWholeACCFeedVisual===true&&globalThis.__cfmWholeMountVisual===true&&globalThis.__cfmIndependentStudyPage!==true&&((s.nav==='mount-hardware'&&['mountF','mountA'].includes(s.part?.id))||(s.nav==='acc-high-installed'&&s.part?.id==='accHighValve')||(s.nav==='acc-low-installed'&&s.part?.id==='accLowValve'));
+ const exteriorWorldPart=()=>globalThis.__cfmWholeACCFeedVisual===true&&globalThis.__cfmWholeMountVisual===true&&globalThis.__cfmIndependentStudyPage!==true&&((s.nav==='mount-hardware'&&['mountF','mountA'].includes(s.part?.id))||(s.nav==='acc-high-installed'&&s.part?.id==='accHighValve')||(s.nav==='acc-low-installed'&&s.part?.id==='accLowValve')||(WholeElectricalVisual&&['external','installed-electrical','installed-eec','installed-exciters'].includes(s.nav)&&[...WholeElectricalVisual.eec,...WholeElectricalVisual.exciters].includes(s.part?.id)));
  function finish(){
   if(s.view==='cross'){
    const {lo,hi}=limits(s);
@@ -15096,7 +15096,7 @@ const theme={structure:'整机结构',air:'气流路径',oil:'滑油循环',powe
 const views={solid:'外观',partial:'局部剖',half:'纵剖',cross:'横剖',explode:'分解'};
 const poses={iso:['斜视',-.57,.208],side:['发动机左侧',0,0],right:['发动机右侧',PI,0],front:['正前方',-PI/2,0],rear:['正后方',...EngineFrame.aftLookingForward],above:['俯视',0,PI/2-.001],below:['仰视',0,-PI/2+.001]};
 function controls(map,key){return Object.entries(map).map(([k,v])=>'<button data-'+key+'="'+k+'">'+(art[k]?icon(k):'')+(Array.isArray(v)?v[0]:v)+'</button>').join('')}
-$('modes').innerHTML='<strong>关联装配</strong><div><button data-node="front-sump">前油腔装配</button><button data-node="frame-flow">框架流道</button><button data-node="n2-joint">高压转子</button><button data-node="lube">润滑组件</button><button data-node="external">外围件</button></div><strong>系统与局部学习</strong><div>'+controls(theme,'mode')+'<button id="llpToggle" aria-label="LLP 寿命限制件">LLP 候选</button></div>'+(typeof embeddedWasm==='undefined'?'<a class="compareLink" href="compare.html">新旧同视角对照　›</a><a class="compareLink" href="stations.html#hptblade">参考模型轴向比例　›</a>':'');
+$('modes').innerHTML='<strong id="releaseSnapshot">快照 D401 · 2026-12-29</strong><strong>关联装配</strong><div><button data-node="front-sump">前油腔装配</button><button data-node="frame-flow">框架流道</button><button data-node="n2-joint">高压转子</button><button data-node="lube">润滑组件</button><button data-node="external">外围件</button></div><strong>系统与局部学习</strong><div>'+controls(theme,'mode')+'<button id="llpToggle" aria-label="LLP 寿命限制件">LLP 候选</button></div>'+(typeof embeddedWasm==='undefined'?'<a class="compareLink" href="compare.html">新旧同视角对照　›</a><a class="compareLink" href="stations.html#hptblade">参考模型轴向比例　›</a>':'');
 function setupMaterial(){
  const label=document.createElement('strong');label.textContent='结构配色';
  const row=document.createElement('div');row.id='materialOptions';
