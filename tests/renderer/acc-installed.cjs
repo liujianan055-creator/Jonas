@@ -16,6 +16,18 @@ module.exports=async function checkACC(p,mobile){
     pose:[s.yaw,s.el,s.zoom,s.panX,s.panY],context:s.presentationContext};
  });
  await settle();await p.waitForLoadState('networkidle');
+ // Verify installed parts before using any special view or changing the camera.
+ const installed=await p.evaluate(()=>{
+  const ids=EngineRenderer.active?EngineRenderer.testIds():lastPick;
+  return ['accHighValve','accLowValve'].map(id=>{
+   const obj=byId[id];let n=0;
+   for(const i of ids)if((i>>>12)===obj.index)n++;
+   return [id,n,obj.items.filter(b=>b.accHousing&&b.low?.t.length&&b.g.t.length).length,s.view]
+  })
+ });
+ for(const [id,n,meshes,view] of installed)assert(n>0&&meshes>=16&&view==='solid',JSON.stringify([id,n,meshes,view]));
+ assert.notEqual(installed[0][2],installed[1][2]);
+ console.log('ACC_HOUSINGS_ON_ENTRY_PASS',JSON.stringify(installed));
  const entry='#moduleList [data-display="acc-focus-view"]';
  assert.equal(await p.locator(entry).count(),1);
  assert.equal(await p.locator('#moduleList .tile').nth(1).getAttribute('data-display'),'acc-focus-view');
