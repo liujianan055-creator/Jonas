@@ -549,6 +549,8 @@ header .brand small{font:13px var(--mono);color:#80cfc5}
 #viewportSelection.docked{position:absolute;inset:0 7px 0;width:auto;max-width:none;display:flex;align-items:center;gap:5px;padding:3px 4px;box-shadow:none;border-radius:10px;background:#0e1823;overflow:hidden}
 #viewportSelection.docked .pick-head{flex:0 0 auto;min-width:0;gap:3px!important;max-width:46%}
 #viewportSelection.docked [data-pickname]{flex:0 1 auto;min-width:42px;max-width:clamp(42px,16vw,110px);font-size:12px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+/* Wide whole-engine selection can show the full part name without covering model pixels. */
+#viewportSelection.docked.whole-wide-dock [data-pickname]{max-width:min(33vw,340px);font-size:13px}
 #viewportSelection.docked button{min-height:34px;height:34px;font-size:12px;padding-inline:7px}
 #viewportSelection.docked button[data-pickdock=views]{border-color:#39636a;color:var(--active)}
 #viewportSelection.docked button[data-pickaction=clear]{min-width:26px;padding:0;font-size:18px}
@@ -10850,7 +10852,60 @@ const MountLoadStudy=globalThis.__cfmMountStudy===true?(()=>{
  const evener=make('trf','mountAEvener','平衡横梁','Aft mount evener bar','两根长推力杆的后端分别接到平衡横梁两侧。横梁外形沿用教学表示。');
  const forks=make('trf','mountAForks','后框架四处叉耳','Turbine rear frame clevis locations','每处成对叉耳夹住一条短连杆的下端眼。叉耳底座仍贴在当前后框架教学外壳，耳形和孔位不代表实物。');
  const pins=make('trf','mountAPins','四个连接销（示意组）','Four lower joining pins (schematic)','每个示意销穿过一对叉耳及一条短连杆的下端眼。未按实机描绘销头、锁紧、螺母或配合。');
- box(a,ice,aftX,.970,0,.149,.046,.248,{mountRole:'upper'});
+ const oldAftHanger=box(a,ice,aftX,.970,0,.149,.046,.248,{mountRole:'upper'});
+ // D369: original, non-functional sculpted teaching exterior for the old
+ // hanger display region. The uneven plate-like outer contour differentiates
+ // it visually from a box. No real dimensions, interfaces, hole patterns,
+ // load-bearing construction or installation data inferred. All coordinates
+ // are confined to the pre-existing artwork box, not a physical fit claim.
+ if(globalThis.__cfmWholeAftHangerArt===true){
+  const src=oldAftHanger.g.v,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<src.length;i+=7)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],src[i+j]);hi[j]=Math.max(hi[j],src[i+j])}
+  const q=p=>p.map((v,i)=>lo[i]+(hi[i]-lo[i])*(v+1)*.5);
+  const slices=[
+   [-1,.57,-.24,-.86,.31],[-.91,.72,-.17,-.98,.36],[-.78,.81,-.10,-1,.48],
+   [-.55,.89,-.04,-1,.59],[-.42,1,0,-1,.96],[-.15,.95,.02,-1,1],[.19,.94,.03,-1,1],
+   [.38,.92,.04,-1,.91],[.48,.79,.16,-1,.59],[.69,.84,.10,-1,.47],[.88,.73,.18,-.98,.38],[1,.51,.29,-.86,.25]
+  ];
+  function form(low){
+   const g=mesh(),rings=[];
+   const lerpS=(a,b,t)=>a.map((v,j)=>lerp(v,b[j],t));
+   function ring([z,w,x0,y0,y1]){
+    const d=y1-y0,bottom=x0,top=x0+.025*w;
+    // An original flared lower silhouette and broad raised upper surface
+    // form one generic sculpted display body, without copying the drawing
+    // or suggesting an actual interface, opening or independent hardware.
+    const pts=[[top+.67*w,y1],[top-.70*w,y1],[x0-.83*w,y1-.15*d],[x0-.90*w,y0+.53*d],
+     [x0-w,y0+.46*d],[x0-w,y0+.17*d],[x0-.90*w,y0],[x0+.90*w,y0],[x0+w,y0+.17*d],
+     [x0+w,y0+.46*d],[x0+.92*w,y0+.53*d],[x0+.82*w,y1-.15*d]];
+    // Tiny authored bevels against the flat upper and lower faces; these
+    // belong only to this low-detail visual form, not a manufactured edge.
+    const ring=[];
+    for(let j=0;j<pts.length;j++){
+     const prev=pts[(j+pts.length-1)%pts.length],v=pts[j],next=pts[(j+1)%pts.length];
+     if(low)ring.push(q([...v,z]));else {
+      for(const [a,b,t] of [[prev,v,.83],[v,v,0],[v,next,.17]])ring.push(q([lerp(a[0],b[0],t),lerp(a[1],b[1],t),z]));
+     }
+    }
+    return ring
+   }
+   for(let i=0;i<slices.length;i++){
+    if(i&&!low)rings.push(ring(lerpS(slices[i-1],slices[i],.5)));
+    rings.push(ring(slices[i]));
+   }
+   const tri=(a,b,c,direction)=>{
+    const u=b.map((v,j)=>v-a[j]),v=c.map((x,j)=>x-a[j]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=hypot(...N);
+    if(!(len>1e-12))throw Error('Aft teaching contour degenerate');
+    const n=N.map(x=>x/len),k=g.v.length/7;
+    if(direction!==0&&n[2]*direction<0){[b,c]=[c,b];for(let j=0;j<3;j++)n[j]*=-1}
+    for(const p of [a,b,c])vert(g,...p,...n);g.t.push(k,k+1,k+2)
+   };
+   for(let i=1;i<rings.length;i++){const A=rings[i-1],B=rings[i];for(let j=0;j<A.length;j++){const k=(j+1)%A.length;tri(A[j],A[k],B[k],0);tri(A[j],B[k],B[j],0)}}
+   for(const [A,dir] of [[rings[0],-1],[rings.at(-1),1]]){const c=A[0].map((_,j)=>A.reduce((s,p)=>s+p[j],0)/A.length);for(let k=0;k<A.length;k++)tri(c,A[k],A[(k+1)%A.length],dir)}
+   return g
+  }
+  oldAftHanger.g=form(false);oldAftHanger.low=form(true);oldAftHanger.wholeAftHangerArt=true
+ }
  axisRod(evener,brass,[beam[0],beam[1],-.159],[beam[0],beam[1],.159],.026,.026,'evener');
  // Closed through-bored rings, all drawn from the same local study axis.
  function eye(p,col,local,center,bore,outer,span,role){
@@ -11506,10 +11561,11 @@ const AGBSpringStudy=globalThis.__cfmAGBSpringStudy===true?(()=>{
 // separate fan-case/hanger fittings. CTC-234 supports the 12 o'clock
 // engine-side fitting and strut-side hanger. Not a measured casting, bolt
 // pattern, pin construction, lifting point or installation procedure.
-const ForwardMountStudy=MountLoadStudy&&globalThis.__cfmForwardMountStudy===true?(()=>{
+const buildForwardMountStudy=(visualOnly=false)=>{
+ const visualParts={};
  const ids=[],joints=[],x=1.032,bore=.0075,pinR=.0058,outer=.0135,zSide=.075,lowY=1.049,highY=1.085,midY=1.064;
  const warn=' 独立教学近似：借用C67原装机座包络，非实物铸件、孔位、销型、紧固件、尺寸、载荷或吊运依据。';
- function make(id,cn,en,desc){const p=part('bst',id,cn,en,desc+warn);p.forwardMountStudy=true;ids.push(id);return p}
+ function make(id,cn,en,desc){const p=visualOnly?{m:'bst',id,items:[],lo:99,hi:-99,r:0}:part('bst',id,cn,en,desc+warn);if(visualOnly)visualParts[id]=p;p.forwardMountStudy=true;ids.push(id);return p}
  function flat(g,A,B,C,D,N){
   const u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=hypot(...n);
   if(l<1e-13)throw Error('forward mount degenerate face');
@@ -11576,13 +11632,30 @@ const ForwardMountStudy=MountLoadStudy&&globalThis.__cfmForwardMountStudy===true
  const cp=pin('mountFPinCenter','中部连接示意销',midY,0);
  joints.push({cy:midY,cz:0,spans:[ears[0],center,ears[1]],body:[...centralEars,central],pin:cp,id:cp.p.id});
  for(const id of ids){
-  const p=byId[id],bb=[99,-99,99,-99,99,-99];
+  const p=visualOnly?visualParts[id]:byId[id],bb=[99,-99,99,-99,99,-99];
   for(const b of p.items)for(let k=0;k<b.g.v.length;k+=7)for(let j=0;j<3;j++){
    const v=b.g.v[k+j];bb[j*2]=Math.min(bb[j*2],v);bb[j*2+1]=Math.max(bb[j*2+1],v)
   }p.mountBounds=bb;
  }
  return {ids,joints,x,bore,pinR,outer,ears,center,pinSpan,lowY,highY,midY,zSide,saddle,
-  stations:[['mountFHanger','外侧叉耳横剖',x-.021],['mountFLinkR','双眼片横剖',x],['mountFCase','另一侧叉耳横剖',x+.021]]}
+  stations:[['mountFHanger','外侧叉耳横剖',x-.021],['mountFLinkR','双眼片横剖',x],['mountFCase','另一侧叉耳横剖',x+.021]],...(visualOnly?{visualParts}:{})}
+};
+const ForwardMountStudy=MountLoadStudy&&globalThis.__cfmForwardMountStudy===true?buildForwardMountStudy():null;
+// D366: reuse the already-authored static forward-mount teaching contours
+// at the original whole-engine artwork location. No real installation fit,
+// pin geometry, load or engineering dimension is inferred. The old saddle
+// is kept once; temporary visual parts never become additional stable IDs.
+const WholeForwardMountVisual=MountLoadStudy&&globalThis.__cfmWholeForwardMountVisual===true&&!ForwardMountStudy?(()=>{
+ const start=batches.length,study=buildForwardMountStudy(true),p=byId.mountF;
+ const components=['mountFCase','mountFHanger','mountFLinkR','mountFLinkL'];
+ const chosen=components.flatMap(id=>study.visualParts[id].items.filter(b=>b.forwardMountRole!=='original-saddle'));
+ batches.splice(start);
+ const kept=p.items.filter(b=>b===study.saddle);
+ if(kept.length!==1||!chosen.length)throw Error('Forward mount exterior artwork mismatch');
+ const retired=p.items.filter(b=>b!==study.saddle);
+ p.items=kept.slice();
+ for(const b of chosen)add(p,b.col,b.g,{...(b.low?{low:b.low}:{}),wholeForwardMountArt:true});
+ return {id:p.id,added:chosen.length,retired:retired.length,from:components,oldSaddle:kept[0]}
 })():null;
 // D268 — Able Aerospace CFM56-7 Engine Mount p2, aft H/I/J illustration:
 // left link assembly has two eyes, the illustrated center and right link
@@ -12515,6 +12588,86 @@ const WholeHMUExteriorVisual=globalThis.__cfmWholeHMUExteriorVisual===true?(()=>
  return {id:p.id,ids:[p.id]}
 })():null;
 
+// D368: reuse the authored, non-functional D305 static artwork as an
+// alternate exterior inside the same prior teaching-only envelope. It is
+// not real housing scale, interface, installation orientation or function.
+function buildExistingHMUArtwork(){
+ const {min,max}=Math;
+ const off=.50,scale=[.128,.128,.096],toWorld=p=>[off+p[0]*scale[0],p[1]*scale[1],p[2]*scale[2]];
+ const box=(p,c,h,r)=>{const q=p.map((x,i)=>abs(x-c[i])-h[i]+r);return hypot(...q.map(x=>max(x,0)))+min(max(...q),0)-r};
+ const oval=(p,c,r)=>{const q=p.map((v,i)=>(v-c[i])/r[i]);return (hypot(...q)-1)*min(...r)};
+ const sm=(a,b,k)=>{const h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k*.25};
+ const roundX=(p,c,r,h,k)=>{const q=[hypot((p[1]-c[1])/r[0],(p[2]-c[2])/r[1])*r[0]-r[0]+k,abs(p[0]-c[0])-h+k];return hypot(max(q[0],0),max(q[1],0))+min(max(...q),0)-k};
+ const roundY=(p,c,r,h,k)=>{const q=[hypot(p[0]-c[0],p[2]-c[2])-r+k,abs(p[1]-c[1])-h+k];return hypot(max(q[0],0),max(q[1],0))+min(max(...q),0)-k};
+ function cast(p){
+  // Broad horizontal trunk, right bulge, lower lobes and left vertical
+  // projection are clearly visible. Rounded high regions abstract cast
+  // bosses WITHOUT asserting hidden port type/count or openings.
+  let f=box(p,[0,.07,-.10],[.94,.51,.45],.15);
+  for(const [c,r,k] of [
+   [[.67,.02,-.035],[.39,.46,.53],.16],
+   [[.33,-.43,-.035],[.58,.43,.47],.21],
+   [[.20,-.76,-.05],[.43,.31,.42],.19],
+   [[-.70,-.44,-.01],[.30,.57,.49],.17],
+   [[-.54,.43,-.06],[.37,.31,.40],.16],
+   [[.24,.48,-.12],[.31,.26,.32],.14],
+   [[.69,.42,-.06],[.25,.26,.32],.13],
+   [[-.47,.09,.36],[.37,.20,.23],.13],
+   [[.34,.05,.37],[.43,.22,.21],.13]
+  ])f=sm(f,oval(p,c,r),k);
+  // Representative integrated high cast regions, flat rounded crowns rather
+  // than assumed machined fluid interfaces. Shape only, not boss count.
+  for(const [c,r,h,k] of [[[-.81,.68,-.13],.215,.25,.055],[[-.38,.68,-.08],.17,.25,.045],[[.12,.73,-.15],.16,.27,.052],[[.60,.61,-.07],.205,.22,.055]])f=sm(f,roundY(p,c,r,h,k),.105);
+  f=sm(f,roundX(p,[.955,.015,-.030],[.405,.465],.109,.04),.09);
+  // Smooth vertical lower-left and front lower-right raised cast pads.
+  f=sm(f,box(p,[-.72,-.72,.33],[.245,.30,.258],.10),.12);
+  f=sm(f,box(p,[.58,-.59,.32],[.29,.25,.268],.10),.10);
+  return max(f,p[2]-.596);
+ }
+ const left=p=>box(p,[-.72,-.72,.635],[.248,.277,.032],.022);
+ const lower=p=>box(p,[.58,-.59,.630],[.285,.22,.028],.020);
+ const end=p=>{const q=[abs(p[0]-1.140)-.035, hypot((p[1]-.015)/.416,(p[2]+.030)/.49)*.416-.416];return hypot(max(q[0]+.016,0),max(q[1]+.016,0))+min(max(q[0]+.016,q[1]+.016),0)-.016};
+ // Crack-free marching tetrahedra on a common diagonal lattice. Each
+ // extracted point is computed in canonical endpoint order. Gradient normals
+ // provide smooth cast shading, excluding all hypothetical hidden geometry.
+ function sculpt(field,bounds,n){
+  const g=mesh(),P=[],F=[],D=bounds.map(([a,b])=>(b-a)/n),ix=(i,j,k)=>(i*(n+1)+j)*(n+1)+k;
+  for(let i=0;i<=n;i++)for(let j=0;j<=n;j++)for(let k=0;k<=n;k++){const p=[bounds[0][0]+D[0]*i,bounds[1][0]+D[1]*j,bounds[2][0]+D[2]*k];P.push(p);F.push(field(p)+1.173e-7)}
+  const cache=new Map(),h=1e-4;
+  function vertex(a,b){if(a>b)[a,b]=[b,a];const key=a*P.length+b;if(cache.has(key))return cache.get(key);const t=F[a]/(F[a]-F[b]),p=P[a].map((v,i)=>lerp(v,P[b][i],t)),N=p.map((_,i)=>{const u=p.slice(),v=p.slice();u[i]+=h;v[i]-=h;return (field(u)-field(v))/(2*h*scale[i])}),l=hypot(...N),v=g.v.length/7,fb=P[b].map((q,i)=>(q-P[a][i])*scale[i]*(F[b]>F[a]?1:-1)),fl=hypot(...fb);vert(g,...toWorld(p),...(l>1e-9?N.map(v=>v/l):fb.map(v=>v/fl)),1);cache.set(key,v);return v}
+  function emit(a,b,c,outside){const A=g.v.slice(7*a,7*a+3),B=g.v.slice(7*b,7*b+3),C=g.v.slice(7*c,7*c+3),u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],O=toWorld(P[outside]),dot=N.reduce((s,q,i)=>s+q*(O[i]-A[i]),0);const order=dot>=0?[a,b,c]:[a,c,b],L=hypot(...N),uN=N.map(x=>x*(dot>=0?1:-1)/L);for(const j of order){const nr=g.v.slice(7*j+3,7*j+6),align=nr.reduce((s,x,k)=>s+x*uN[k],0);if(align>.12)g.t.push(j);else{const q=g.v.slice(7*j,7*j+3),nn=nr.map((x,k)=>x+uN[k]*(.35-align)),nl=hypot(...nn);g.t.push(vert(g,...q,...nn.map(x=>x/nl),1))}}}
+  // Six tetrahedra around cube diagonal 0->7; same face diagonal in
+  // adjoining cubes. Two-inside cases split edge quadrangle consistently.
+  const tet=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++){
+   const V=[ix(i,j,k),ix(i+1,j,k),ix(i,j+1,k),ix(i+1,j+1,k),ix(i,j,k+1),ix(i+1,j,k+1),ix(i,j+1,k+1),ix(i+1,j+1,k+1)];
+   if(V.every(a=>F[a]>0)||V.every(a=>F[a]<=0))continue;
+   for(const T of tet){const A=T.map(t=>V[t]).filter(a=>F[a]<=0),B=T.map(t=>V[t]).filter(a=>F[a]>0);if(!A.length||!B.length)continue;
+    if(A.length===1)emit(...B.map(b=>vertex(A[0],b)),B[0]);else if(B.length===1)emit(...A.map(a=>vertex(a,B[0])),B[0]);else{const a=vertex(A[0],B[0]),b=vertex(A[0],B[1]),c=vertex(A[1],B[1]),d=vertex(A[1],B[0]);emit(a,b,c,B[0]);emit(a,c,d,B[0])}
+   }
+  }return g;
+ }
+ const bodyBounds=[[-1.20,1.19],[-1.15,1.13],[-.77,.74]],entries=[
+  ['HMU不规则连续铸壳（教学）','HMU continuous cast housing','照片见宽横向主壳、右侧圆鼓、下部多层圆鼓、左侧纵长分支与顶部凸座。用一件闭合连续圆滑包络表达铸造体积；凸座为概括且不表示可用接口或实际数目。',cast,bodyBounds,35,23,0x668e9b9f,'body'],
+  ['HMU左下方盖状观察区（教学）','HMU lower-left cover region','正面左下有醒目的近矩形金属盖状区；仅圆角外轮廓，不复制标签、紧固件或真实拆卸关系。',left,[[-1.05,-.39],[-1.09,-.35],[.58,.69]],12,8,0x9ab4bfc4,'leftCover'],
+  ['HMU右下方盖状观察区（教学）','HMU lower-right cover region','照片见右下近矩形盖状区域；仅观察外部平面和四角过渡，不复制保护件、紧固件或隐藏连接。',lower,[[.20,.96],[-.90,-.28],[.58,.69]],12,8,0x8ba0aeb5,'lowerCover'],
+  ['HMU右端圆形盖状观察区（教学）','HMU right-end circular cover region','外周右端见圆形凸缘和盖面，简化为封闭圆盖外形；实际边缘、螺栓数和压力/驱动接口未知。',end,[[1.085,1.195],[-.46,.49],[-.60,.54]],16,10,0x90b0bcc0,'endCover']
+ ];
+ return entries.map((entry)=>{const [,, ,G,B,n,l,col]=entry;return {g:sculpt(G,B,n),low:sculpt(G,B,l),col}});
+}
+
+const WholeHMUArtReuse=WholeHMUExteriorVisual&&globalThis.__cfmWholeHMUArtReuse===true?(()=>{
+ const p=byId[WholeHMUExteriorVisual.id],old=p.items.slice(),art=buildExistingHMUArtwork();
+ if(old.length!==3||art.length!==4||old.some(b=>b.phase!==old[0].phase))throw Error('HMU exterior teaching bounds mismatch');
+ const bounds=items=>{let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const b of items)for(const g of [b.g,b.low].filter(Boolean))for(let k=0;k<g.v.length;k+=7)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],g.v[k+j]);hi[j]=Math.max(hi[j],g.v[k+j])}return {lo,hi}};
+ const a=bounds(art),b=bounds(old),factor=b.hi.map((v,j)=>(v-b.lo[j])/(a.hi[j]-a.lo[j])),mid=x=>x.lo.map((v,j)=>(v+x.hi[j])/2);
+ const srcMid=mid(a),dstMid=mid(b);
+ const fit=g=>{const v=g.v.slice();for(let k=0;k<v.length;k+=7){for(let j=0;j<3;j++)v[k+j]=dstMid[j]+factor[j]*(v[k+j]-srcMid[j]);const n=factor.map((q,j)=>v[k+3+j]/q),len=hypot(...n);for(let j=0;j<3;j++)v[k+3+j]=n[j]/len}return {v,t:g.t.slice()}};
+ p.items=[];
+ for(const c of art)add(p,c.col,fit(c.g),{phase:old[0].phase,low:fit(c.low),wholeHMUArtReuse:true});
+ return {id:p.id,reused:p.items.length,old:old.length,authoringArtworkOnly:true}
+})():null;
+
 // D358: one original, non-scale closed illustrative silhouette; only a
 // general fan-case neighborhood, no actual device, interface, or mounting.
 const WholeFFTExteriorVisual=globalThis.__cfmWholeFFTExteriorVisual===true?(()=>{
@@ -12559,7 +12712,28 @@ const WholeOilClogVisual=globalThis.__cfmWholeOilClogVisual===true?(()=>{
  const [a,b,y0,y1,z0,z1]=ref.bounds,u=(b-a)*.36,q=Math.atan2((z0+z1)/2,(y0+y1)/2),x=(a+b)/2,r=Math.hypot((y0+y1)/2,(z0+z1)/2)+Math.max(y1-y0,z1-z0)*.65;
  const art=(l,h,w,c)=>add(p,c,rod([x+l*u,r,0],[x+h*u,r,0],w*u,w*u,20,true),{phase:q,low:rod([x+l*u,r,0],[x+h*u,r,0],w*u,w*u,12,true)});
  art(-.9,.7,.42,gray);art(-.22,.08,.72,ice);art(.65,1.02,.28,deep);
- return {id:p.id,ids:[p.id]}
+ // D382 visual trial: reuse only three previously authored, closed D314
+ // civilian catalogue artwork silhouettes. No plate, hole, real joint,
+ // interface or mounting detail. Keep the existing D360 decorative ring
+ // and old teaching display envelope; never infer installation dimensions.
+ const old=p.items.slice(),saved={lo:p.lo,hi:p.hi,r:p.r,bounds:p.bounds.slice()};
+ function tri(g,A,B,C){const u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],L=hypot(...n);if(L<1e-15)return;const k=g.v.length/7;for(const p of [A,B,C])vert(g,...p,...n.map(x=>x/L),1);g.t.push(k,k+1,k+2)}
+ function round(P,N){const g=mesh(),pt=(a,r,t)=>[a,r*cos(t),r*sin(t)];for(let i=0;i<P.length;i++){const [a,r]=P[i],[A,R]=P[(i+1)%P.length];for(let j=0;j<N;j++){const t=TAU*j/N,u=TAU*(j+1)/N,b=pt(a,r,t),c=pt(a,r,u),d=pt(A,R,u),e=pt(A,R,t);tri(g,b,c,d);tri(g,b,d,e)}}return g}
+ const body=N=>round([[.413,0],[.413,.037],[.420,.044],[.431,.049],[.542,.049],[.555,.048],[.565,.043],[.577,.041],[.585,.033],[.585,0]],N);
+ const front=N=>round([[.315,0],[.315,.024],[.322,.028],[.343,.028],[.352,.035],[.367,.035],[.374,.031],[.382,.034],[.408,.034],[.408,0]],N);
+ const rear=N=>round([[.590,0],[.590,.033],[.602,.036],[.609,.031],[.638,.031],[.651,.026],[.667,.026],[.672,.022],[.672,0]],N);
+ // Close the arbitrary study-layout gaps inside the original display
+ // envelope. The fit below is illustrative, not a mechanical assembly fit.
+ function fit(g,sourceLo,sourceHi,targetLo,targetHi,scaleR){
+  const v=g.v.slice(),kx=(targetHi-targetLo)*u/(sourceHi-sourceLo),kr=scaleR*u*.96; // stay inside the old faceted artwork envelope
+  for(let i=0;i<v.length;i+=7){const [a,y,z,nx,ny,nz]=v.slice(i,i+6),N=[nx/kx,ny/kr,nz/kr],l=hypot(...N);v.splice(i,6,x+targetLo*u+kx*(a-sourceLo),r+kr*y,kr*z,...N.map(w=>w/l));}
+  return {v,t:g.t.slice()};
+ }
+ for(const item of [old[0],old[2]])item.wholeOilClogArtPrior=true;
+ for(const [make,lo,hi,L,H,R,col,role] of [[front,.315,.408,-.9,-.4,.42/.049,gray,'front'],[body,.413,.585,-.4,.65,.42/.049,gray,'body'],[rear,.590,.672,.65,1.02,.28/.036,deep,'rear']])add(p,col,fit(make(120),lo,hi,L,H,R),{phase:q,low:fit(make(60),lo,hi,L,H,R),wholeOilClogArt:true,wholeOilClogArtRole:role});
+ p.lo=saved.lo;p.hi=saved.hi;p.r=saved.r;p.bounds=saved.bounds;
+ p.desc+=' 复用既有D314民航替代品的三段封闭非比例外观艺术体，位置及环肩保留原教学示意，未复制安装耳板、接口、螺纹或实际装机。';
+ return {id:p.id,ids:[p.id],artReuse:3}
 })():null;
 
 // D361: four original non-scale, closed EGT junction enclosure teaching
@@ -12581,6 +12755,174 @@ const WholeEGTExteriorVisual=globalThis.__cfmWholeEGTExteriorVisual===true?(()=>
 // D363: original non-scale teaching marker for engine identification.
 // No copied plate design, serial number, logo, certification data, mechanical
 // fasteners or real dimensions. It is not a real replacement nameplate.
+
+// D372: reuse two existing authored D310 nonfunctional exterior artwork
+// groups, mapped into the existing IDG teaching body only. The generic
+// drive-side artwork and old visual ring/cover regions remain in situ.
+// This is non-scale artistic reuse, not an actual fit, connector, rotation
+// direction, installed orientation, engineering component, or hardware.
+// No extra stable ID and no source photograph are included.
+function buildD310IDGArtwork(){
+ const {min,max}=Math,scale=[.135,.135,.12],toWorld=p=>[.50+p[0]*scale[0],p[1]*scale[1],p[2]*scale[2]];
+ const box=(p,c,h,r)=>{const q=p.map((x,i)=>abs(x-c[i])-h[i]+r);return hypot(...q.map(x=>max(x,0)))+min(max(...q),0)-r};
+ const oval=(p,c,r)=>{const q=p.map((v,i)=>(v-c[i])/r[i]);return (hypot(...q)-1)*min(...r)};
+ const sm=(a,b,k)=>{const h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k*.25};
+ const roundZ=(p,c,r,h,k)=>{const q=[hypot(p[0]-c[0],p[1]-c[1])-r+k,abs(p[2]-c[2])-h+k];return hypot(max(q[0],0),max(q[1],0))+min(max(...q),0)-k};
+ const capsule=(p,a,b,r)=>{const d=b.map((v,i)=>v-a[i]),v=p.map((x,i)=>x-a[i]),t=clamp(v.reduce((n,q,i)=>n+q*d[i],0)/d.reduce((n,q)=>n+q*q,0),0,1);return hypot(...v.map((q,i)=>q-t*d[i]))-r};
+ function housing(p){
+  // Irregular outer casting, with the visible shoulder and asymmetric
+  // protrusions integrated into one continuous nonfunctional shell envelope.
+  let f=roundZ(p,[-.10,-.09,-.18],.76,.43,.115);
+  f=sm(f,box(p,[-.15,.21,-.17],[.58,.46,.46],.17),.18);
+  f=sm(f,oval(p,[-.72,.37,-.10],[.28,.34,.32]),.13);
+  f=sm(f,oval(p,[.57,.14,-.13],[.37,.44,.38]),.15);
+  f=sm(f,oval(p,[.67,-.34,-.13],[.25,.24,.30]),.12);
+  f=sm(f,oval(p,[-.55,-.52,-.12],[.28,.20,.30]),.11);
+  // Representative visible exterior casting ridges, not a bolt pattern.
+  for(const [a,b,r] of [[[ -.55,.42,-.45],[-.55,.67,.16],.052],[[.04,.45,-.50],[.16,.70,.14],.057],[[.49,.30,-.45],[.65,.40,.14],.052]])f=sm(f,capsule(p,a,b,r),.06);
+  f=sm(f,box(p,[.40,.66,-.12],[.42,.17,.34],.08),.08);
+  return max(f,p[2]-.32,p[1]-.82);
+ }
+ function top(p){
+  // Metal block-like upper exterior visible in the catalogue image.
+  // No attempt to identify or recreate connector pin/port placement.
+  let f=box(p,[.36,.92,-.13],[.36,.095,.31],.035);
+  f=sm(f,box(p,[.36,1.025,-.13],[.31,.04,.26],.024),.035);
+  return max(f,.850-p[1]);
+ }
+ function sculpt(field,bounds,n){
+  const g=mesh(),P=[],F=[],D=bounds.map(([a,b])=>(b-a)/n),ix=(i,j,k)=>(i*(n+1)+j)*(n+1)+k;
+  for(let i=0;i<=n;i++)for(let j=0;j<=n;j++)for(let k=0;k<=n;k++){const p=[bounds[0][0]+D[0]*i,bounds[1][0]+D[1]*j,bounds[2][0]+D[2]*k];P.push(p);F.push(field(p)+1.173e-7)}
+  const cache=new Map(),h=1e-4;
+  function vertex(a,b){if(a>b)[a,b]=[b,a];const key=a*P.length+b;if(cache.has(key))return cache.get(key);const t=F[a]/(F[a]-F[b]),p=P[a].map((v,i)=>lerp(v,P[b][i],t)),N=p.map((_,i)=>{const u=p.slice(),v=p.slice();u[i]+=h;v[i]-=h;return (field(u)-field(v))/(2*h*scale[i])}),l=hypot(...N),v=g.v.length/7,fb=P[b].map((q,i)=>(q-P[a][i])*scale[i]*(F[b]>F[a]?1:-1)),fl=hypot(...fb);vert(g,...toWorld(p),...(l>1e-9?N.map(v=>v/l):fb.map(v=>v/fl)),1);cache.set(key,v);return v}
+  function emit(a,b,c,outside){const A=g.v.slice(7*a,7*a+3),B=g.v.slice(7*b,7*b+3),C=g.v.slice(7*c,7*c+3),u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],O=toWorld(P[outside]),dot=N.reduce((s,q,i)=>s+q*(O[i]-A[i]),0);const order=dot>=0?[a,b,c]:[a,c,b],L=hypot(...N),uN=N.map(x=>x*(dot>=0?1:-1)/L);for(const j of order){const nr=g.v.slice(7*j+3,7*j+6),align=nr.reduce((s,x,k)=>s+x*uN[k],0);if(align>.12)g.t.push(j);else{const q=g.v.slice(7*j,7*j+3),nn=nr.map((x,k)=>x+uN[k]*(.35-align)),nl=hypot(...nn);g.t.push(vert(g,...q,...nn.map(x=>x/nl),1))}}}
+  // Six tetrahedra around cube diagonal 0->7; same face diagonal in
+  // adjoining cubes. Two-inside cases split edge quadrangle consistently.
+  const tet=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++){
+   const V=[ix(i,j,k),ix(i+1,j,k),ix(i,j+1,k),ix(i+1,j+1,k),ix(i,j,k+1),ix(i+1,j,k+1),ix(i,j+1,k+1),ix(i+1,j+1,k+1)];
+   if(V.every(a=>F[a]>0)||V.every(a=>F[a]<=0))continue;
+   for(const T of tet){const A=T.map(t=>V[t]).filter(a=>F[a]<=0),B=T.map(t=>V[t]).filter(a=>F[a]>0);if(!A.length||!B.length)continue;
+    if(A.length===1)emit(...B.map(b=>vertex(A[0],b)),B[0]);else if(B.length===1)emit(...A.map(a=>vertex(a,B[0])),B[0]);else{const a=vertex(A[0],B[0]),b=vertex(A[0],B[1]),c=vertex(A[1],B[1]),d=vertex(A[1],B[0]);emit(a,b,c,B[0]);emit(a,c,d,B[0])}
+   }
+  }return g;
+ }
+
+
+ const entries=[
+  [housing,[[-1.12,1.10],[-.98,.91],[-.82,.41]],36,24,0x79535d65,'housing'],
+  [top,[[-.08,.81],[.80,1.12],[-.50,.24]],24,16,0x99a7b0b7,'top']
+ ];
+ return entries.map(([f,B,high,low,col,role])=>({g:sculpt(f,B,high),low:sculpt(f,B,low),col,role}))
+}
+
+function buildD309ATSArtwork(){
+ const {min,max}=Math,scale=[.12,.12,.12],toWorld=p=>[.50+p[0]*scale[0],p[1]*scale[1],p[2]*scale[2]];
+ const warn=' Unison/TDI民航CFM56-7B新替代产品目录外形，具体件号及认证未核。局部非比例观察，不是实际拆卸件，不构造真实轴/花键、内部转子/涡轮/离合、传动、流路、实际开口数量、尺寸、性能、操作或维修。';
+ const oval=(p,c,r)=>{const q=p.map((v,i)=>(v-c[i])/r[i]);return (hypot(...q)-1)*min(...r)};
+ const sm=(a,b,k)=>{const h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k*.25};
+ const roundX=(p,c,r,h,k)=>{const q=[hypot(p[1]-c[1],p[2]-c[2])-r+k,abs(p[0]-c[0])-h+k];return hypot(max(q[0],0),max(q[1],0))+min(max(...q),0)-k};
+ const roundY=(p,c,r,h,k)=>{const q=[hypot(p[0]-c[0],p[2]-c[2])-r+k,abs(p[1]-c[1])-h+k];return hypot(max(q[0],0),max(q[1],0))+min(max(...q),0)-k};
+ const capsule=(p,a,b,r)=>{const d=b.map((v,i)=>v-a[i]),v=p.map((x,i)=>x-a[i]),t=clamp(v.reduce((n,q,i)=>n+q*d[i],0)/d.reduce((n,q)=>n+q*q,0),0,1);return hypot(...v.map((q,i)=>q-t*d[i]))-r};
+ // A closed, smoothly curved outer envelope; no inlet passage is modelled.
+ function inlet(p){
+  let f=roundX(p,[-.94,0,0],.66,.30,.12);
+  f=sm(f,oval(p,[-1.20,.18,0],[.42,.62,.49]),.18);
+  f=sm(f,roundY(p,[-1.22,.60,0],.43,.23,.055),.12);
+  f=sm(f,roundY(p,[-1.22,.83,0],.47,.052,.024),.055);
+  return max(f,p[0]+.64);
+ }
+ // Tapered end casting and representative exterior ribs only.
+ function end(p){
+  let f=roundX(p,[.93,0,0],.49,.27,.075);
+  f=sm(f,roundX(p,[.70,0,0],.58,.13,.05),.12);
+  f=sm(f,roundX(p,[1.19,0,0],.51,.075,.026),.045);
+  for(let j=0;j<6;j++){const t=TAU*j/6;f=sm(f,capsule(p,[.64,.52*cos(t),.52*sin(t)],[1.11,.45*cos(t),.45*sin(t)],.040),.038)}
+  return max(f,.505-p[0]);
+ }
+ function tri(g,A,B,C,norms,shade=1){const u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],L=hypot(...N);if(L<1e-16)return;const k=g.v.length/7,N0=norms[0],dot=N.reduce((a,b,i)=>a+b*N0[i],0);for(const [i,p] of [A,B,C].entries())vert(g,...p,...norms[i],shade);g.t.push(k,...(dot>=0?[k+1,k+2]:[k+2,k+1]))}
+ const pt=(x,r,t)=>toWorld([x,r*cos(t),r*sin(t)]);
+ function band(K){const g=mesh(),P=[[-.625,0],[-.625,.635],[-.612,.661],[-.575,.680],[-.18,.680],[-.15,.666],[-.135,.64],[-.135,0]];
+  for(let i=0;i<P.length;i++){const [x,r]=P[i],[X,R]=P[(i+1)%P.length],dx=X-x,dr=R-r;if(!r&&!R)continue;const norm=t=>{const n=[-dr,dx*cos(t),dx*sin(t)],L=hypot(...n);return n.map(v=>v/L)};for(let j=0;j<K;j++){const t=TAU*j/K,u=TAU*(j+1)/K,A=pt(x,r,t),B=pt(x,r,u),C=pt(X,R,u),D=pt(X,R,t),n=norm(t),m=norm(u);tri(g,A,B,C,[n,m,m]);tri(g,A,C,D,[n,m,n])}}return g
+ }
+ // External teaching grille: connected thin annular lattice, with
+ // representative rectangular visual apertures (NOT actual hole count/size).
+ // No hidden blades, air path, shaft or functional interior is represented.
+ function guard(sub){
+  const g=mesh(),ro=.64,ri=.595,C=24,R=3,xa=-.115,xb=.49,rem=.015;
+  const xs=[xa];for(let i=0;i<R;i++){const l=lerp(xa,xb,i/R),h=lerp(xa,xb,(i+1)/R);xs.push(l+rem,h-rem,h)}
+  const ts=[];for(let i=0;i<C;i++){const a=TAU*i/C,b=TAU*(i+1)/C;for(let j=0;j<sub;j++)ts.push(lerp(a,a+.026,j/sub));for(let j=0;j<sub;j++)ts.push(lerp(a+.026,b-.026,j/sub));for(let j=0;j<sub;j++)ts.push(lerp(b-.026,b,j/sub))}ts.push(TAU);
+  const M=ts.length-1,N=xs.length-1,solid=(i,j)=>i>=0&&i<N&&(i%3!==1||Math.floor(((j%M+M)%M)%(3*sub)/sub)!==1);
+  const face=(A,B,C,D,n,m=n,o=m,q=n)=>{tri(g,A,B,C,[n,m,o]);tri(g,A,C,D,[n,o,q])};
+  for(let i=0;i<N;i++)for(let j=0;j<M;j++){if(!solid(i,j))continue;const a=xs[i],b=xs[i+1],t=ts[j],u=ts[j+1],n=[0,cos(t),sin(t)],m=[0,cos(u),sin(u)],neg=v=>v.map(k=>-k),A=pt(a,ro,t),B=pt(b,ro,t),C1=pt(b,ro,u),D=pt(a,ro,u),E=pt(a,ri,t),F=pt(b,ri,t),G=pt(b,ri,u),H=pt(a,ri,u);
+   face(A,B,C1,D,n,n,m,m);face(E,F,G,H,neg(n),neg(n),neg(m),neg(m));
+   if(!solid(i-1,j))face(A,D,H,E,[-1,0,0]);if(!solid(i+1,j))face(B,C1,G,F,[1,0,0]);
+   if(!solid(i,j-1))face(A,B,F,E,[0,sin(t),-cos(t)]);if(!solid(i,j+1))face(D,C1,G,H,[0,-sin(u),cos(u)]);
+  }return g
+ }
+ function sculpt(field,bounds,n){
+  const g=mesh(),P=[],F=[],D=bounds.map(([a,b])=>(b-a)/n),ix=(i,j,k)=>(i*(n+1)+j)*(n+1)+k;
+  for(let i=0;i<=n;i++)for(let j=0;j<=n;j++)for(let k=0;k<=n;k++){const p=[bounds[0][0]+D[0]*i,bounds[1][0]+D[1]*j,bounds[2][0]+D[2]*k];P.push(p);F.push(field(p)+1.173e-7)}
+  const cache=new Map(),h=1e-4;
+  function vertex(a,b){if(a>b)[a,b]=[b,a];const key=a*P.length+b;if(cache.has(key))return cache.get(key);const t=F[a]/(F[a]-F[b]),p=P[a].map((v,i)=>lerp(v,P[b][i],t)),N=p.map((_,i)=>{const u=p.slice(),v=p.slice();u[i]+=h;v[i]-=h;return (field(u)-field(v))/(2*h*scale[i])}),l=hypot(...N),v=g.v.length/7,fb=P[b].map((q,i)=>(q-P[a][i])*scale[i]*(F[b]>F[a]?1:-1)),fl=hypot(...fb);vert(g,...toWorld(p),...(l>1e-9?N.map(v=>v/l):fb.map(v=>v/fl)),1);cache.set(key,v);return v}
+  function emit(a,b,c,outside){const A=g.v.slice(7*a,7*a+3),B=g.v.slice(7*b,7*b+3),C=g.v.slice(7*c,7*c+3),u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],O=toWorld(P[outside]),dot=N.reduce((s,q,i)=>s+q*(O[i]-A[i]),0);const order=dot>=0?[a,b,c]:[a,c,b],L=hypot(...N),uN=N.map(x=>x*(dot>=0?1:-1)/L);for(const j of order){const nr=g.v.slice(7*j+3,7*j+6),align=nr.reduce((s,x,k)=>s+x*uN[k],0);if(align>.12)g.t.push(j);else{const q=g.v.slice(7*j,7*j+3),nn=nr.map((x,k)=>x+uN[k]*(.35-align)),nl=hypot(...nn);g.t.push(vert(g,...q,...nn.map(x=>x/nl),1))}}}
+  // Six tetrahedra around cube diagonal 0->7; same face diagonal in
+  // adjoining cubes. Two-inside cases split edge quadrangle consistently.
+  const tet=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++){
+   const V=[ix(i,j,k),ix(i+1,j,k),ix(i,j+1,k),ix(i+1,j+1,k),ix(i,j,k+1),ix(i+1,j,k+1),ix(i,j+1,k+1),ix(i+1,j+1,k+1)];
+   if(V.every(a=>F[a]>0)||V.every(a=>F[a]<=0))continue;
+   for(const T of tet){const A=T.map(t=>V[t]).filter(a=>F[a]<=0),B=T.map(t=>V[t]).filter(a=>F[a]>0);if(!A.length||!B.length)continue;
+    if(A.length===1)emit(...B.map(b=>vertex(A[0],b)),B[0]);else if(B.length===1)emit(...A.map(a=>vertex(a,B[0])),B[0]);else{const a=vertex(A[0],B[0]),b=vertex(A[0],B[1]),c=vertex(A[1],B[1]),d=vertex(A[1],B[0]);emit(a,b,c,B[0]);emit(a,c,d,B[0])}
+   }
+  }return g;
+ }
+
+ const entries=[
+ ['空气涡轮起动机弯外壳（教学）','Air turbine starter curved inlet envelope','原厂产品图可见弯曲进气外壳及圆边。闭合外体，无真实进气通道。',inlet,[[-1.77,-.56],[-.77,1.0],[-.75,.75]],34,22,0x789aa5ab,'inlet'],
+ ['起动机周向筒带（教学）','Starter circumferential cover band','实物图可辨金属周向筒带，外包络示意，不表示真实壁厚或内体。',band,null,96,48,0x99b8c4c9,'band'],
+ ['起动机外部网格护罩（教学）','Starter external grid guard','照片可辨开敞网格外观。教学开口和数量为示意，不构造真实流道、内部部件。',guard,null,3,2,0x9a9faeb5,'guard'],
+ ['起动机带筋端壳（教学）','Starter ribbed end envelope','原厂外图端壳带外筋及圆肩。只建封闭外包络，不建输出轴、花键、实际传动或接口。',end,[[.45,1.34],[-.74,.74],[-.74,.74]],30,20,0x789ba6ac,'end']
+ ];
+ return entries.map(([cn,en,desc,G,B,n,l,col,role])=>({cn,en,desc,g:B?sculpt(G,B,n):G(n),low:B?sculpt(G,B,l):G(l),col,role}));
+}
+
+
+const WholeATSArtReuse=globalThis.__cfmWholeATSArtReuse===true?(()=>{
+ const p=byId.starter,prior=p.items.filter(b=>b.frontAccNew&&!b.frontAccFace);
+ if(prior.length!==5||prior.some(b=>b.n!==1||b.phase!==0))throw Error('Original ATS visual batch group not found');
+ const meta={lo:p.lo,hi:p.hi,r:p.r,bounds:p.bounds?.slice(),gbxBounds:p.gbxBounds?.slice()};
+ const art=buildD309ATSArtwork();
+ const bounds=items=>{let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const b of items)for(const g of [b.g,b.low].filter(Boolean))for(let i=0;i<g.v.length;i+=7)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],g.v[i+j]);hi[j]=Math.max(hi[j],g.v[i+j])}return {lo,hi}};
+ const src=bounds(art),dst=bounds(prior),mid=q=>q.lo.map((v,j)=>(v+q.hi[j])/2),s=mid(src),d=mid(dst),k=s.map((_,j)=>(dst.hi[j]-dst.lo[j])/(src.hi[j]-src.lo[j]));
+ // Non-scale placement within the current illustrative body envelope; no measured installation.
+ const fit=g=>{const v=g.v.slice();for(let i=0;i<v.length;i+=7){const a=v.slice(i,i+3),n=v.slice(i+3,i+6),b=a.map((q,j)=>d[j]+k[j]*(q-s[j])),N=n.map((q,j)=>q/k[j]),len=hypot(...N);v.splice(i,6,...b,...N.map(q=>q/len))}return {v,t:g.t.slice()}};
+ for(const b of prior)b.wholeATSArtPrior=true;
+ for(const c of art)add(p,c.col,fit(c.g),{gbxNew:true,frontAccNew:true,wholeATSArt:true,wholeATSArtRole:c.role,low:fit(c.low)});
+ p.lo=meta.lo;p.hi=meta.hi;p.r=meta.r;if(meta.bounds)p.bounds=meta.bounds;if(meta.gbxBounds)p.gbxBounds=meta.gbxBounds;
+ p.desc+=' 整机外观复用早期民航CFM56-7B替代型起动机目录的非比例教学艺术模型；不是特定实机装机、接口或型号适用性证明。';
+ return {id:p.id,added:art.length,old:prior.length}
+})():null;
+
+const WholeIDGArtReuse=globalThis.__cfmWholeIDGArtReuse===true?(()=>{
+ const p=byId.idg,old=p?.items.find(b=>b.idgPadNew&&!b.idgFace&&b.col===gray);
+ if(!old||old.phase!==0||old.n!==1)throw Error('Original IDG teaching body not found');
+ const m={lo:p.lo,hi:p.hi,r:p.r,bounds:p.bounds?.slice(),gbxBounds:p.gbxBounds?.slice()};
+ const art=buildD310IDGArtwork();
+ const bounds=items=>{let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const b of items)for(const g of [b.g,b.low].filter(Boolean))for(let i=0;i<g.v.length;i+=7)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],g.v[i+j]);hi[j]=Math.max(hi[j],g.v[i+j])}return {lo,hi}};
+ const source=bounds(art),target=bounds([old]);
+ // Source local depth maps to the old teaching axial envelope (the
+ // D310 face is not transplanted). The former visual orientation is kept;
+ // this correspondence is entirely display-space, not actual clocking.
+ const mid=b=>b.lo.map((v,j)=>(v+b.hi[j])/2),src=mid(source),dst=mid(target),ix=[2,1,0],sign=[1,1,-1];
+ const k=ix.map((j,i)=>(target.hi[i]-target.lo[i])/(source.hi[j]-source.lo[j]));
+ const fit=g=>{const v=g.v.slice();for(let i=0;i<v.length;i+=7){const a=v.slice(i,i+3),n=v.slice(i+3,i+6),b=ix.map((j,l)=>dst[l]+sign[l]*k[l]*(a[j]-src[j])),N=ix.map((j,l)=>sign[l]*n[j]/k[l]),len=hypot(...N);v.splice(i,6,...b,...N.map(q=>q/len))}return {v,t:g.t.slice()}};
+ old.wholeIDGArtPrior=true;
+ for(const c of art)add(p,c.col,fit(c.g),{gbxNew:true,idgPadNew:true,wholeIDGArt:true,wholeIDGArtRole:c.role,low:fit(c.low)});
+ p.lo=m.lo;p.hi=m.hi;p.r=m.r;if(m.bounds)p.bounds=m.bounds;if(m.gbxBounds)p.gbxBounds=m.gbxBounds;
+ return {id:p.id,added:art.length,old:1,source:['D310 housing','D310 top']}
+})():null;
+
 const WholeIdentificationVisual=globalThis.__cfmWholeIdentificationVisual===true?(()=>{
  const fc=byId.fc,tank=byId.tank;
  if(!fc||!tank)throw Error('Missing illustrated fan-case context');
@@ -12613,6 +12955,48 @@ const WholeElectricalVisual=globalThis.__cfmWholeElectricalVisual===true?(()=>{
  const eec=[assign(e,[E[4]],e),region(e,'eecCoverVisual','EEC 盖板与外表面（教学观察）','EEC cover & exterior observation',E.slice(5,8)),region(e,'eecFeetVisual','EEC 安装脚观察组（教学）','EEC support-foot observation',E.slice(0,4)),region(e,'eecInterfaceVisual','EEC 既有接头面（教学观察）','EEC existing exterior interface face',E.slice(8))];
  const exciters=[assign(q,Q.slice(5,9),q),region(q,'exciterPeerVisual','点火激励器观察二（教学）','Ignition exciter observation 2',Q.slice(9)),region(q,'exciterSupportVisual','点火激励器共用支承（教学观察）','Ignition exciter support observation',Q.slice(0,5))];
  return {eec,exciters,all:[...eec,...exciters,...(WholeN2ExteriorVisual?.ids||[]),...(WholeAlternatorExteriorVisual?.ids||[]),...(WholeN1ExteriorVisual?.ids||[]),...(WholeEGTExteriorVisual?.ids||[])],added:[...eec.slice(1),...exciters.slice(1)]}
+})():null;
+
+function buildD286ExciterCaseArtwork(){
+ const xF=.250,xA=.470,cx=(xF+xA)/2,halfX=(xA-xF)/2,z=.095,yB=-.060,yT=.068;
+ function tri(g,A,B,C,N){const u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=hypot(...n);if(l<1e-14)return;const sg=n.reduce((v,q,i)=>v+q*N[i],0)>=0?1:-1,k=g.v.length/7;for(const p of [A,B,C])vert(g,...p,...n.map(v=>v/l*sg));g.t.push(k,...(sg>0?[k+1,k+2]:[k+2,k+1]))}
+ function face(g,A,B,C,D,N){tri(g,A,B,C,N);tri(g,A,C,D,N)}
+
+
+ // Continuous rectangular housing, eased lower corners, folded top
+ // lip and gently embossed rectangular observation panel. It does
+ // not assert real thickness or that the unmodelled internals are solid.
+ function body(K){const g=mesh(),Q=K/4|0,rows=[[yB,halfX-.004,z-.004],[yB+.006,halfX,z],[yT-.004,halfX,z],[yT,halfX-.002,z-.002],[yT,halfX-.011,z-.011],[yT-.010,halfX-.020,z-.020],[yT-.010,halfX-.036,z-.034],[yT-.003,halfX-.043,z-.041]];
+  const ring=(R)=>{const q=Math.min(.006,R[1]/3,R[2]/3),out=[];for(let i=0;i<4;i++){const a=-Math.PI*3/4+i*Math.PI/2,cc=[cx+Math.sign(cos(a))*(R[1]-q),Math.sign(sin(a))*(R[2]-q)];for(let j=0;j<Q;j++){const t=-Math.PI+i*Math.PI/2+Math.PI/2*j/(Q-1);out.push([cc[0]+q*cos(t),R[0],cc[1]+q*sin(t)])}}return out};
+  const R=rows.map(ring);for(let j=0;j<R.length-1;j++){const dx=rows[j+1][0]-rows[j][0],dr=(rows[j+1][1]+rows[j+1][2])-(rows[j][1]+rows[j][2]);for(let k=0;k<K;k++){const l=(k+1)%K,a=R[j][k],b=R[j][l],c=R[j+1][l],d=R[j+1][k];face(g,a,b,c,d,[dx*(a[0]+b[0]-2*cx),-dr,dx*(a[2]+b[2])])}}
+  for(const [J,sg] of [[0,-1],[R.length-1,1]])for(let k=0;k<K;k++)tri(g,[cx,rows[J][0],0],R[J][k],R[J][(k+1)%K],[0,sg,0]);return g}
+ return {g:body(48),low:body(24),col:gray};
+}
+
+
+const WholeExciterCaseArtReuse=globalThis.__cfmWholeExciterCaseArtReuse===true&&WholeElectricalVisual?(()=>{
+ const art=buildD286ExciterCaseArtwork(),ids=['exciter','exciterPeerVisual'];
+ const bounds=(items,project)=>{let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const b of items)for(const g of [b.g,b.low].filter(Boolean))for(let i=0;i<g.v.length;i+=7){const a=project(g.v.slice(i,i+3));for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],a[j]);hi[j]=Math.max(hi[j],a[j])}}return {lo,hi}};
+ const s=bounds([art],a=>a),mid=b=>b.lo.map((q,j)=>(q+b.hi[j])/2);
+ for(const id of ids){
+  const p=byId[id],old=p.items.filter(b=>b.mountRole==='body'||b.mountRole==='cover');
+  if(old.length!==2||old.some(b=>b.n!==1||b.phase!==0))throw Error('Original exciter teaching enclosure display not found');
+  const saved={lo:p.lo,hi:p.hi,r:p.r,bounds:p.bounds?.slice(),mountCase:p.mountCase,mountStation:p.mountStation};
+  // Recover only the outward face normal from the existing illustrative
+  // cover mesh and keep its display orientation. Not actual mounting data.
+  const radial=old[1].g.v.slice(0,3);
+  let normals=[];for(let i=0;i<old[1].g.v.length;i+=7){const q=old[1].g.v.slice(i+3,i+6);if(Math.abs(q[0])<1e-8)normals.push(q)}
+  const direction=normals.sort((a,b)=>(b[1]*radial[1]+b[2]*radial[2])-(a[1]*radial[1]+a[2]*radial[2]))[0];
+  if(!direction)throw Error('Missing old exterior orientation');
+  const l=hypot(direction[1],direction[2]),c=direction[1]/l,t=direction[2]/l,project=a=>[a[0],c*a[1]+t*a[2],-t*a[1]+c*a[2]],world=a=>[a[0],c*a[1]-t*a[2],t*a[1]+c*a[2]];
+  const target=bounds(old,project),src=mid(s),dst=mid(target),k=src.map((_,j)=>(target.hi[j]-target.lo[j])/(s.hi[j]-s.lo[j]));
+  const fit=g=>{const v=g.v.slice();for(let i=0;i<v.length;i+=7){const a=v.slice(i,i+3),n=v.slice(i+3,i+6),b=world(a.map((q,j)=>dst[j]+k[j]*(q-src[j]))),N=world(n.map((q,j)=>q/k[j])),len=hypot(...N);v.splice(i,6,...b,...N.map(q=>q/len))}return {v,t:g.t.slice()}};
+  for(const b of old)b.wholeExciterCaseArtPrior=true;
+  add(p,art.col,fit(art.g),{wholeExciterCaseArt:true,mountRole:'body',low:fit(art.low)});
+  p.lo=saved.lo;p.hi=saved.hi;p.r=saved.r;if(saved.bounds)p.bounds=saved.bounds;p.mountCase=saved.mountCase;p.mountStation=saved.mountStation;
+  p.desc+=' 外壳采用既有民航替代型点火激励器非比例教学艺术外观，原接头及共用支承仅为既有示意；不是实机件号、装机、接线或维修证明。';
+ }
+ return {ids,added:ids.length}
 })():null;
 
 // Whole-canvas ACC exterior study. The dimensions below are artwork coordinates
@@ -12684,24 +13068,112 @@ const WholeACCFeedVisual=globalThis.__cfmWholeACCFeedVisual===true&&globalThis._
  const front=byId.hfront.lo,span=byId.hback.hi-front;
  const X=t=>front+span*t;
  const vh=X(.53),vl=X(.18),rh=.604,rl=.64,ch=3,cl=4.16;
- const vH=body(high,'accHighValve','HPTACC 控制阀','HPTACC control valve','高压压气机右侧。对照两段引气管和通往高压涡轮的供气管。');
- const vL=body(low,'accLowValve','LPTACC 控制阀','LPTACC control valve','风扇框架后方、核心机右下侧。沿外部供气管可找到低压涡轮的冷却管组。');
- function valve(p,x,r,q,l,d,col){
-  const pt=(a,b=0,c=0)=>at(x+a*l,r+b*d,q+c);
-  collar(p,pt(-1),pt(-.65),d*.85,gray,d*1.12);
-  collar(p,pt(-.65),pt(.66),d*1.12,col);
-  collar(p,pt(.66),pt(1),d*1.12,ice,d*.85);
-  for(const sign of [-1,1]){
-   collar(p,pt(.85*sign),pt(sign),d*1.12,bright);
-   collar(p,pt(.62*sign),pt(.7*sign),d*1.19,deep);
+ const vH=body(high,'accHighValve','HPTACC 控制阀','HPTACC control valve','高压压气机右侧。对照两段引气管和通往高压涡轮的供气管。下侧长筒表示作动器外形。');
+ const vL=body(low,'accLowValve','LPTACC 控制阀','LPTACC control valve','风扇框架后方、核心机右下侧。沿外部供气管可找到低压涡轮的冷却管组。侧盖旁为作动器示意。');
+ // W1231. Separate illustrative envelopes for the two installed valves.
+ // Local profile coordinates are drawing units with no engineering scale.
+ // X aft, Y circumferential toward 12 o'clock, Z away from case.
+ function housing(p,x,r,q){
+  const origin=at(x,r,q),Z=unit(sub(at(x,r+1,q),origin)),Y=cross3([1,0,0],Z);
+  function point([a,b,c]){
+   return origin.map((v,i)=>v+.001*((i===0?a:0)+b*Y[i]+c*Z[i]))
   }
-  collar(p,pt(-.09,.64),pt(-.09,1.48),d*.60,deep);
-  collar(p,pt(-.09,1.37,-.244),pt(-.09,1.37,.195),d*.58,gray);
-  collar(p,pt(-.09,1.37,-.252),pt(-.09,1.37,-.184),d*.68,col);
-  collar(p,pt(-.09,1.37,.158),pt(-.09,1.37,.22),d*.68,bright);
+  // A sequence of [station,radius] sections, including true shoulders.
+  // Split normals at changes of slope and share positions at each seam.
+  function turn(col,base,dir,profile,facets=0){
+   const O=point(base),axis=unit(sub(point(base.map((v,i)=>v+dir[i])),O));
+   const u=unit(cross3(axis,Math.abs(axis[0])>.8?Z:[1,0,0])),v=cross3(axis,u);
+   function shape(n){
+    const g=mesh(),ring=Array.from({length:n},(_,j)=>{
+     const t=TAU*(j+(facets ? .5 : 0))/n;
+     return u.map((a,i)=>a*cos(t)+v[i]*sin(t))
+    });
+    const locate=([s,r],vec)=>O.map((a,i)=>a+.001*(s*axis[i]+r*vec[i]));
+    for(let k=1;k<profile.length;k++){
+     const a=profile[k-1],b=profile[k],ds=b[0]-a[0],dr=b[1]-a[1];
+     const normal=w=>unit(w.map((t,i)=>t*ds-axis[i]*dr));
+     if(facets){
+      for(let j=0;j<n;j++){
+       const l=ring[j],h=ring[(j+1)%n],nm=normal(unit(mix(l,h,.5)));
+       const put=(s,t)=>vert(g,...locate(s,t),...nm);
+       quad(g,put(a,l),put(a,h),put(b,h),put(b,l))
+      }
+     }else{
+      const start=g.v.length/7;
+      for(const row of [a,b])for(const w of ring)vert(g,...locate(row,w),...normal(w));
+      for(let j=0;j<n;j++){
+       const l=start+j,h=start+(j+1)%n;
+       quad(g,l,h,h+n,l+n)
+      }
+     }
+    }
+    for(const end of [0,1]){
+     const row=end?profile.at(-1):profile[0],normal=axis.map(t=>end?t:-t);
+     const center=vert(g,...locate([row[0],0],ring[0]),...normal);
+     for(const w of ring)vert(g,...locate(row,w),...normal);
+     for(let j=0;j<n;j++){
+      const l=center+1+j,h=center+1+(j+1)%n;
+      if(end)g.t.push(center,l,h);else g.t.push(center,h,l)
+     }
+    }
+    return g
+   }
+   add(p,col,shape(facets||28),{low:shape(facets||12),accHousing:true})
+  }
+  return turn
  }
- valve(vH,vh,rh,ch,.087,.051,brass);
- valve(vL,vl,rl,cl,.098,.059,ice);
+ const aft=[1,0,0],up=[0,1,0],out=[0,0,1],axis0=[0,0,0];
+ {
+  // HPTACC. Branched casting, offset saddle and longitudinal actuator.
+  const h=housing(vH,vh,rh,ch);
+  h(brass,axis0,aft,[[-90,32],[-73,32],[-60,41],[-49,43],[-31,43],[-20,49],[8,52],[32,49],[50,43],[69,39],[91,39]]);
+  h(ti,axis0,aft,[[-91,35],[-89,39],[-83,39],[-81,35],[-78,34]]);
+  h(deep,axis0,aft,[[-64,39],[-62,46],[-57,46],[-55,42]]);
+  h(gold,axis0,aft,[[-54,43],[-52,47],[-43,47],[-41,43]]);
+  h(deep,axis0,aft,[[57,42],[60,46],[67,46],[70,41]]);
+  h(bright,axis0,aft,[[77,41],[81,46],[88,46],[92,41]]);
+  h(copper,[11,0,0],up,[[16,39],[34,38],[48,32],[60,29]]);
+  h(ti,[11,0,0],up,[[49,33],[52,37],[58,37],[61,32]]);
+  h(deep,[-12,-7,0],out,[[23,39],[44,44],[62,43],[70,36]],8);
+  h(gray,[-12,-7,0],out,[[67,37],[71,40],[79,40],[84,34]],8);
+  h(brass,[-12,-7,0],out,[[81,29],[85,32],[90,32],[94,26],[95,20]]);
+  h(dark,[-12,-7,0],out,[[93,17],[96,18],[98,15]]);
+  h(ti,[-12,-7,0],out,[[97,11],[100,11],[102,8]],6);
+  h(brass,[-16,0,62],[0,-1,.29],[[22,30],[45,29],[63,23]],8);
+  const ram=[0,-67,83];
+  h(gray,ram,aft,[[-100,15],[-96,20],[-84,20],[-79,24],[15,24],[21,20],[53,20],[58,13],[90,13],[95,10]]);
+  h(deep,ram,aft,[[-89,21],[-86,27],[-77,27],[-74,24]]);
+  h(ti,ram,aft,[[-66,24],[-63,26],[-58,26],[-55,24]]);
+  h(gold,ram,aft,[[8,24],[11,28],[20,28],[24,22]],8);
+  h(deep,ram,aft,[[49,21],[55,23],[62,23],[66,16]],8);
+  h(bright,ram,aft,[[78,14],[80,17],[88,17],[91,13]]);
+  h(ti,[0,-88,78],aft,[[-73,7],[-70,9],[12,9],[16,7]]);
+ }
+ {
+  // LPTACC. A flared single passage, raised side cover, transverse actuator.
+  const l=housing(vL,vl,rl,cl);
+  l(ice,axis0,aft,[[-100,58],[-88,58],[-63,53],[-42,54],[-30,61],[0,65],[27,63],[51,56],[71,48],[101,48]]);
+  l(ti,axis0,aft,[[-101,60],[-97,68],[-90,68],[-86,60]]);
+  l(deep,axis0,aft,[[-83,58],[-80,61],[-74,61],[-71,56]]);
+  l(gray,axis0,aft,[[-44,55],[-40,63],[-35,65],[-31,62]]);
+  l(ti,axis0,aft,[[27,63],[30,68],[36,68],[39,62]]);
+  l(deep,axis0,aft,[[69,49],[72,55],[80,55],[84,49]]);
+  l(bright,axis0,aft,[[89,49],[93,56],[99,56],[102,51]]);
+  const cover=[9,-5,0];
+  l(deep,cover,out,[[36,47],[63,50],[77,47],[84,42]],8);
+  l(ice,cover,out,[[82,45],[86,49],[94,49],[98,44]],8);
+  l(gray,cover,out,[[97,38],[101,39],[106,36],[110,27],[111,22]]);
+  l(dark,cover,out,[[109,20],[112,21],[116,19]]);
+  l(bright,cover,out,[[115,13],[118,14],[121,10]],8);
+  l(ice,[8,-5,71],[-1,.3,.2],[[18,31],[52,29],[71,24]],8);
+  const ram=[-59,0,86],tangent=[0,1,.075];
+  l(gray,ram,tangent,[[-98,16],[-95,21],[-78,21],[-72,27],[18,27],[26,21],[60,21],[66,16],[93,16],[97,12]]);
+  l(deep,ram,tangent,[[-83,23],[-80,30],[-70,30],[-67,27]]);
+  l(ti,ram,tangent,[[-55,27],[-53,29],[-48,29],[-46,27]]);
+  l(ice,ram,tangent,[[12,27],[15,32],[23,32],[27,25]],8);
+  l(dark,ram,tangent,[[53,22],[57,25],[65,25],[70,18]],8);
+  l(ti,ram,tangent,[[78,17],[80,19],[90,19],[93,16]]);
+ }
  const fourth=body(high,'accHighFeed4','HPTACC · 四级引气管','HPTACC fourth-stage supply','由压气机四级一侧引向控制阀。');
  const ninth=body(high,'accHighFeed9','HPTACC · 九级引气管','HPTACC ninth-stage supply','由压气机后部引至控制阀上侧。');
  const hotPipe=body(high,'accHighDuct','HPTACC · 供气主管','HPTACC delivery duct','从控制阀向后延伸至高压涡轮机匣外周，内侧半环在机匣里面。');
@@ -12769,6 +13241,13 @@ for(const code of ['3B','3R']){
 
 </script><script>"use strict";
 const defaultState=()=>({mode:'structure',view:'partial',halfSide:'left',fanCut:false,angle:121,plane:2.54,spread:.52,yaw:-.57,el:.208,zoom:1,panX:0,panY:0,hidden:new Set(),casing:true,module:null,part:null,scope:'all',ph1:0,ph2:0,spool:'both',spin:false,stage:0,flow:'all',frontOil:false,fwd:0,fLens:"core",fStep:0,fOne:false,fLayer:0,fDrive:"engine",fSeal:"all",fBolt:false,fCutOnly:false,vbv:false,labels:true,focus:null});
+// Whole-engine landing/explicit reset: show the existing exterior in its own
+// assembly context. Keep the legacy defaultState for saved routes and studies.
+function wholeExteriorHome(st){
+ if(globalThis.__cfmWholeACCFeedVisual===true&&globalThis.__cfmWholeMountVisual===true)
+  Object.assign(st,{view:'solid',yaw:3.4,el:.23});
+ return st;
+}
 let E,buffer,state=defaultState(),lastPick,cam,heap,workspace;
 const bladesOnly=p=>p?.row&&p.row.kind!=='strut';
 const isolate=st=>st.scope==='blade'||st.scope==='part'||st.scope==='sample3';
@@ -13301,7 +13780,9 @@ function offsetX(p,st){
 }
 // Presentation focus is a rendering partition, not a new part or
 // maintenance ownership. It is opt-in in the installed solid learning view.
-function presentationContextActive(st){return !!(st.presentationContext&&st.mode==='structure'&&st.scope==='nav'&&st.view==='solid'&&st.displayKey&&st.displayKey!=='mount-view'&&st.displayIds?.length)}
+// D389: whole atlas mounts may reuse the existing presentation partition; independent study pages stay isolated.
+function installedContextAllowed(key){return key!=='mount-view'||(globalThis.__cfmWholeMountVisual===true&&globalThis.__cfmIndependentStudyPage!==true)}
+function presentationContextActive(st){return !!(st.presentationContext&&st.mode==='structure'&&st.scope==='nav'&&st.view==='solid'&&st.displayKey&&installedContextAllowed(st.displayKey)&&st.displayIds?.length)}
 // D210: physical-group teaching hierarchy. Reuse the evidenced SM31
 // spool topology from HPCRotorProof, never split the observation regions.
 // The layout distances are visual offsets, not a service removal path.
@@ -15252,6 +15733,12 @@ function render(st,width,height,quality=1,custom=null,sink=null){
  const cutSupportWeb=installedSections&&installedSupportWebCross(st);
  const halfSupportWeb=globalThis.__cfmSupportWebMeridian!==false&&installedSections&&supportWebMeridian(st)&&!st.ghost&&!st.xray;
  const vbvStudyFloor=st.nav==='booster-frame-seat'||!!st.frameProof;
+ // D373 display-only: the old illustrative cooling-band overlays and the
+ // independently authored twelve LPTACC tube regions are alternative
+ // teaching visuals. Never draw both in the same installed structure
+ // scope. Preserve all source geometry and the old isolated case view.
+ // Hidden/removed tubes must not silently restore obsolete bands.
+ const detailedLPTACC=globalThis.__cfmSuppressLegacyLPTACC===true&&st.mode==='structure'&&typeof LPTACCStudy!=='undefined'&&LPTACCStudy&&LPTACCStudy.ids.some(id=>include(byId[id],{...st,hidden:new Set(),removedInstances:new Set()}));
  // Whole-engine longitudinal cuts also see the actual N2 foil skin.
  // Keep other authored sections and older render backends unchanged.
  const installedHPCHalf=globalThis.__cfmWholeHPCRotorCuts!==false&&st.scope==='all'&&st.view==='half'&&twoSidedHalf(st)&&
@@ -15294,6 +15781,7 @@ function render(st,width,height,quality=1,custom=null,sink=null){
   for(let base of sources){
    let b=st.count===76&&base.variant?{...base,n:76,step:TAU/76,g:base.alt76||base.g}:base;
    if(eecRearCoverStudy(st)&&b.eecRearProof)b={...b,...b.eecRearProof};
+   if(b.lptTeachingBands&&detailedLPTACC)continue;
    if(st.nav==='lpt-case-surface'&&st.scope!=='all'){
     if(b.lptTeachingBands)continue;
     if(st.lptCasePrior&&b.lptOuterPrior)b={...b,...b.lptOuterPrior};
@@ -15319,7 +15807,15 @@ function render(st,width,height,quality=1,custom=null,sink=null){
    if(b.fpJointOld&&!fpPrior||b.fpJointNew&&fpPrior||isFuelPump(st)&&p.id==='gear'&&b.agbStation!==0)continue;
    const accPrior=st.gbx==='front-acc-prior';
    if(b.frontAccOld&&!accPrior||b.frontAccNew&&accPrior||b.frontAccContext&&!isFrontAGB(st)||isFrontAGB(st)&&(p.id==='fc'&&!b.frontAccContext||p.id==='gear'&&b.agbStation==null))continue;
+   const atsArtwork=globalThis.__cfmWholeATSArtReuse===true&&p.id==='starter'&&st.mode==='structure'&&installedGBX(st)&&!isFrontAGB(st);
+   if(b.wholeATSArtPrior&&atsArtwork||b.wholeATSArt&&!atsArtwork)continue;
+   const oilClogArtwork=p.id==='oilClogExteriorVisual'&&st.mode==='structure';
+   if(b.wholeOilClogArtPrior&&oilClogArtwork||b.wholeOilClogArt&&!oilClogArtwork)continue;
+   const exciterArtwork=globalThis.__cfmWholeExciterCaseArtReuse===true&&st.mode==='structure'&&['exciter','exciterPeerVisual'].includes(p.id);
+   if(b.wholeExciterCaseArtPrior&&exciterArtwork||b.wholeExciterCaseArt&&!exciterArtwork)continue;
    const idgPrior=st.gbx==='idg-prior';
+   const idgArtwork=globalThis.__cfmWholeIDGArtReuse===true&&p.id==='idg'&&st.mode==='structure'&&installedGBX(st)&&!isIDGPad(st)&&!isFrontAGB(st)&&!idgPrior;
+   if(b.wholeIDGArtPrior&&idgArtwork||b.wholeIDGArt&&!idgArtwork)continue;
    if(b.idgPadOld&&!idgPrior||b.idgPadNew&&idgPrior||b.idgContext&&!isIDGPad(st)||isIDGPad(st)&&(p.id==='fc'&&!b.idgContext||p.id==='gear'&&!(b.agbStation>=4)))continue;
    if(b.agbContext&&!isAGBMount(st)||b.agbMount&&(!installedGBX(st)||st.gbx==='mount-prior')||isAGBMount(st)&&p.id==='frame'&&!b.agbMount&&!b.agbContext)continue;
    if(p.id==='rds'&&typeof RDSStudy!=='undefined'&&RDSStudy&&(!!b.rdsLocalShaft!==!!rdsStudy(st)))continue;
@@ -17043,7 +17539,7 @@ const Nav=(()=>{
   const instance=segment?'<details class="display-instances" open><summary>'+(rear?(rearVanes===7?'七':'六')+'叶片及钎焊内气封完整段':lpt1?'四叶片完整导向器段':'钎焊双叶片完整段')+'（模型序号） · '+lptSegmentCount(p)+'</summary><div>'+Array.from({length:lptSegmentCount(p)},(_,i)=>'<button data-display-instance="'+p.id+':'+(lptSegmentSlotBase+i)+'" aria-pressed="'+(s.slot===lptSegmentSlotBase+i)+'" class="'+(typeof removedPresent==='function'&&removedPresent(p,lptSegmentSlotBase+i)?'off':'')+'">'+(i+1)+'</button>').join('')+'</div></details><p class="note">'+(rear?'每段'+(rearVanes===7?'七':'六')+'片叶身、内外平台、前后外定位唇及同段钎焊内气封基体/衬层，共'+(rearVanes+6)+'个已有网格；两个维修零件ID独立保留，共同选段、隐藏及恢复。非实物拆卸路径，序号非实际件号。':lpt1?'每段四片叶身、内外平台及两道外定位唇，八个实际网格共享一个身份；独立内气封不随段隐藏。非实物拆卸路径，序号非实际件号。':'每段包含两片叶身与内、外平台；四个实际网格共享一个装配身份。学习隐藏整段，不表示钎焊单叶可拆。序号非实际件号。')+'</p>':row?'<details class="display-instances" open><summary>'+(separatorSleeveMode(s,p)?'分离器套筒（模型观察序号）':ogvObservationMode(s,p)?'OGV叶片与内平台（模型观察序号）':vbvDoorMode(s,p)?'VBV关闭位门编号（教学非件号）':sm61FastenerMode(s,p)?'夹紧件工位编号（非实机数量/件号）':frontBearingMode(s,p)?'滚动体观察编号（非实机数量/件号）':sacNozzleMode(s,p)?p.name+'观察编号（非实机数量/件号）':swirlerMode(s,p)?'旋流器观察编号（非实机数量/件号）':sm55RollerMode(s,p)?'滚子观察编号（非实机数量/件号）':vane?'叶身观察编号（非实机件号）':(fanObservationRow(p)||shroudObservationRow(p)||p.id.startsWith('los')&&d.key===lptRotorRoot(p))?'模型内单件编号（非实机件号）':'模型内单片编号')+' · '+count(p,s)+'</summary><div>'+Array.from({length:count(p,s)},(_,i)=>'<button data-display-instance="'+p.id+':'+i+'" aria-pressed="'+(s.slot===i)+'" class="'+(typeof removedPresent==='function'&&removedPresent(p,i)?'off':'')+'">'+(i+1)+'</button>').join('')+'</div></details>':'';
   const selected=p?(separatorSleeveMode(s,p)?'<p class="note">原中空套筒与支承环独立显示，保留装机相位；零件级位移仅用于教学，真实节流、锁止及配合待核。</p>':ogvObservationMode(s,p)?'<p class="note">原叶片与内平台同一观察身份，内环及围框封严留在原归属。外观/分解及纵剖显示C71内平台和凹口；父组横/局部剖保留既有原几何，单片独显可实际剖切。教学径向位移不是维修拆卸方向。</p>':vbvDoorMode(s,p)?'<p class="note">关闭位的原曲面门；隐藏和分离只用于观察，不表示打开VBV或真实拆卸路径。相邻中间盒内壁始终为独立固定结构。</p>':'')+'<p class="note">已选择：'+p.name+(s.slot>=0?' · 第 '+(segment?nozzleLearningIndex(p,s.slot)+1:s.slot+1)+(segment?' 段':separatorSleeveMode(s,p)?' 个套筒':vbvDoorMode(s,p)?' 扇门':sm61FastenerMode(s,p)?' 件':frontBearingMode(s,p)?' 个滚动体':sacNozzleMode(s,p)?' 件':swirlerMode(s,p)?' 个旋流器':sm55RollerMode(s,p)?' 个滚子':shroudObservationRow(p)?' 件':' 片'):'')+'。学习分组与原维修模块归属分别保留。</p>':'';
   const actual=segment?'<details class="display-record"><summary>零件详情 / 维修归属</summary><p>'+(rear?'SM54 · LPT Stage '+rearStage+' Nozzle / Inner Air Seal':lpt1?'SM53 · HPT Shroud & LPT Stage 1 Nozzle':'SM51 · HPT Nozzle')+'</p><p>'+p.desc+'</p><p>完整段的实物接缝、封严片、冷却结构、适用尺寸和件号待核。</p><div class="nav-record">'+Catalog.record(p)+'</div></details>':p?'<details class="display-record"><summary>零件详情 / 维修归属</summary>'+detail(p)+'</details>':'';
-  return '<h2>'+d.cn+'</h2><div class="en">'+d.en+'</div><div class="engchips">'+go('assemble','复原装配')+go('xray',s.xray?'恢复实体':'透明外层',s.xray)+(s.view==='solid'&&s.scope==='nav'&&d.key!=='mount-view'&&d.key!=='d-n1-sensor'&&d.key!=='d-n2-sensor'&&d.key!=='d-t12-probe'&&d.key!=='d-t12-leads'&&d.key!=='d-pt25-probe'?go('context-focus',s.presentationContext?'退出整机参照':'整机半透明参照',!!s.presentationContext):'')+'</div>'+(s.presentationContext?'<p class="note">选中件不透明，其余已显示零件为半透明的整机位置参照。点击其他实体可切换选择，保留相机；退出参照恢复局部观察。</p>':'')+studyLinks(d,p)+selected+(sm52LearningKeys.has(d.key)?'<div class="engchips">'+go('80','80片教学示例',s.count!==76)+go('76','76片个案对照',s.count===76)+'</div><p class="note">两个数量模式的模型实例身份分别记录，不代表可互换真实构型。</p>':'')+hierarchyPanel(d,p)+pullPanel(d,p)+boosterPullPanel(d,p)+fanPullPanel(d,p)+(s.presentationContext&&p?.row&&s.slot>=0&&!teachingInstanceRow(p)&&!segment?'<p class="note">此排尚未完成逐片透明参照验证，当前高亮整排；仍可使用原单片观察。</p>':'')+ (d.key==='d-eec-cooling-ports'?'<p class="note">此为连续L形机箱局部观察区，不是独立制造零件。入口圆孔与排气长区域均为教学形貌；未建立真实格栅孔数、内部通道或安装，原软管端部有意留间隔。</p>':'')+(d.key==='d-t12-probe'?'<p class="note">7B T12位于进气短舱2:30。实机照片可辨短筒与纵向开口区域，图示后端四圆形安装观察位置与接地柱；当前局部教模不代表实际孔槽数量、尺寸、真实减振结构、内部铂元件或装机/维修。两外接电气接口及线束另行观察，未伪造路线。</p>':'')+(d.key==='d-n2-sensor'?'<p class="note">7B N2位于AGB前面9点，双螺栓、三接口。实际参考图呈短柱探头、双耳以及一轴向两侧向接口。局部教模不代表真实安装、孔位、内部感应元件、针脚、气隙、控制或维修分件。</p>':'')+(d.key==='d-n1-sensor'?'<p class="note">7B N1探杆通过4点风扇框架支板，确认两减振环、双螺栓安装及三电气接口。当前局部观察与真实装机隔离：非真实独立拆件、尺寸、孔位、针脚、内部磁性结构、气隙或维修依据；2R喷嘴不在此处建模。</p>':'')+(d.key==='d-eec-rear-cover'?'<p class="note">依据制造商图修正后端盖方位：与FPA相反。两个原稳定ID，旧壳与宽面盖不叠装。隐藏后盖可观察后端开口；没有实际孔系、密封、电路板或维修尺寸。</p>':'')+displayRows(d)+instance+(swirlerMode(s,p)?'<p class="note">20个既有教学旋流器各自保持中空实体、稳定序号和原装机相位。零件级径向展示位移非实物维修路径；真实数量、安装接口与内部流路待核。</p>':'')+(sm55RollerMode(s,p)?'<p class="note">滚子主体与两个端面同一模型编号，保持架与滚道独立。21/19为现有教学模型数量，径向位移非实物维修路径。选整列可恢复原整组观察。</p>':'')+(lptRotorObserved(p)&&d.key===lptRotorRoot(p)?'<p class="note">'+(p.id.startsWith('los')?lptRotorCount(p)+'段原模型外静子封严，基体和衬层同件观察。':'叶身、根部、平台及同编号叶冠共同观察与显隐；保留各自目录ID，不代表叶冠可拆。')+'</p>':'')+(stator?'<p class="note">单片操作保留整排共用环。序号仅用于模型定位，实际分段和拆装方式待核。</p>':'')+(vane?'<p class="note">单片观察仅使用实际叶身网格；可选择、透明参照及教学隐藏。共有外环、内环与可磨耗层仍属整排。不表示实机可单片拆卸。</p>':'')+actual+
+  return '<h2>'+d.cn+'</h2><div class="en">'+d.en+'</div><div class="engchips">'+go('assemble','复原装配')+go('xray',s.xray?'恢复实体':'透明外层',s.xray)+(s.view==='solid'&&s.scope==='nav'&&installedContextAllowed(d.key)&&d.key!=='d-n1-sensor'&&d.key!=='d-n2-sensor'&&d.key!=='d-t12-probe'&&d.key!=='d-t12-leads'&&d.key!=='d-pt25-probe'?go('context-focus',s.presentationContext?'退出整机参照':'整机半透明参照',!!s.presentationContext):'')+'</div>'+(s.presentationContext?'<p class="note">选中件不透明，其余已显示零件为半透明的整机位置参照。点击其他实体可切换选择，保留相机；退出参照恢复局部观察。</p>':'')+studyLinks(d,p)+selected+(sm52LearningKeys.has(d.key)?'<div class="engchips">'+go('80','80片教学示例',s.count!==76)+go('76','76片个案对照',s.count===76)+'</div><p class="note">两个数量模式的模型实例身份分别记录，不代表可互换真实构型。</p>':'')+hierarchyPanel(d,p)+pullPanel(d,p)+boosterPullPanel(d,p)+fanPullPanel(d,p)+(s.presentationContext&&p?.row&&s.slot>=0&&!teachingInstanceRow(p)&&!segment?'<p class="note">此排尚未完成逐片透明参照验证，当前高亮整排；仍可使用原单片观察。</p>':'')+ (d.key==='d-eec-cooling-ports'?'<p class="note">此为连续L形机箱局部观察区，不是独立制造零件。入口圆孔与排气长区域均为教学形貌；未建立真实格栅孔数、内部通道或安装，原软管端部有意留间隔。</p>':'')+(d.key==='d-t12-probe'?'<p class="note">7B T12位于进气短舱2:30。实机照片可辨短筒与纵向开口区域，图示后端四圆形安装观察位置与接地柱；当前局部教模不代表实际孔槽数量、尺寸、真实减振结构、内部铂元件或装机/维修。两外接电气接口及线束另行观察，未伪造路线。</p>':'')+(d.key==='d-n2-sensor'?'<p class="note">7B N2位于AGB前面9点，双螺栓、三接口。实际参考图呈短柱探头、双耳以及一轴向两侧向接口。局部教模不代表真实安装、孔位、内部感应元件、针脚、气隙、控制或维修分件。</p>':'')+(d.key==='d-n1-sensor'?'<p class="note">7B N1探杆通过4点风扇框架支板，确认两减振环、双螺栓安装及三电气接口。当前局部观察与真实装机隔离：非真实独立拆件、尺寸、孔位、针脚、内部磁性结构、气隙或维修依据；2R喷嘴不在此处建模。</p>':'')+(d.key==='d-eec-rear-cover'?'<p class="note">依据制造商图修正后端盖方位：与FPA相反。两个原稳定ID，旧壳与宽面盖不叠装。隐藏后盖可观察后端开口；没有实际孔系、密封、电路板或维修尺寸。</p>':'')+displayRows(d)+instance+(swirlerMode(s,p)?'<p class="note">20个既有教学旋流器各自保持中空实体、稳定序号和原装机相位。零件级径向展示位移非实物维修路径；真实数量、安装接口与内部流路待核。</p>':'')+(sm55RollerMode(s,p)?'<p class="note">滚子主体与两个端面同一模型编号，保持架与滚道独立。21/19为现有教学模型数量，径向位移非实物维修路径。选整列可恢复原整组观察。</p>':'')+(lptRotorObserved(p)&&d.key===lptRotorRoot(p)?'<p class="note">'+(p.id.startsWith('los')?lptRotorCount(p)+'段原模型外静子封严，基体和衬层同件观察。':'叶身、根部、平台及同编号叶冠共同观察与显隐；保留各自目录ID，不代表叶冠可拆。')+'</p>':'')+(stator?'<p class="note">单片操作保留整排共用环。序号仅用于模型定位，实际分段和拆装方式待核。</p>':'')+(vane?'<p class="note">单片观察仅使用实际叶身网格；可选择、透明参照及教学隐藏。共有外环、内环与可磨耗层仍属整排。不表示实机可单片拆卸。</p>':'')+actual+
    (d.alias?'<p class="note">沿右侧管路观察两只控制阀。金色为高压侧，银蓝色为低压侧。点选名称可单独突出显示，眼睛按钮可隐藏或恢复。外形与走管为教学近似，接口和安装尺寸待核。</p>':'')+
    (d.key==='d-fan-root-package'||d.key==='d-fan-disc'?'<p class="note">盘体与盘缘槽间实体是一件风扇盘，不按24个观察区拆件。独立叶片含专属叶根；叶间平台、示例改型完整垫片和下方垫块各自独立选择。编号仅为模型内序号，不是实机件号或配对依据；真实适用性、配合和拆装待核。</p>':'')+
    (d.key.startsWith('d-hpc-spool')?'<p class="note">盘腹模型分区随一体转鼓展示，不代表独立可拆件。</p>':'')+
@@ -17106,7 +17602,7 @@ const Nav=(()=>{
   const restore=!clear&&s.displayKey&&parentFrames.get('home');
   parentFrames.clear();learningStage(null);learningResetMotion();
   reset();try{history.replaceState(null,'',location.pathname+location.search)}catch{}
-  fit();if(restore)Object.assign(s,restore);update()
+  fit();if(restore)Object.assign(s,restore);else wholeExteriorHome(s);update()
  }
  function show(key,p=null,opt={}){
   if(key==='home')return home();
@@ -17139,11 +17635,21 @@ const Nav=(()=>{
   if(opt.hpcRotorBody&&s.scope==='part'&&hpcRotorWholeMembers(s.part).length>1)s.hpcRotorBody=true;
   if(opt.sm55pair&&s.scope==='part'&&sm55WholeMembers(s.part).length>1)s.sm55pair=true;
   if(opt.trfframe&&s.scope==='part'&&trfFrameMember(s.part))s.trfframe=true;
-  if(opt.context&&s.displayKey&&s.displayKey!=='mount-view'&&s.scope==='nav'&&s.view==='solid')s.presentationContext=true;
+  if(opt.context&&s.displayKey&&installedContextAllowed(s.displayKey)&&s.scope==='nav'&&s.view==='solid')s.presentationContext=true;
   if(s.scope==='part'&&Number.isInteger(opt.segment)&&opt.segment>=0&&opt.segment<lptSegmentCount(p)){s.lpt1Segment=opt.segment;s.slot=-1;if(opt.pair&&/^lis[234]$/.test(p.id))s.lptSegmentPair=true;}
   if(p?.row&&s.scope==='part'&&s.slot>=0)s.slotAngle=-((p.row.phase||0)+s.slot*TAU/count(p,s))
   finish()
  }
+ // Existing exterior observation IDs use the normal whole-engine viewing preset.
+ // Existing rendered exteriors on the other visible side use the existing
+ // oblique camera preset. No mesh, location, material, or installation changes.
+ const accessoryWorldPose=()=>{
+  const id=s.part?.id,nav=s.nav;
+  const iso={'hmu-installed':['hmuExteriorVisual'],'fft-installed':['fftExteriorVisual'],'oil-clog-installed':['oilClogExteriorVisual'],'n2-installed':['n2ExteriorVisual'],'egt-installed':['egtExteriorupperA','egtExteriorlowerA'],'alternator-installed':['alternatorExteriorVisual'],'external':['idg','starter']};
+  const home={'n1-installed':['n1ExteriorVisual'],'egt-installed':['egtExteriorupperB','egtExteriorlowerB'],'engine-identification':['engineIdentificationVisual']};
+  return iso[nav]?.includes(id)?'iso':home[nav]?.includes(id)?'home':null;
+ };
+ const exteriorWorldPart=()=>globalThis.__cfmWholeACCFeedVisual===true&&globalThis.__cfmWholeMountVisual===true&&globalThis.__cfmIndependentStudyPage!==true&&((s.nav==='mount-hardware'&&['mountF','mountA'].includes(s.part?.id))||(s.nav==='acc-high-installed'&&s.part?.id==='accHighValve')||(s.nav==='acc-low-installed'&&s.part?.id==='accLowValve')||(WholeElectricalVisual&&['external','installed-electrical','installed-eec','installed-exciters'].includes(s.nav)&&[...WholeElectricalVisual.eec,...WholeElectricalVisual.exciters].includes(s.part?.id))||!!accessoryWorldPose());
  function finish(){
   if(s.view==='cross'){
    const {lo,hi}=limits(s);
@@ -17197,6 +17703,13 @@ const Nav=(()=>{
   if(s.nav==='oil-mount'&&s.scope==='nav'&&s.view==='solid'){s.yaw=PI/2;s.el=0}
   if(s.nav==='fan-shroud-vgroove'&&s.scope==='nav'&&s.view==='half'){s.yaw=0;s.el=0}
   if(s.nav==='frame-flow'&&s.view==='half'&&s.scope==='nav'&&!s.part){s.yaw=-.64;s.el=.12}
+  // Frame the actuator side on solo lookup and direct links only. A whole
+  // selection keeps its shared camera, including the ACC context view.
+  if(feedACC&&s.scope==='part'&&s.view==='solid'&&!s.displayKey){
+   if(s.nav==='acc-high-installed'&&s.part?.id==='accHighValve'){s.yaw=3.60;s.el=.21}
+   if(s.nav==='acc-low-installed'&&s.part?.id==='accLowValve'){s.yaw=2.72;s.el=-.42}
+  }
+  if(s.scope==='all'&&s.view==='solid'&&exteriorWorldPart()){wholeExteriorHome(s);if(accessoryWorldPose()==='iso')pose('iso',false);}
   address();update()
  }
  function parse(dir){
@@ -17496,7 +18009,7 @@ const Nav=(()=>{
   if(k.startsWith('pull-')&&typeof hpcPullAction==='function'&&hpcPullAction(k))return true;
   if(k.startsWith('booster-pull-')&&typeof boosterPullAction==='function'&&boosterPullAction(k))return true;
   if(k.startsWith('fan-pull-')&&typeof fanPullAction==='function'&&fanPullAction(k))return true;
-  if(k==='context-focus'&&s.displayKey&&s.displayKey!=='mount-view'&&s.scope==='nav'&&s.view==='solid'){
+  if(k==='context-focus'&&s.displayKey&&installedContextAllowed(s.displayKey)&&s.scope==='nav'&&s.view==='solid'){
    s.presentationContext=!s.presentationContext;s.ghost='';s.xray=false;
    recenter();address();update();return true
   }
@@ -17564,7 +18077,7 @@ const Nav=(()=>{
    if(restoreCombustorAssembly())return true;
   }
   if(k==='fade'){s.scope='nav';s.ghost=v.getAttribute('aria-pressed')==='true'?'':p.id;if(s.nozzleAssemblyReturn&&restoreCombustorAssembly())return true;if(!(s.deepExplode&&n.deep&&s.view==='explode'))s.view='solid'}
-  if(k==='world'){delete s.combustorReturn;delete s.frameAssemblyReturn;delete s.nozzleAssemblyReturn;s.scope='all';s.hidden.clear();s.view='half';s.slot=-1}
+  if(k==='world'){delete s.combustorReturn;delete s.frameAssemblyReturn;delete s.nozzleAssemblyReturn;s.scope='all';s.hidden.clear();s.view=exteriorWorldPart()?'solid':'half';s.slot=-1}
   if(k==='local'){if(restoreCombustorAssembly())return true;s.scope='nav';s.view='half'}
   if(k==='single'){
    if(globalThis.__cfmCombustorAssembly!==false&&s.nav==='combustion'&&s.scope==='nav'&&s.view==='explode'&&s.deepExplode){
@@ -17581,7 +18094,7 @@ const Nav=(()=>{
   if(k==='blade'){s.scope='blade';s.view='solid';if(s.slot<0)s.slot=0}
   finish();return true
  }
- return {nodes,roots,owner,groupFrame,endPartFrame,displayNodes,displayRoots,displayOwner,displayPath,displayRoot,showDisplay,presentationSelect,refreshDisplayPanel,route,path,labels,shop,rootsByModule,count,show,home,parse,pick,panelUI,set,click,address}
+ return {nodes,roots,owner,groupFrame,endPartFrame,displayNodes,displayRoots,displayOwner,displayPath,displayRoot,showDisplay,presentationSelect,refreshDisplayPanel,route,path,labels,shop,rootsByModule,count,show,home,parse,pick,panelUI,set,click,address,exteriorWorldPart}
 })();
 
 </script><script>const embedComparison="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";
