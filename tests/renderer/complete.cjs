@@ -135,6 +135,7 @@ const mobile=process.env.FORMAT==='phone';
   assert.equal(fs.readdirSync(temp).length,1);
   // Follow the actual offline lookup path, including the URL restored after refresh.
   const targets=[['HMU','hmuExteriorVisual','hmu-installed','iso'],['燃油流量变送器','fftExteriorVisual','fft-installed','iso'],['回油滤堵塞','oilClogExteriorVisual','oil-clog-installed','iso'],['N2','n2ExteriorVisual','n2-installed','iso'],['N1','n1ExteriorVisual','n1-installed','home'],['EGT','egtExteriorupperA','egt-installed','iso'],['EGT','egtExteriorupperB','egt-installed','home'],['EGT','egtExteriorlowerA','egt-installed','iso'],['EGT','egtExteriorlowerB','egt-installed','home'],['发电机','alternatorExteriorVisual','alternator-installed','iso'],['铭牌','engineIdentificationVisual','engine-identification','home'],['IDG','idg','external','iso'],['起动机','starter','external','iso']];
+  targets.push(['HPTCCV','accHighValve','acc-high-installed'],['LPTCCV','accLowValve','acc-low-installed']);
   const wholeResults={};
   const readWorld=async id=>p.evaluate(id=>{
    const r=canvas.getBoundingClientRect(),w=canvas.width,h=canvas.height;
@@ -156,6 +157,14 @@ const mobile=process.env.FORMAT==='phone';
    await p.locator('#search').click();await p.locator('#query').fill(query);
    await p.locator('#results [data-part="'+id+'"]').click();await settleWorld();
    if(nav)assert.equal(await p.evaluate(()=>s.nav),nav);
+   if(id==='accHighValve'||id==='accLowValve'){
+    const solo=()=>p.evaluate(()=>[s.part?.id,s.scope,s.view,s.yaw,s.el,location.hash]);
+    const pose=id==='accHighValve'?[3.60,.21]:[2.72,-.42];
+    const expected=[id,'part','solid',...pose,'#mro/'+nav+'/'+id+'/part/solid'];
+    assert.deepEqual(await solo(),expected);
+    await p.reload();await settleWorld();assert.deepEqual(await solo(),expected);
+    console.log('ACC_LOOKUP_PASS',id,expected[5]);
+   }
    await p.getByText('整机位置',{exact:true}).click();await settleWorld();
    const frame=await readWorld(id);
    assert.equal(frame.id,id);assert.equal(frame.scope,'all');
@@ -167,7 +176,7 @@ const mobile=process.env.FORMAT==='phone';
    wholeResults[id]=frame.n;
    console.log('WORLD_RELOAD',id,frame.view,frame.n);
   }
-  assert.equal(Object.keys(wholeResults).length,14);
+  assert.equal(Object.keys(wholeResults).length,16);
   console.log('ACCESSORY_WORLD_PASS',JSON.stringify(wholeResults));
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);assert.deepEqual(failed,[]);
   console.log('COMPLETE_OFFLINE_PASS',channel||'mobile',JSON.stringify({network,errors,failed}));

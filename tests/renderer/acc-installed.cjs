@@ -22,7 +22,7 @@ module.exports=async function checkACC(p,mobile){
   return ['accHighValve','accLowValve'].map(id=>{
    const obj=byId[id];let n=0;
    for(const i of ids)if((i>>>12)===obj.index)n++;
-   return [id,n,obj.items.filter(b=>b.accHousing&&b.low?.t.length&&b.g.t.length).length,s.view]
+   return [id,n,obj.items.filter(b=>b.accHousing&&b.low?.m>0&&b.g.m>0).length,s.view]
   })
  });
  for(const [id,n,meshes,view] of installed)assert(n>0&&meshes>=16&&view==='solid',JSON.stringify([id,n,meshes,view]));

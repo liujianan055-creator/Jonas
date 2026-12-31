@@ -13939,6 +13939,12 @@ const Nav=(()=>{
   if(s.nav==='oil-mount'&&s.scope==='nav'&&s.view==='solid'){s.yaw=PI/2;s.el=0}
   if(s.nav==='fan-shroud-vgroove'&&s.scope==='nav'&&s.view==='half'){s.yaw=0;s.el=0}
   if(s.nav==='frame-flow'&&s.view==='half'&&s.scope==='nav'&&!s.part){s.yaw=-.64;s.el=.12}
+  // Frame the actuator side on solo lookup and direct links only. A whole
+  // selection keeps its shared camera, including the ACC context view.
+  if(feedACC&&s.scope==='part'&&s.view==='solid'&&!s.displayKey){
+   if(s.nav==='acc-high-installed'&&s.part?.id==='accHighValve'){s.yaw=3.60;s.el=.21}
+   if(s.nav==='acc-low-installed'&&s.part?.id==='accLowValve'){s.yaw=2.72;s.el=-.42}
+  }
   if(s.scope==='all'&&s.view==='solid'&&exteriorWorldPart()){wholeExteriorHome(s);if(accessoryWorldPose()==='iso')pose('iso',false);}
   address();update()
  }
