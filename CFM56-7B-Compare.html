@@ -9040,6 +9040,59 @@ function orbit(k,f1,f2){
  acc('heater','伺服燃油加热器','Servo fuel heater','利用滑油热量加热伺服燃油。正常回油先经过这里，再流经主换热器，最后经该组件回箱。',.78,-.885,.648,.130,.052,copper);
  acc('hx','主滑油燃油热交换器','Main oil/fuel heat exchanger','热滑油向燃油放热，油温下降。两种流体通过壁面换热，各走各的通道。这里显示正常回油路径。',.913,-.78,.789,.247,.064,ice);
 }
+const FrontSupportJoint=Object.freeze({
+ seatX:.843,seat:[.162,.203],webInX:.874,webIn:[.193,.203],
+ webOutX:.903,webOut:[.250,.260],hubX:.917,hub:[.276,.297]
+});
+// Shared closed, transported tube surface for installed oil lines and ACC.
+const PipeSkin=(()=>{
+ // Continuously transported circular sections. Rounded corners are sampled
+ // with quadratic arcs, and the two display endpoints are closed independently.
+ const sub=(a,b)=>a.map((v,i)=>v-b[i]),unit=v=>v.map(x=>x/Math.hypot(...v));
+ const dot3=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+ const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ function outline(line,r,n,steps){
+  const g=mesh(),points=[line[0]];
+  for(let i=1;i<line.length-1;i++){
+   const a=line[i-1],b=line[i],c=line[i+1];
+   const left=mix(b,a,.39),right=mix(b,c,.39);
+   for(let j=0;j<=steps;j++){
+    const t=j/steps;
+    points.push(mix(mix(left,b,t),mix(b,right,t),t))
+   }
+  }
+  points.push(line.at(-1));
+  let u=null;
+  for(let j=0;j<points.length;j++){
+   const p=points[j],dir=unit(sub(points[Math.min(j+1,points.length-1)],points[Math.max(0,j-1)]));
+   if(!u)u=Math.abs(dir[1])<.86?[0,1,0]:[0,0,1];
+   const along=dot3(u,dir);
+   u=unit(u.map((v,i)=>v-along*dir[i]));
+   const v=cross3(dir,u),first=g.v.length/7;
+   for(let i=0;i<n;i++){
+    const angle=TAU*i/n,normal=u.map((a,q)=>a*cos(angle)+v[q]*sin(angle));
+    vert(g,...p.map((a,q)=>a+r*normal[q]),...normal)
+   }
+   if(j)for(let i=0;i<n;i++){
+    const a=first+i,b=first+(i+1)%n;
+    quad(g,a-n,b-n,b,a)
+   }
+  }
+  for(const end of [0,1]){
+   const start=end?(points.length-1)*n:0;
+   const center=end?points.at(-1):points[0],neighbor=end?points.at(-2):points[1];
+   const normal=unit(sub(center,neighbor)),k=vert(g,...center,...normal);
+   for(let i=0;i<n;i++)vert(g,...g.v.slice((start+i)*7,(start+i)*7+3),...normal);
+   for(let i=0;i<n;i++){
+    const a=k+1+i,b=k+1+(i+1)%n;
+    if(end)g.t.push(k,a,b);else g.t.push(k,b,a)
+   }
+  }
+  return g
+ }
+ return {outline,sub,unit,dot3,cross3,mix}
+})();
 // Front stations. X grows aft. R4 establishes the interfaces, not dimensions.
 // The two split rings leave a visible oil transfer gap. Pockets and seal teeth
 // are illustrative. No dimensions, counts or clearances are maintenance data.
@@ -9112,16 +9165,27 @@ const FrontModel=(()=>{
  const jet1=item(1,'b1jet','1B 供油双喷嘴','No. 1 bearing · twin oil nozzles','约在 3 点和 9 点方向，向风扇轴与保持螺母间喷油。供油视图把剖切面转到这一对喷嘴处，只追踪一侧。');
  const jet2=item(2,'b2jet','2R 供油喷嘴','No. 2 bearing · oil nozzle','单喷嘴把滑油直接喷向滚子。其后续供往进口齿轮箱的支路本轮未画。具体钟点位置未核。');
  for(const [p,u,h,v,m] of [[jet1,.642,.094,.657,{n:2,phase:PI/2}],[jet2,.874,.124,.89,{}]]){
-  tube(p,copper,[u,h,0],[v,h+.003,0],.0032,m,.006,24);
+  // Keep the tip and aim fixed. Taper the 2R barrel clear of the coupling ribs.
+  tube(p,copper,[u,h,0],[v,h+.003,0],.0032,m,p===jet1?.006:.0052,24);
   tube(p,gold,[v,h+.003,0],[v,.159,0],.005,m,.005,24);
   tube(p,brass,[v,.147,0],[v,.159,0],.008,m,.008,24);
-  // The mounting arm is a schematic connection to the support, not a
-  // reconstruction of manifold routing or flange hole positions.
-  const [base,radial]=p===jet1?[.618,.176]:[.843,.19];
-  tube(p,gold,[v,.159,0],[v,radial+.004,0],.005,m,.005,24);
-  tube(p,brass,[v,radial,0],[base+.006,radial,0],.005,m,.005,24);
-  box(p,gray,base+.003,radial,0,.006,.019,.024,m);
-  if(p===jet2)p.bounds=[base,v+.008,h-.004,radial+.01,-.012,.012]
+  if(p===jet1){
+   const base=.618,radial=.176;
+   tube(p,gold,[v,.159,0],[v,radial+.004,0],.005,m,.005,24);
+   tube(p,brass,[v,radial,0],[base+.006,radial,0],.005,m,.005,24);
+   box(p,gray,base+.003,radial,0,.006,.019,.024,m);
+  }else{
+   // R4 72-22-00. Seat the nozzle on the aft face of the inner land.
+   // Its tip and oil target stay fixed. No drilling location is inferred.
+   const {webInX:x,webIn:[lo,hi]}=FrontSupportJoint,y=(lo+hi)/2;
+   const pad=[[x,lo+.0005],[x,hi-.0005],[x+.004,hi-.0005],
+    [x+.007,hi-.0015],[x+.007,lo+.0015],[x+.004,lo+.0005]];
+   add(p,gray,arcBlock(pad,.09,6,true),{frontFeedSeat:'rear'});
+   const bend=[[x+.004,y,0],[v,y,0],[v,.155,0]];
+   add(p,gold,PipeSkin.outline(bend,.004,20,7),{low:PipeSkin.outline(bend,.004,12,4),frontBend:true});
+   tube(p,ti,[v,.160,0],[v,.167,0],.006,{},.0054,18);
+   p.bounds=[u-.001,v+.008,h-.004,hi,-.010,.010]
+  }
  }
  const flow={
   1:[[[.642,.094],[.633,.092],[.619,.089],[.61,.088]],[[.61,.088],[.574,.088],[.574,.102]],[[.574,.102],[.574,.112]]],
@@ -9712,10 +9776,6 @@ const OGVInnerSeat=(()=>{
 const HubIGBJoint=Object.freeze({
  frontX:1.070,front:[.241,.249],midX:1.175,mid:[.246,.252],
  seatX:1.188,seat:[.200,.233],ids:['igHub','igb','b3Housing','b3Bo','b3Ro','s3stat']
-});
-const FrontSupportJoint=Object.freeze({
- seatX:.843,seat:[.162,.203],webInX:.874,webIn:[.193,.203],
- webOutX:.903,webOut:[.250,.260],hubX:.917,hub:[.276,.297]
 });
 const SumpAssembly=(()=>{
  const keep='fanAx b1seal b1sl b1bf b1iF b1iA b1B b1o b1c b1nut b1s b1jet b2i b2o b2R b2c b2s b2jet igHub igb hGear b3Housing b3Bi b3Bo b3B b3Bc b3Ri b3Ro b3R b3Rc s3lock s3stat'.split(' ');
@@ -10630,16 +10690,68 @@ const FrontService=(()=>{
    if(i===path.length-1)tube(p,bright,at(Math.max(.3,1-.012/len)),b,d*1.44)
   }
  };
- const manifold=make('frontManifold','前油腔供油歧管','Forward sump oil manifold','固定在框架轮毂处，分送至 1B 供油管与 2R 喷嘴。歧管所在区域与分支关系有资料支持，具体走形及钟位待核。');
- box(manifold,brass,.94,.277,0,.027,.023,.034);
- const A=[.94,.269,0],B=[.89,.159,0];
- makePipe(manifold,[A,[.906,.255,0],[.879,.226,0],[.849,.218,0],[.847,.19,0]],brass,.005);
- const feed=make('frontFeed','1B 供油管','No. 1 bearing oil tube','连接歧管和约 3 点、9 点方向的两处喷嘴。弧段只表达分配关系，实际走管、穿孔和接头需核图。');
- makePipe(feed,[A,[.913,.256,0],[.865,.248,0],[.769,.214,0],[.688,.18,0],[.657,.159,0]],gold);
- for(const sign of [1,-1])makePipe(feed,Array.from({length:17},(_,j)=>P(.657,.159,sign*j*3/16)),gold);
+ const manifold=make('frontManifold','前油腔供油歧管','Forward sump oil manifold','固定在风扇框架轮毂，分送至 1B 供油管与 2R 喷嘴。两条支路并列绕过支承外环。示意走向只适用于本模型，穿过支承的内部油路未画。');
+ const feed=make('frontFeed','1B 供油管','No. 1 bearing oil tube','后端接歧管，前端向约 3 点、9 点两处喷嘴分配。教学弯管利用现有腹板间隙，实际走管、孔位和接头待核。');
+ const B=[.89,.159,0];
+ // Match the inside of the existing hub taper at its two stations.
+ // The small crown makes line contact along the top meridian. Its bevel
+ // clears both the 96-sided stationary and the 52-sided drag mesh.
+ function distributor(){
+  const g=mesh(),rows=[[.931,.276],[.944,.279]].map(([x,r])=>[
+   [x,.248,-.013],[x,.252,-.017],[x,r-.006,-.017],[x,r-.0016,-.012],
+   [x,r,0],[x,r-.0016,.012],[x,r-.006,.017],[x,.252,.017],[x,.248,.013]]);
+  const {sub,cross3,unit}=PipeSkin;
+  for(const [end,row] of rows.entries()){
+   const n=[end?1:-1,0,0],start=vert(g,row[0][0],.261,0,...n);
+   for(const v of row)vert(g,...v,...n);
+   for(let i=0;i<row.length;i++){
+    const a=start+i+1,b=start+(i+1)%row.length+1;
+    if(end)g.t.push(start,a,b);else g.t.push(start,b,a)
+   }
+  }
+  const [a,b]=rows;
+  for(let i=0;i<a.length;i++){
+   const j=(i+1)%a.length;
+   const n=unit(cross3(sub(a[j],a[i]),sub(b[i],a[i])));
+   quad(g,...[a[i],a[j],b[j],b[i]].map(v=>vert(g,...v,...n)))
+  }
+  return g
+ }
+ manifold.paths=[];feed.paths=[];
+ add(manifold,brass,distributor(),{frontFeedSeat:'hub'});
+ function supply(p,col,r,path){
+  p.paths.push(path);
+  add(p,col,PipeSkin.outline(path,r,20,6),{low:PipeSkin.outline(path,r,12,3),frontBend:true})
+ }
+ // The legs separate at the distributor and run side by side through the
+ // model's existing open sector. Never cut or displace a load-bearing web.
+ const leg=(z)=>[[.9375,.249,z],[.9375,.232,z],[.918,.230,z]];
+ for(const [z,col] of [[.008,copper],[-.008,gold]]){
+  tube(manifold,col,[.9375,.249,z],[.9375,.242,z],.0063,{},.0061,16);
+  tube(manifold,bright,[.9375,.244,z],[.9375,.241,z],.0064,{},.0064,16)
+ }
+ // Stop the illustrated supply against the model's inner land. A passage
+ // in the support is described by R4, but its position and shape are not.
+ const contact=FrontSupportJoint.webIn[1];
+ supply(manifold,brass,.0046,[...leg(.008),[.890,.227,.008],[.865,.223,0],[.865,contact,0]]);
+ tube(manifold,ti,[.865,contact,0],[.865,contact+.007,0],.0071,{},.006,20);
+ tube(manifold,deep,[.865,contact+.006,0],[.865,contact+.009,0],.0065,{},.0065,20);
+ supply(feed,gold,.0042,[...leg(-.008),[.88,.235,-.008],[.850,.230,-.008],
+  [.820,.222,-.006],[.766,.204,0],[.692,.181,0],[.657,.159,0]]);
+ // Preserve the illustrated twin-nozzle stations. The two quarter bends
+ // form a single continuous sweep rather than capped straight chords.
+ const branches=[-1,1].map(sign=>Array.from({length:17},(_,i)=>P(.657,.159,sign*i*3/16)));
+ feed.paths.push(...branches);
+ const arc=[...branches[0].slice(1).reverse(),...branches[1]];
+ add(feed,gold,PipeSkin.outline(arc,.0042,16,4),{low:PipeSkin.outline(arc,.0042,10,2),frontBend:true});
+ for(const sign of [-1,1]){
+  tube(feed,ti,P(.657,.159,sign*2.82),P(.657,.159,sign*2.94),.0064,{},.0064,18);
+  tube(feed,bright,P(.657,.159,sign*2.92),P(.657,.159,sign*2.96),.0069,{},.0069,18)
+ }
+ tube(feed,brass,[.657,.159,-.011],[.657,.159,.011],.006,{},.006,20);
  const transfer=make('igbFeed','2R 喷嘴后供油管','Oil transfer tube to IGB','由 2R 喷嘴后方继续向 IGB 输送滑油。止于进口齿轮箱区域，内部油道、端口和固定方式尚未核定。');
  makePipe(transfer,[B,[.915,.16,0],[.96,.179,0],[1.012,.187,0],[1.076,.203,0]],gold);
- byId.b2jet.desc='单喷嘴向 2R 滚子供油，后接一段通向进口齿轮箱的供油管。贯穿支承的孔、接头和钟位待核。';
+ byId.b2jet.desc='单喷嘴装在 2 号支承内法兰后侧，向滚子供油，后接通往进口齿轮箱的供油管。图中保留支承实体，未重建内部油孔。喷嘴钟位和安装细节待核。';
  const lines=[];
  for(const [id,h,n,en,t,col] of [
   ['pressA',3.5,'增压管 · 3:30','Pressurization tube · 3:30','引增压级出口空气到前固定封严腔。',blue],
@@ -13007,51 +13119,7 @@ const WholeACCFeedVisual=globalThis.__cfmWholeACCFeedVisual===true&&globalThis._
   const p=part('agb',id,name,en,desc+' 外形与弯管为非比例教学示意，真实连接、走向及构型待核。',0,'outer');
   bucket.push(id);return p;
  };
- // Continuously transported circular sections. Rounded corners are sampled
- // with quadratic arcs, and the two display endpoints are closed independently.
- const sub=(a,b)=>a.map((v,i)=>v-b[i]),unit=v=>v.map(x=>x/Math.hypot(...v));
- const dot3=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
- const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
- const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
- function outline(line,r,n,steps){
-  const g=mesh(),points=[line[0]];
-  for(let i=1;i<line.length-1;i++){
-   const a=line[i-1],b=line[i],c=line[i+1];
-   const left=mix(b,a,.39),right=mix(b,c,.39);
-   for(let j=0;j<=steps;j++){
-    const t=j/steps;
-    points.push(mix(mix(left,b,t),mix(b,right,t),t))
-   }
-  }
-  points.push(line.at(-1));
-  let u=null;
-  for(let j=0;j<points.length;j++){
-   const p=points[j],dir=unit(sub(points[Math.min(j+1,points.length-1)],points[Math.max(0,j-1)]));
-   if(!u)u=Math.abs(dir[1])<.86?[0,1,0]:[0,0,1];
-   const along=dot3(u,dir);
-   u=unit(u.map((v,i)=>v-along*dir[i]));
-   const v=cross3(dir,u),first=g.v.length/7;
-   for(let i=0;i<n;i++){
-    const angle=TAU*i/n,normal=u.map((a,q)=>a*cos(angle)+v[q]*sin(angle));
-    vert(g,...p.map((a,q)=>a+r*normal[q]),...normal)
-   }
-   if(j)for(let i=0;i<n;i++){
-    const a=first+i,b=first+(i+1)%n;
-    quad(g,a-n,b-n,b,a)
-   }
-  }
-  for(const end of [0,1]){
-   const start=end?(points.length-1)*n:0;
-   const center=end?points.at(-1):points[0],neighbor=end?points.at(-2):points[1];
-   const normal=unit(sub(center,neighbor)),k=vert(g,...center,...normal);
-   for(let i=0;i<n;i++)vert(g,...g.v.slice((start+i)*7,(start+i)*7+3),...normal);
-   for(let i=0;i<n;i++){
-    const a=k+1+i,b=k+1+(i+1)%n;
-    if(end)g.t.push(k,a,b);else g.t.push(k,b,a)
-   }
-  }
-  return g
- }
+ const {outline,sub,unit,dot3,cross3,mix}=PipeSkin;
  // Rings give the viewer depth cues on a bend. No fastener or joint count implied.
  function collar(p,a,b,r,col=bright,end=r){
   add(p,col,rod(a,b,r,end,24),{low:rod(a,b,r,end,12)})
@@ -14996,8 +15064,17 @@ function learningSelected(st){
 }
 
 function accStudyLocalCamera(st){return !!(st.mode==='structure'&&((hdsProtectionStudy(st)||tgbInputStudy(st)||tgbOutputStudy(st)||igbRadialStudy(st)||rdsStudy(st)||agbHandStudy(st)||agbMagStudy(st)||agbSpringStudy(st)||forwardMountStudy(st)||aftMountLinkStudy(st)||eecConnectorStudy(st)||eecIdPlugStudy(st)||eecMountStudy(st)||eecGroundStudy(st)||eecCoolingStudy(st)||eecPSSStudy(st)||eecCoolingPortStudy(st)||eecRearCoverStudy(st)||n1SensorStudy(st)||n2SensorStudy(st)||t12ProbeStudy(st)||t12LeadStudy(st)||pt25ProbeStudy(st)||pt25LeadStudy(st)||ffccvStudy(st)||egtHarnessStudy(st)||eecAlternatorStudy(st)||ignitionExciterStudy(st)||ignitionLeadStudy(st))||st.view==='solid'&&st.scope==='part'&&(st.part?.hptaccStudy||st.part?.accStudy)))}
+// A full revolution of a single fixed oil line leaves its fittings tiny.
+// Use the existing projected-geometry fit only for this local assembly or
+// its isolated parts. Keep the installed overview and section cameras intact.
+function forwardOilFit(st){
+ return st.mode==='structure'&&!presentationContextActive(st)&&!st.displayKey&&
+  (st.view==='solid'||st.view==='explode')&&
+  (st.scope==='nav'&&st.nav==='front-feed'||st.scope==='part'&&
+   ['frontManifold','frontFeed','b1jet','b2jet','igbFeed'].includes(st.part?.id))
+}
 function cameraFor(st,w,h){
- if((accStudyLocalCamera(st)||learningLocal(st)||st.displayFit&&st.hierarchyFamily==='index'&&presentationContextActive(st))&&buffer&&w>0&&h>0){
+ if((forwardOilFit(st)||accStudyLocalCamera(st)||learningLocal(st)||st.displayFit&&st.hierarchyFamily==='index'&&presentationContextActive(st))&&buffer&&w>0&&h>0){
   const current=learningCamera(st,w,h);
   if(current)return current
  }
