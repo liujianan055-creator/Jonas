@@ -59,6 +59,7 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   await p.screenshot({path:'evidence/online.png'});
   await p.goto(base+'index.html?renderer=wasm');await require('./acc-installed.cjs')(p,false);
   await require('./front-oil.cjs')(p,base+'index.html');
+  await require('./vsv-installed.cjs')(p,base+'index.html');
   // Restore a single clocked line from a cold navigation and a normal refresh.
   const drain='#mro/front-lines/frontDrain/part/solid';
   await p.goto(base+'index.html'+drain);
