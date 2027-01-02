@@ -54,6 +54,7 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   assert.equal(slots,24);console.log('PUBLIC ENGINE',first,slots);
   await p.screenshot({path:'evidence/online.png'});
   await p.goto(base+'index.html?renderer=wasm');await require('./acc-installed.cjs')(p,false);
+  await require('./front-oil.cjs')(p,base+'index.html');
   await p.goto(base+'compare.html#all/oblique');await p.waitForFunction(()=>document.getElementById('progress').hidden);
   assert.equal(await p.locator('#viewpoint').inputValue(),'oblique');await p.locator('#after').click();assert.equal(await p.locator('#split').inputValue(),'0');
   const delta=await p.evaluate(()=>{
