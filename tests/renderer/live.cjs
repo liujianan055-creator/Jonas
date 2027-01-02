@@ -78,6 +78,7 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   });
   assert(delta>1000);console.log('PUBLIC COMPARE',delta);
   await p.setViewportSize({width:390,height:844});
+  await require('./vsv-installed.cjs')(p,base+'index.html');
   for(const [f,n] of [['mounts.html','mount-aft-link-groups'],['mounts.html#mro/mount-aft-links/solid','mount-aft-links'],['stator.html','hpc-rear-casing-seats'],['stator.html#mro/n1-bearing-drive/half','n1-bearing-drive']]){
    await p.goto(base+f);
    await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam&&(EngineRenderer.active?EngineRenderer.testIds():lastPick)?.some(Boolean));

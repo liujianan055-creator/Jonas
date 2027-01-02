@@ -136,6 +136,7 @@ const mobile=process.env.FORMAT==='phone';
   // Follow the actual offline lookup path, including the URL restored after refresh.
   await require('./front-oil.cjs')(p,u);
   await require('./vsv-installed.cjs')(p,u);
+  assert.equal(await p.locator('#panel .vsvStages a').count(),4);
   const targets=[['HMU','hmuExteriorVisual','hmu-installed','iso'],['燃油流量变送器','fftExteriorVisual','fft-installed','iso'],['回油滤堵塞','oilClogExteriorVisual','oil-clog-installed','iso'],['N2','n2ExteriorVisual','n2-installed','iso'],['N1','n1ExteriorVisual','n1-installed','home'],['EGT','egtExteriorupperA','egt-installed','iso'],['EGT','egtExteriorupperB','egt-installed','home'],['EGT','egtExteriorlowerA','egt-installed','iso'],['EGT','egtExteriorlowerB','egt-installed','home'],['发电机','alternatorExteriorVisual','alternator-installed','iso'],['铭牌','engineIdentificationVisual','engine-identification','home'],['IDG','idg','external','iso'],['起动机','starter','external','iso']];
   targets.push(['HPTCCV','accHighValve','acc-high-installed'],['LPTCCV','accLowValve','acc-low-installed']);
   const wholeResults={};

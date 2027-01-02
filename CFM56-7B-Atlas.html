@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b111a">
 <title>CFM56-7B · 三维发动机图谱</title>
-<script>globalThis.__cfmWholeLPTACCVisual=true;globalThis.__cfmSuppressLegacyLPTACC=true;globalThis.__cfmLPTACCStudy=true;globalThis.__cfmHPTACCStudy=true;globalThis.__cfmMountStudy=true;globalThis.__cfmWholeMountVisual=true;globalThis.__cfmWholeForwardMountVisual=true;globalThis.__cfmWholeAftHangerArt=true;globalThis.__cfmWholeElectricalVisual=true;globalThis.__cfmWholeExciterCaseArtReuse=true;globalThis.__cfmWholeN2ExteriorVisual=true;globalThis.__cfmWholeAlternatorExteriorVisual=true;globalThis.__cfmWholeHMUExteriorVisual=true;globalThis.__cfmWholeHMUArtReuse=true;globalThis.__cfmWholeFFTExteriorVisual=true;globalThis.__cfmWholeN1ExteriorVisual=true;globalThis.__cfmWholeOilClogVisual=true;globalThis.__cfmWholeEGTExteriorVisual=true;globalThis.__cfmWholeIdentificationVisual=true;globalThis.__cfmWholeIDGArtReuse=true;globalThis.__cfmWholeATSArtReuse=true;globalThis.__cfmWholeACCFeedVisual=true;globalThis.__cfmWholeVSVVisual=true;</script>
+<script>globalThis.__cfmWholeLPTACCVisual=true;globalThis.__cfmSuppressLegacyLPTACC=true;globalThis.__cfmLPTACCStudy=true;globalThis.__cfmHPTACCStudy=true;globalThis.__cfmMountStudy=true;globalThis.__cfmWholeMountVisual=true;globalThis.__cfmWholeForwardMountVisual=true;globalThis.__cfmWholeAftHangerArt=true;globalThis.__cfmWholeElectricalVisual=true;globalThis.__cfmWholeExciterCaseArtReuse=true;globalThis.__cfmWholeN2ExteriorVisual=true;globalThis.__cfmWholeAlternatorExteriorVisual=true;globalThis.__cfmWholeHMUExteriorVisual=true;globalThis.__cfmWholeHMUArtReuse=true;globalThis.__cfmWholeFFTExteriorVisual=true;globalThis.__cfmWholeN1ExteriorVisual=true;globalThis.__cfmWholeOilClogVisual=true;globalThis.__cfmWholeEGTExteriorVisual=true;globalThis.__cfmWholeIdentificationVisual=true;globalThis.__cfmWholeIDGArtReuse=true;globalThis.__cfmWholeATSArtReuse=true;globalThis.__cfmWholeACCFeedVisual=true;globalThis.__cfmWholeVSVVisual=true;globalThis.__cfmVSVLeverStudy=true;</script>
 <style>*{box-sizing:border-box}
 :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;color-scheme:dark;color:#ecf3fc;background:#090f16;--outline:#283645;--faded:#98adbf;--active:#60e4d2;--panel:#101923;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 body{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;gap:7px;align-items:center;justify-content:center;border:0;background:transparent;padding:0 11px;min-height:38px;border-radius:8px;cursor:pointer;white-space:nowrap;font-size:14px;color:#b8c8d9;transition:background .12s,color .12s,border-color .12s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button[aria-pressed=true],button.active{color:var(--active);background:#153337}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--active);outline-offset:-1px}
@@ -364,6 +364,10 @@ header .brand small{font:13px var(--mono);color:#80cfc5}
 .navbody .bridge,.bearingKeys{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
 .bridge button,.bridge a,.bearingKeys button{font-size:14px;background:#142e36;color:#89e6d8;min-height:40px;border:1px solid #265054;border-radius:8px;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:6px 10px}
 .bearingKeys button{flex:1;padding:4px}
+.navbody .vsvStages{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:5px;margin:8px 0}
+.vsvStages span{font-size:13px;color:#aec6d4;margin-right:3px}
+.vsvStages a{padding:5px 1px;min-width:0;font-variant-numeric:tabular-nums}
+.vsvStages a[aria-current]{color:#ffd4a2;border-color:#d8904f;background:#412f22}
 .navbody .engchips button{font-size:14px;min-height:40px}
 .navbody .slot{background:#132330;border-radius:10px;margin:5px 0 10px;padding:3px}
 .slot strong{font:15px var(--mono);color:#88eade}
@@ -4249,8 +4253,9 @@ const S3VSVLink=(()=>{
  const p=byId.vsv,row=byId.hs3.row,{x,n,phase,c}=row,step=TAU/n;
  const ring=p.items.find(b=>b.pr&&b.pr[0][0]<x&&b.pr[2][0]>x);
  const bore=ring.pr[0][1],outer=HPCStatorProof.fp.slice(0,HPCStatorProof.fp.length/2);
- const boreAt=t=>{
-  const pitch=TAU/96,d=t-pitch*Math.round(t/pitch);
+ const matchLow=globalThis.__cfmVSVLeverStudy===true&&!!ring.vsvRingHalf;
+ const boreAt=(t,count=96)=>{
+  const pitch=TAU/count,d=t-pitch*Math.round(t/pitch);
   return bore*cos(pitch/2)/cos(pitch/2-abs(d));
  };
  const w=Math.min(.0036,c*.082),rise=.0046,start=Math.max(...[x-w,x+w].map(a=>Axial.wall(outer,a)))+.00015;
@@ -4319,7 +4324,7 @@ const S3VSVLink=(()=>{
   return {g,pieces,stemRadius};
  }
 
- const keep=[],excluded=[],chunks=Array.from({length:4},()=>({stem:mesh(),arm:mesh()}));
+ const keep=[],excluded=[],chunks=Array.from({length:4},()=>({stem:mesh(),arm:mesh(),low:matchLow?mesh():null}));
  function append(dst,g){const k=dst.v.length/7;dst.v.push(...g.v);for(const i of g.t)dst.t.push(k+i);}
  function point(rad,t){return [x,rad*cos(t),rad*sin(t)]}
  function corner(A,d){return [A[0]+d,A[1],A[2]]}
@@ -4333,28 +4338,34 @@ const S3VSVLink=(()=>{
   const seat=globalThis.__cfmS3StemSeat===false?null:seatedStem(a,B);
   if(seat)stems.push(seat.pieces);
   append(group.stem,seat?.g||rod(A,B,w*.73,w*.73,12));
-  // Closed flat lever. At the tip both angular edges follow the ring's
-  // polygonal bore; the tip span is kept within one ring facet.
-  const pitch=TAU/96,k0=Math.floor(t/pitch)*pitch,k1=k0+pitch;
-  const l=Math.max(k0+1e-5,t-step*.045),u=Math.min(k1-1e-5,t+step*.045);
-  if(!(u>l))throw Error('invalid S3 lever contact span');
-  const flank=w*.71,base=k=>[x,B[1]-k*flank*sin(a),B[2]+k*flank*cos(a)];
-  const V=[base(-1),base(1),point(boreAt(u),u),point(boreAt(l),l)];
-  const g=mesh(),P=V.map(v=>corner(v,-w)),Q=V.map(v=>corner(v,w));
-  const I=P.map((p,j)=>p.map((x,i)=>(x+Q[j][i])/8)).reduce((a,b)=>a.map((u,i)=>u+b[i]),[0,0,0]);
-  function face(W){
-   const A=W[1].map((v,i)=>v-W[0][i]),B=W[2].map((v,i)=>v-W[0][i]);
-   let N=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];
-   if(N.reduce((s,v,i)=>s+v*(I[i]-W[0][i]),0)>0){W.reverse();N=N.map(v=>-v);}
-   const L=hypot(...N),k=g.v.length/7;if(!(L>0))throw Error('invalid S3 lever face');
-   W.forEach(v=>vert(g,...v,...N.map(v=>v/L)));quad(g,k,k+1,k+2,k+3);
+  // The two half rings have 48 or 26 inner facets each. Match both
+  // ends of the contact patch to ONE actual facet of the current bore.
+  // The stem end, vane stations and axial width do not change with LOD.
+  function lever(count){
+   const pitch=TAU/count,k0=Math.floor(t/pitch)*pitch,k1=k0+pitch;
+   const l=Math.max(k0+1e-5,t-step*.045),u=Math.min(k1-1e-5,t+step*.045);
+   if(!(u>l))throw Error('invalid S3 lever contact span');
+   const flank=w*.71,base=k=>[x,B[1]-k*flank*sin(a),B[2]+k*flank*cos(a)];
+   const V=[base(-1),base(1),point(boreAt(u,count),u),point(boreAt(l,count),l)];
+   const g=mesh(),P=V.map(v=>corner(v,-w)),Q=V.map(v=>corner(v,w));
+   const I=P.map((p,j)=>p.map((x,i)=>(x+Q[j][i])/8)).reduce((a,b)=>a.map((u,i)=>u+b[i]),[0,0,0]);
+   function face(W){
+    const A=W[1].map((v,i)=>v-W[0][i]),B=W[2].map((v,i)=>v-W[0][i]);
+    let N=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];
+    if(N.reduce((s,v,i)=>s+v*(I[i]-W[0][i]),0)>0){W.reverse();N=N.map(v=>-v);}
+    const L=hypot(...N),k=g.v.length/7;if(!(L>0))throw Error('invalid S3 lever face');
+    W.forEach(v=>vert(g,...v,...N.map(v=>v/L)));quad(g,k,k+1,k+2,k+3);
+   }
+   face(P.slice());face(Q.slice());
+   for(let k=0;k<4;k++){const j=(k+1)%4;face([P[k],P[j],Q[j],Q[k]]);}
+   return {g,l,u,V}
   }
-  face(P.slice());face(Q.slice());
-  for(let k=0;k<4;k++){const j=(k+1)%4;face([P[k],P[j],Q[j],Q[k]]);}
+  const {g,l,u,V}=lever(96);
+  if(matchLow)append(group.low,lever(52).g);
   append(group.arm,g);
   keep.push({slot:i,a,t,l,u,rad,A,B,C,V});
  }
- for(const c of chunks)for(const [key,col] of [['stem',ti],['arm',gray]])if(c[key].t.length)add(p,col,c[key],{vsvS3:key});
+ for(const c of chunks)for(const [key,col] of [['stem',ti],['arm',gray]])if(c[key].t.length)add(p,col,c[key],{vsvS3:key,...(key==='arm'&&matchLow?{low:c.low}:{})});
  return {start,join,bore,keep,excluded,step,ring,stems,shellPitch};
 })();
 // CTC-215 72-32-00 pp.6–9: IGV, S1 and S2 levers attach to the
@@ -7588,7 +7599,7 @@ const lptWholeRowPick=st=>lptSegmentBackend()&&st.mode==='structure'&&st.scope==
 const lptSegmentAssembly=st=>globalThis.__cfmLPTNozzleOuterSegments!==false&&globalThis.__cfmLPTInnerSealSegments!==false&&lpt1SegmentStudy(st)&&
   (/^ln[234]$/.test(st.part.id)||st.lptSegmentPair&&/^lis[234]$/.test(st.part.id));
 const lptSegmentMember=(st,p)=>lptSegmentAssembly(st)?p.stage===st.part.stage&&/^l(?:n|is)[234]$/.test(p.id):p===st.part;
-const selectionPart=st=>st.part&&(!isolate(st)||lptSegmentAssembly(st)&&st.lptSegmentPicked)?st.part.index:0;
+const selectionPart=st=>st.part&&!vsvLeverTarget(st)&&(!isolate(st)||lptSegmentAssembly(st)&&st.lptSegmentPicked)?st.part.index:0;
 function lpt1RowHalf(st){
  return globalThis.__cfmLPT1NozzleSegments!==false&&st.mode==='structure'&&st.view==='half'&&!st.hotJunction&&!st.envelope&&!st.rearJunction&&
   (st.scope==='part'&&st.part?.id==='ln1'||st.scope==='nav'&&['lpt-inlet','shroud'].includes(st.nav)||lptSegmentAssembly(st));
@@ -9153,6 +9164,32 @@ function showIGVBatch(st,b){
  return !!b.igvSegment&&(key==='split'||key===b.igvSegment)
 }
 // Explicit side links use normal whole-engine visibility and pick state.
+// One existing lever per side and stage. Derive the viewing pivot from
+// actual root and tip coordinates, keeping the entire installed scene.
+const vsvLeverTargets=new Map();
+function vsvLeverTarget(st){
+ if(!st.vsvLever||globalThis.__cfmVSVLeverStudy!==true)return null;
+ const side=vsvInstalledSide(st),key=st.vsvLever;
+ if(!side||!VSVRingStages.includes(key)||!FrontVSVLevers||!S3VSVLink)return null;
+ const hash=side+':'+key;
+ if(vsvLeverTargets.has(hash))return vsvLeverTargets.get(hash);
+ const id=key==='igv'?key:'h'+key,stage=key==='s3'?S3VSVLink:FrontVSVLevers.find(r=>r.id===id);
+ if(!stage?.keep.length)return null;
+ // Pick from retained arms only. No proxy geometry in the excluded slots
+ // at the case split or near the actuator.
+ const want=2.53+(side<0?PI:0),arm=stage.keep.reduce((u,v)=>abs(u.a-want)<abs(v.a-want)?u:v);
+ const a=arm.a,sa=sin(a),ca=cos(a),{x}=byId[id].row;
+ const root=arm.B||[x,stage.top*ca,stage.top*sa];
+ const [l,r]=arm.V?arm.V.slice(2):[arm.high[0][1],arm.high[1][1]];
+ const tip=l.map((v,i)=>(v+r[i])/2),center=tip.map((v,i)=>(v+root[i])/2);
+ const q=atan2(tip[2],tip[1]),pr=stage.ring.pr,rr=(pr[0][1]+pr[1][1])/2;
+ const rim=[pr[2][0],rr*cos(q),rr*sin(q)];
+ const dy=.4*ca+.45*sa,dz=.4*sa-.45*ca;
+ const pose={yaw:atan2(.80,dz),el:atan2(dy,hypot(.80,dz))};
+ const target={key,id,side,root,tip,center,rim,pose,slot:arm.i??arm.slot};
+ vsvLeverTargets.set(hash,target);
+ return target
+}
 function vsvInstalledPose(side){
  return side>0?{yaw:.23,el:-.78}:{yaw:Math.PI-.2,el:.97}
 }
@@ -9587,8 +9624,11 @@ function cameraFor(st,w,h){
    minY=lerp(minY,cy-.070,u);maxY=lerp(maxY,cy+.070,u);
   }
  }
- const side=vsvInstalledSide(st);
- if(side){
+ const side=vsvInstalledSide(st),lever=vsvLeverTarget(st);
+ if(lever){
+  const [cx,cy]=b.flat(...lever.center),r=.046;
+  minX=cx-r;maxX=cx+r;minY=cy-r;maxY=cy+r;maxW=w;maxH=h;
+ }else if(side){
   // Center on the selected mechanism rather than the full case. A stable
   // scale and a projected pivot keep the rod in frame during orbit/resize.
   const L=VSVInstalledLinkage,E=VSVActuatorEnvelope,x=WholeVSVVisual.x2;
@@ -9835,6 +9875,7 @@ function render(st,width,height,quality=1,custom=null,sink=null){
  const out=sink||E;
  let c=custom||cameraFor(st,width,height),{sy,cy,se,ce,sc,dx,dy}=c;
  let alone=st.scope==='blade',fine=quality>0;
+ const leverFocus=vsvLeverTarget(st);
  const rollerDetail=sm55RollerDetail(st),swirlDetail=swirlerDetail(st),sacDetail=sacNozzleDetail(st),frontDetail=frontBearingDetail(st),fastDetail=sm61FastenerDetail(st),vbvDetail=vbvDoorDetail(st),ogvDetail=ogvObservationDetail(st),sepDetail=separatorSleeveDetail(st);
  let cutmode=alone&&!rollerDetail&&!swirlDetail&&!sacDetail&&!frontDetail&&!fastDetail&&!vbvDetail&&!ogvDetail&&!sepDetail||st.view==='solid'||st.view==='explode'?0:st.view==='cross'?2:1;
  // The default sector can swallow a lone rolling element. In sample mode
@@ -10178,6 +10219,10 @@ function render(st,width,height,quality=1,custom=null,sink=null){
    let lum=(st.mode==='oil'&&!['agb','shaft'].includes(p.m))?.49:st.mode==='air'?.68:1;
    if(st.llpIds)col=st.llpStatus==='verified'?0xd95de2cf:0xd9eab250;
    col=classicFrameSurface(col,p,b,st,+allow);
+   if(leverFocus&&p.id==='vsv'){
+    if(leverFocus.key==='s3'?b.vsvS3==='arm':b.vsvFrontLever===leverFocus.id)col=0x75ff932a;
+    if(b.vsvRingStage===leverFocus.key)col=0xc562aabf
+   }
    const one=alone||frontSample(st)||!!sample3(st)||(fanShimSingle(st)&&b.fanShimSeat)||(fanSpacerSingle(st)&&b.fanSpacerSeat)||swirlerSingle(st)||(st.fBolt&&isolated&&b.localFastener);
    hpcSlots=null;hpcShared=false;hpcPullRow=false;hpcHierarchyRow=false;
    if(hpcInstancePicking&&!one&&teachingInstanceRow(p)&&(!lptRotorObserved(p)||lptRotorMode(st,p))&&(!sm55RollerObservationRow(p)||sm55RollerMode(st,p))&&(!swirlerObservationRow(p)||swirlerMode(st,p))&&(!sacNozzleRow(p)||sacNozzleMode(st,p))&&(!frontBearingRow(p)||frontBearingMode(st,p))&&(!sm61FastenerRow(p)||sm61FastenerMode(st,p))&&(!vbvDoorRow(p)||vbvDoorMode(st,p))&&(!ogvObservationRow(p)||ogvObservationMode(st,p))&&(!separatorSleeveRow(p)||separatorSleeveMode(st,p))){
@@ -13955,7 +14000,7 @@ const Nav=(()=>{
   const selected=p?(separatorSleeveMode(s,p)?'<p class="note">原中空套筒与支承环独立显示，保留装机相位；零件级位移仅用于教学，真实节流、锁止及配合待核。</p>':ogvObservationMode(s,p)?'<p class="note">原叶片与内平台同一观察身份，内环及围框封严留在原归属。外观/分解及纵剖显示C71内平台和凹口；父组横/局部剖保留既有原几何，单片独显可实际剖切。教学径向位移不是维修拆卸方向。</p>':vbvDoorMode(s,p)?'<p class="note">关闭位的原曲面门；隐藏和分离只用于观察，不表示打开VBV或真实拆卸路径。相邻中间盒内壁始终为独立固定结构。</p>':'')+'<p class="note">已选择：'+p.name+(s.slot>=0?' · 第 '+(segment?nozzleLearningIndex(p,s.slot)+1:s.slot+1)+(segment?' 段':separatorSleeveMode(s,p)?' 个套筒':vbvDoorMode(s,p)?' 扇门':sm61FastenerMode(s,p)?' 件':frontBearingMode(s,p)?' 个滚动体':sacNozzleMode(s,p)?' 件':swirlerMode(s,p)?' 个旋流器':sm55RollerMode(s,p)?' 个滚子':shroudObservationRow(p)?' 件':' 片'):'')+'。学习分组与原维修模块归属分别保留。</p>':'';
   const actual=segment?'<details class="display-record"><summary>零件详情 / 维修归属</summary><p>'+(rear?'SM54 · LPT Stage '+rearStage+' Nozzle / Inner Air Seal':lpt1?'SM53 · HPT Shroud & LPT Stage 1 Nozzle':'SM51 · HPT Nozzle')+'</p><p>'+p.desc+'</p><p>完整段的实物接缝、封严片、冷却结构、适用尺寸和件号待核。</p><div class="nav-record">'+Catalog.record(p)+'</div></details>':p?'<details class="display-record"><summary>零件详情 / 维修归属</summary>'+detail(p)+'</details>':'';
   return '<h2>'+d.cn+'</h2><div class="en">'+d.en+'</div><div class="engchips">'+go('assemble','复原装配')+go('xray',s.xray?'恢复实体':'透明外层',s.xray)+(s.view==='solid'&&s.scope==='nav'&&installedContextAllowed(d.key)&&d.key!=='d-n1-sensor'&&d.key!=='d-n2-sensor'&&d.key!=='d-t12-probe'&&d.key!=='d-t12-leads'&&d.key!=='d-pt25-probe'?go('context-focus',s.presentationContext?'退出整机参照':'整机半透明参照',!!s.presentationContext):'')+'</div>'+(s.presentationContext?'<p class="note">选中件不透明，其余已显示零件为半透明的整机位置参照。点击其他实体可切换选择，保留相机；退出参照恢复局部观察。</p>':'')+studyLinks(d,p)+selected+(sm52LearningKeys.has(d.key)?'<div class="engchips">'+go('80','80片教学示例',s.count!==76)+go('76','76片个案对照',s.count===76)+'</div><p class="note">两个数量模式的模型实例身份分别记录，不代表可互换真实构型。</p>':'')+hierarchyPanel(d,p)+pullPanel(d,p)+boosterPullPanel(d,p)+fanPullPanel(d,p)+(s.presentationContext&&p?.row&&s.slot>=0&&!teachingInstanceRow(p)&&!segment?'<p class="note">此排尚未完成逐片透明参照验证，当前高亮整排；仍可使用原单片观察。</p>':'')+ (d.key==='d-eec-cooling-ports'?'<p class="note">此为连续L形机箱局部观察区，不是独立制造零件。入口圆孔与排气长区域均为教学形貌；未建立真实格栅孔数、内部通道或安装，原软管端部有意留间隔。</p>':'')+(d.key==='d-t12-probe'?'<p class="note">7B T12位于进气短舱2:30。实机照片可辨短筒与纵向开口区域，图示后端四圆形安装观察位置与接地柱；当前局部教模不代表实际孔槽数量、尺寸、真实减振结构、内部铂元件或装机/维修。两外接电气接口及线束另行观察，未伪造路线。</p>':'')+(d.key==='d-n2-sensor'?'<p class="note">7B N2位于AGB前面9点，双螺栓、三接口。实际参考图呈短柱探头、双耳以及一轴向两侧向接口。局部教模不代表真实安装、孔位、内部感应元件、针脚、气隙、控制或维修分件。</p>':'')+(d.key==='d-n1-sensor'?'<p class="note">7B N1探杆通过4点风扇框架支板，确认两减振环、双螺栓安装及三电气接口。当前局部观察与真实装机隔离：非真实独立拆件、尺寸、孔位、针脚、内部磁性结构、气隙或维修依据；2R喷嘴不在此处建模。</p>':'')+(d.key==='d-eec-rear-cover'?'<p class="note">依据制造商图修正后端盖方位：与FPA相反。两个原稳定ID，旧壳与宽面盖不叠装。隐藏后盖可观察后端开口；没有实际孔系、密封、电路板或维修尺寸。</p>':'')+displayRows(d)+instance+(swirlerMode(s,p)?'<p class="note">20个既有教学旋流器各自保持中空实体、稳定序号和原装机相位。零件级径向展示位移非实物维修路径；真实数量、安装接口与内部流路待核。</p>':'')+(sm55RollerMode(s,p)?'<p class="note">滚子主体与两个端面同一模型编号，保持架与滚道独立。21/19为现有教学模型数量，径向位移非实物维修路径。选整列可恢复原整组观察。</p>':'')+(lptRotorObserved(p)&&d.key===lptRotorRoot(p)?'<p class="note">'+(p.id.startsWith('los')?lptRotorCount(p)+'段原模型外静子封严，基体和衬层同件观察。':'叶身、根部、平台及同编号叶冠共同观察与显隐；保留各自目录ID，不代表叶冠可拆。')+'</p>':'')+(stator?'<p class="note">单片操作保留整排共用环。序号仅用于模型定位，实际分段和拆装方式待核。</p>':'')+(vane?'<p class="note">单片观察仅使用实际叶身网格；可选择、透明参照及教学隐藏。共有外环、内环与可磨耗层仍属整排。不表示实机可单片拆卸。</p>':'')+actual+
-   (d.key==='d-hpc-vsv'?vsvSideLinks():'')+
+   (d.key==='d-hpc-vsv'?vsvSideLinks()+vsvLeverLinks():'')+
    (d.alias?'<p class="note">沿右侧管路观察两只控制阀。金色为高压侧，银蓝色为低压侧。点选名称可单独突出显示，眼睛按钮可隐藏或恢复。外形与走管为教学近似，接口和安装尺寸待核。</p>':'')+
    (d.key==='d-fan-root-package'||d.key==='d-fan-disc'?'<p class="note">盘体与盘缘槽间实体是一件风扇盘，不按24个观察区拆件。独立叶片含专属叶根；叶间平台、示例改型完整垫片和下方垫块各自独立选择。编号仅为模型内序号，不是实机件号或配对依据；真实适用性、配合和拆装待核。</p>':'')+
    (d.key.startsWith('d-hpc-spool')?'<p class="note">盘腹模型分区随一体转鼓展示，不代表独立可拆件。</p>':'')+
@@ -14002,6 +14047,7 @@ const Nav=(()=>{
   if(s.scope!=='nav')link+='/'+s.scope;if(lptStage1Detail(s))link+='/stage1piece';if(lptStage2Detail(s))link+='/stage2piece';if(lptStage3Detail(s))link+='/stage3piece';if(lptStage4Detail(s))link+='/stage4piece';if(combustorCaseStudy(s))link+='/combustorcase';if(sm55PairStudy(s))link+='/sm55pair';if(trfFrameStudy(s))link+='/trfframe';if(hpcRotorBodyStudy(s))link+='/hpcbody';if(sm51BodyStudy(s))link+='/sm51body';if(sm54S1BodyStudy(s))link+='/sm54s1body';if(sm54S2BodyStudy(s))link+='/sm54s2body';if(sm54S3BodyStudy(s))link+='/sm54s3body';if(sm54S4BodyStudy(s))link+='/sm54s4body';if(sm55RollerDetail(s))link+='/rollerpiece';if(swirlerDetail(s))link+='/swirlpiece';if(sacNozzleDetail(s))link+='/sacpiece';if(frontBearingDetail(s))link+='/frontpiece';if(sm61FastenerDetail(s))link+='/fastpiece';if(vbvDoorDetail(s))link+='/vbvpiece';if(ogvObservationDetail(s))link+='/ogvpiece';if(separatorSleeveDetail(s))link+='/separatorpiece';
   if(typeof lpt1SegmentStudy==='function'&&lpt1SegmentStudy(s)){link+='/seg'+(s.lpt1Segment+1);if(lptSegmentAssembly(s)&&/^lis[234]$/.test(s.part.id))link+='/pair';}
   link+='/'+s.view;
+  if(s.vsvLever&&vsvLeverTarget(s))link+='/lever-'+s.vsvLever;
   if(s.deepExplode&&s.view==='explode'&&nodes[s.nav]?.deep)link+='/deep';
   if(s.displayKey){link+='/display-'+s.displayKey;if(typeof hpcPullHash==='function')link+=hpcPullHash();if(typeof boosterPullHash==='function')link+=boosterPullHash();if(typeof fanPullHash==='function')link+=fanPullHash();if(typeof hpcHierarchyHash==='function')link+=hpcHierarchyHash()}
   if(presentationContextActive(s))link+='/context';
@@ -14033,6 +14079,7 @@ const Nav=(()=>{
   s.spread=s.deepExplode||((key==='n1-bearing-drive'||key.startsWith('hpc-rear-casing-'))&&s.view==='explode')?1:.7;
   if(p&&((s.displayIds||n.ids).includes(p.id)||p.id==='hd3'&&hpcPullStageStudy(s))){s.part=p;s.slot=opt.slot??-1;s.module=p.m}
   if(!p&&isolate(s))s.scope='nav';
+  if(opt.vsvLever&&globalThis.__cfmVSVLeverStudy===true&&vsvInstalledSide(s)&&VSVRingStages.includes(opt.vsvLever))s.vsvLever=opt.vsvLever;
   if(opt.stage1piece&&s.scope==='blade'&&lptStage1Observed(p)&&s.slot>=0&&s.slot<lptRotorCount(p)){s.stage1piece=true;}if(opt.stage2piece&&s.scope==='blade'&&lptStage2Observed(p)&&s.slot>=0&&s.slot<lptStage2Count(p)){s.stage2piece=true;}if(opt.stage3piece&&s.scope==='blade'&&lptStage3Observed(p)&&s.slot>=0&&s.slot<lptStage3Count(p)){s.stage3piece=true;}if(opt.stage4piece&&s.scope==='blade'&&lptStage4Observed(p)&&s.slot>=0&&s.slot<lptStage4Count(p)){s.stage4piece=true;}
   if(opt.ogvpiece&&s.scope==='blade'&&ogvObservationRow(s.part)&&s.slot>=0&&s.slot<76)s.ogvpiece=true;
   if(opt.vbvpiece&&s.scope==='blade'&&vbvDoorRow(s.part)&&s.slot>=0&&s.slot<12)s.vbvpiece=true;
@@ -14067,6 +14114,7 @@ const Nav=(()=>{
  };
  const exteriorWorldPart=()=>globalThis.__cfmWholeACCFeedVisual===true&&globalThis.__cfmWholeMountVisual===true&&globalThis.__cfmIndependentStudyPage!==true&&((s.nav==='mount-hardware'&&['mountF','mountA'].includes(s.part?.id))||(s.nav==='acc-high-installed'&&s.part?.id==='accHighValve')||(s.nav==='acc-low-installed'&&s.part?.id==='accLowValve')||(WholeElectricalVisual&&['external','installed-electrical','installed-eec','installed-exciters'].includes(s.nav)&&[...WholeElectricalVisual.eec,...WholeElectricalVisual.exciters].includes(s.part?.id))||!!accessoryWorldPose());
  function finish(){
+  if(s.vsvLever&&!vsvInstalledSide(s))delete s.vsvLever;
   if(s.view==='cross'){
    const {lo,hi}=limits(s);
    s.plane=ignitionLeadStudy(s)&&!s.part?IgnitionLeadStudy.x:ignitionExciterStudy(s)&&!s.part?IgnitionExciterStudy.x:eecAlternatorStudy(s)&&!s.part?EECAlternatorStudy.x:egtHarnessStudy(s)&&!s.part?EGTHarnessStudy.x:ffccvStudy(s)&&!s.part?FFCCVStudy.x:pt25LeadStudy(s)&&!s.part?PT25LeadStudy.x:pt25ProbeStudy(s)&&!s.part?PT25ProbeStudy.x:t12LeadStudy(s)&&!s.part?T12LeadStudy.x:t12ProbeStudy(s)&&!s.part?T12ProbeStudy.x:n2SensorStudy(s)&&!s.part?N2SensorStudy.x:n1SensorStudy(s)&&!s.part?N1SensorStudy.x:eecRearCoverStudy(s)?s.part?(frontBounds(s.part,s)[0]+frontBounds(s.part,s)[1])/2:EECRearCoverStudy.x:eecCoolingPortStudy(s)&&!s.part?EECCoolingPortStudy.x:eecPSSStudy(s)&&!s.part?eecPSSGroup(s).x:eecCoolingStudy(s)&&!s.part?EECCoolingStudy.x:eecGroundStudy(s)&&!s.part?EECGroundStudy.x:s.nav==='hpc-s3-vsv'?byId.hs3.row.x:s.nav==='front-support-web'&&Number.isFinite(frontSupportWebStation)&&(!s.part||s.part.id==='b2s')?frontSupportWebStation:s.part?.row?.x??(s.part?(rdsStudy(s)&&s.part.id==='rds'?RDSStudy.x0+RDSStudy.L*.25:igbRadialStudy(s)&&s.part.id==='rGear'?IGBRadialStudy.x0+IGBRadialStudy.L*.58:(s.part.lo+s.part.hi)/2):s.nav==='fan-shroud-panels'?.98:s.nav==='frame-rib-section'&&Number.isFinite(frameRibCrossStation)?frameRibCrossStation:lerp(lo,hi,.52));
@@ -14154,7 +14202,8 @@ const Nav=(()=>{
   const slot=d&&nozzleLearningSegment(p)&&!q.includes('blade')&&!q.includes('part')&&!q.includes('all')?(obs>=0&&obs<lptSegmentCount(p)?lptSegmentSlotBase+obs:legacySlot>=0?lptSegmentSlotBase+Math.floor(legacySlot/lptSegmentVanes(p)):-1):legacySlot;
   const scope=(p?.row||separatorSleeveRow(p)&&q.includes('separatorpiece')||vbvDoorRow(p)&&q.includes('vbvpiece')||sm61FastenerRow(p)&&q.includes('fastpiece')||frontBearingRow(p)&&q.includes('frontpiece')||sacNozzleRow(p)&&q.includes('sacpiece')||swirlerObservationRow(p)&&q.includes('swirlpiece')||sm55RollerObservationRow(p)&&q.includes('rollerpiece')||fanObservationRow(p)||shroudObservationRow(p)||lptRotorObserved(p)&&(q.includes('stage1piece')||q.includes('stage2piece')||q.includes('stage3piece')||q.includes('stage4piece')))&&q.includes('blade')?'blade':p&&q.includes('part')?'part':p&&q.includes('all')?'all':'nav';
   const segment=Number((q.find(k=>/^seg[0-9]+$/.test(k))||'seg0').slice(3))-1;
-  show(key,p,{display:d?.key,context:q.includes('context'),count:count0,scope,slot,view:view||(p?'half':undefined),deep:q.includes('deep'),segment,pair:q.includes('pair'),stage1piece:q.includes('stage1piece'),stage2piece:q.includes('stage2piece'),stage3piece:q.includes('stage3piece'),stage4piece:q.includes('stage4piece'),combustorcase:q.includes('combustorcase'),sm55pair:q.includes('sm55pair'),trfframe:q.includes('trfframe'),hpcRotorBody:q.includes('hpcbody'),sm51body:q.includes('sm51body'),sm54s1body:q.includes('sm54s1body'),sm54s2body:q.includes('sm54s2body'),sm54s4body:q.includes('sm54s4body'),sm54s3body:q.includes('sm54s3body'),sm55roller:q.includes('rollerpiece'),swirlpiece:q.includes('swirlpiece'),sacpiece:q.includes('sacpiece'),fastpiece:q.includes('fastpiece'),vbvpiece:q.includes('vbvpiece'),ogvpiece:q.includes('ogvpiece'),frontpiece:q.includes('frontpiece'),separatorpiece:q.includes('separatorpiece')});return true
+  const vsvLever=q.find(k=>/^lever-(igv|s[123])$/.test(k))?.slice(6);
+  show(key,p,{vsvLever,display:d?.key,context:q.includes('context'),count:count0,scope,slot,view:view||(p?'half':undefined),deep:q.includes('deep'),segment,pair:q.includes('pair'),stage1piece:q.includes('stage1piece'),stage2piece:q.includes('stage2piece'),stage3piece:q.includes('stage3piece'),stage4piece:q.includes('stage4piece'),combustorcase:q.includes('combustorcase'),sm55pair:q.includes('sm55pair'),trfframe:q.includes('trfframe'),hpcRotorBody:q.includes('hpcbody'),sm51body:q.includes('sm51body'),sm54s1body:q.includes('sm54s1body'),sm54s2body:q.includes('sm54s2body'),sm54s4body:q.includes('sm54s4body'),sm54s3body:q.includes('sm54s3body'),sm55roller:q.includes('rollerpiece'),swirlpiece:q.includes('swirlpiece'),sacpiece:q.includes('sacpiece'),fastpiece:q.includes('fastpiece'),vbvpiece:q.includes('vbvpiece'),ogvpiece:q.includes('ogvpiece'),frontpiece:q.includes('frontpiece'),separatorpiece:q.includes('separatorpiece')});return true
  }
  function pick(p,inst=-1,search=false){
   if(p.id==='fs')return show('front-sump');
@@ -14194,6 +14243,10 @@ const Nav=(()=>{
   const r=route(p),num=count(p,s),slot=s.slot>=0?s.slot:0;
   const one=p.row&&p.row.kind!=='strut';
   let html='<div class="navname"><div><h2>'+(trfFrameStudy(s)?'后框架承力总成（教学观察）':isHPCAftSplit(s)&&p.id==='hback'?'HPC 后静子上半机匣':p.name)+'</h2><span class="en">'+(trfFrameStudy(s)?'Turbine rear frame · load path':p.en)+'</span></div>'+chip(p)+'</div>';
+  if(p.id==='vsv'){
+   html+=vsvLeverLinks();
+   if(s.vsvLever&&vsvLeverTarget(s))html+=vsvSideLinks()+'<p class="note">橙色拨臂从枢轴端伸向蓝色作动环。切换叶排可对照接合位置。颜色用于识别，外形和数量为教学示意。</p>'
+  }
   if(lptSegmentCount(p)){
    const seg=lpt1SegmentStudy(s),total=lptSegmentCount(p);
    html+='<div class="engchips">'+(seg?go('lpt1-segment-prev','上一段')+'<strong>'+(s.lpt1Segment+1)+' / '+total+'</strong>'+go('lpt1-segment-next','下一段')+go('lpt1-segment-return','恢复整排'):go('lpt1-segment',Number.isInteger(s.lptSelectedSegment)?'查看第 '+(s.lptSelectedSegment+1)+' 段':p.id==='ngv'?'查看双叶片导向器段':p.id==='ln1'?'查看四叶片导向器段':/^ln[234]$/.test(p.id)?'查看完整导向器段':'查看单段静止封严'))+'</div>';
@@ -14204,7 +14257,7 @@ const Nav=(()=>{
   }
   if(one&&!lpt1SegmentStudy(s))html+='<div class="row slot">'+go('prev','上一片')+'<strong>'+(s.slot>=0?(slot+1)+' / '+num:'整排 · '+num)+'</strong>'+go('next','下一片')+'</div>';
   html+='<div class="engchips">'+go('single',one?'整排':'单件',s.scope==='part'&&!lpt1SegmentStudy(s))+(one?go('blade',hptNozzlePair(p)?'单叶形面':'单片',s.scope==='blade'):'')+go('local','所在装配',s.scope==='nav')+(p.id===HPCAftCaseSplit?.lower?'':go('world','整机位置',s.scope==='all'))+go('fade',s.ghost===p.id?'恢复实体':'透明',s.ghost===p.id)+go('hide','隐藏')+'</div>';
-  if(p.id==='vsv')html+=vsvSideLinks();
+  if(p.id==='vsv'&&!s.vsvLever)html+=vsvSideLinks();
   if(trfFrameStudy(s))html+='<p class="note">承力框架总成：原外圈、切向支板和内轮毂共同观察。当前目录区域：'+p.name+'。保留原学习区域，不推定实物零件划分或可拆卸性。'+displayAnchor('trf-view','回后框架学习目录')+'</p>';
   if(sm54S3BodyStudy(s))html+='<p class="note">'+(sm54S3WholeId(p)==='ln3'?'完整导向器段与同段钎焊内气封整排共同显示；不代表可以拆焊。':'同一完整动叶及同片叶冠整排共同显示；不代表可拆叶冠。')+displayAnchor('d-lr-3','回三级低压涡轮学习目录')+'</p>';
   if(sm54S4BodyStudy(s))html+='<p class="note">'+(sm54S4WholeId(p)==='ln4'?'完整导向器段与同段钎焊内气封整排共同显示；不代表可以拆焊。':'同一完整动叶及同片叶冠整排共同显示；不代表可拆叶冠。')+displayAnchor('d-lr-4','回四级低压涡轮学习目录')+'</p>';
@@ -14245,10 +14298,21 @@ const Nav=(()=>{
   if(p.id==='b1s'||p.id==='b2s'||p.id==='igHub')html+='<div class="bridge">'+anchor('front-view','对照两处法兰')+anchor('front-sump','前油腔装配')+(p.id==='b2s'?anchor('front-support-web','横剖支承腹板')+anchor('front-support-web-meridian','纵剖支承承力路径'):'')+'</div>';
   return html+'<div class="nav-record">'+Catalog.record(p)+'</div>'
  }
+ function vsvLeverLinks(){
+  if(globalThis.__cfmVSVLeverStudy!==true||typeof WholeVSVVisual==='undefined'||!WholeVSVVisual||!S3VSVLink||!FrontVSVLevers)return '';
+  const chosen=vsvLeverTarget(s),left=s.nav==='hpc-vsv-actuator-left';
+  const url='#mro/hpc-vsv-actuator-'+(left?'left':'right')+'/vsv/all/solid';
+  const buttons=VSVRingStages.map(stage=>'<a href="'+url+'/lever-'+stage+'"'+(chosen?.key===stage?' aria-current="page"':'')+'>'+stage.toUpperCase()+'</a>').join('');
+  return '<div class="bridge vsvStages" aria-label="逐排查看拨臂"><span>'+(left?'左':'右')+'侧拨臂</span>'+buttons+'</div>'
+ }
  function vsvSideLinks(){
   if(typeof WholeVSVVisual==='undefined'||!WholeVSVVisual)return '';
   return '<div class="bridge">'+[['left','左'],['right','右']].map(([side,cn])=>{
    const key='hpc-vsv-actuator-'+side;
+   if(s.vsvLever&&vsvLeverTarget(s)){
+    const same=s.nav===key;
+    return '<a href="#mro/'+key+'/vsv/all/solid'+(same?'':'/lever-'+s.vsvLever)+'">'+(same?'回看'+cn+'侧整组':'换到'+cn+'侧 · '+s.vsvLever.toUpperCase())+'</a>'
+   }
    if(s.nav===key&&s.scope==='all'&&s.view==='solid')return '<a href="#mro/'+key+'/solid">单看'+cn+'侧作动器</a>';
    return '<a href="#mro/'+key+'/vsv/all/solid">整机'+cn+'侧 · VSV</a>'
   }).join('')+'</div>'
@@ -14256,7 +14320,7 @@ const Nav=(()=>{
  function proofLinks(key){
   if(typeof VSVActuatorEnvelope!=='undefined'&&VSVActuatorEnvelope&&key.startsWith('hpc-vsv-actuator')){
    const links=[['hpc-vsv-actuators/solid','两侧同装'],['hpc-vsv-actuator-left/solid','单独左侧'],['hpc-vsv-actuator-right/solid','单独右侧'],['hpc-forward/vsv/solid','返回 SM32 装机']];
-   return vsvSideLinks()+'<div class="bridge">'+links.filter(([h])=>!h.startsWith(key+'/')).map(([h,t])=>'<a href="#mro/'+h+'">'+t+'</a>').join('')+'</div>'
+   return vsvSideLinks()+vsvLeverLinks()+'<div class="bridge">'+links.filter(([h])=>!h.startsWith(key+'/')).map(([h,t])=>'<a href="#mro/'+h+'">'+t+'</a>').join('')+'</div>'
   }
 
   if(globalThis.__cfmVSVSplitRings!==false&&key.startsWith('hpc-vsv-ring')){
@@ -15387,7 +15451,7 @@ const theme={structure:'整机结构',air:'气流路径',oil:'滑油循环',powe
 const views={solid:'外观',partial:'局部剖',half:'纵剖',cross:'横剖',explode:'分解'};
 const poses={iso:['斜视',-.57,.208],side:['发动机左侧',0,0],right:['发动机右侧',PI,0],front:['正前方',-PI/2,0],rear:['正后方',...EngineFrame.aftLookingForward],above:['俯视',0,PI/2-.001],below:['仰视',0,-PI/2+.001]};
 function controls(map,key){return Object.entries(map).map(([k,v])=>'<button data-'+key+'="'+k+'">'+(art[k]?icon(k):'')+(Array.isArray(v)?v[0]:v)+'</button>').join('')}
-$('modes').innerHTML='<strong id="releaseSnapshot">快照 W0102.2 · 2027-01-02</strong><strong>关联装配</strong><div><button data-node="front-sump">前油腔装配</button><button data-node="frame-flow">框架流道</button><button data-node="n2-joint">高压转子</button><button data-node="lube">润滑组件</button><button data-node="external">外围件</button>'+(WholeVSVVisual?'<button data-node="hpc-vsv-actuators">VSV 作动器</button>':'')+'</div><strong>系统与局部学习</strong><div>'+controls(theme,'mode')+'<button id="llpToggle" aria-label="LLP 寿命限制件">LLP 候选</button></div>'+(typeof embeddedWasm==='undefined'?'<a class="compareLink" href="compare.html">新旧同视角对照　›</a><a class="compareLink" href="stations.html#hptblade">参考模型轴向比例　›</a>':'');
+$('modes').innerHTML='<strong id="releaseSnapshot">快照 W0102.3 · 2027-01-02</strong><strong>关联装配</strong><div><button data-node="front-sump">前油腔装配</button><button data-node="frame-flow">框架流道</button><button data-node="n2-joint">高压转子</button><button data-node="lube">润滑组件</button><button data-node="external">外围件</button>'+(WholeVSVVisual?'<button data-node="hpc-vsv-actuators">VSV 作动器</button>':'')+'</div><strong>系统与局部学习</strong><div>'+controls(theme,'mode')+'<button id="llpToggle" aria-label="LLP 寿命限制件">LLP 候选</button></div>'+(typeof embeddedWasm==='undefined'?'<a class="compareLink" href="compare.html">新旧同视角对照　›</a><a class="compareLink" href="stations.html#hptblade">参考模型轴向比例　›</a>':'');
 function setupMaterial(){
  const label=document.createElement('strong');label.textContent='结构配色';
  const row=document.createElement('div');row.id='materialOptions';
@@ -15432,7 +15496,7 @@ function fit(){
  else pose('iso');
  if(s.mode==='power'&&s.spool==='drive')pose('side');
  const side=vsvInstalledSide(s);
- if(side)Object.assign(s,vsvInstalledPose(side))
+ if(side)Object.assign(s,vsvLeverTarget(s)?.pose||vsvInstalledPose(side))
 }
 function setView(view){
  if(s.nav)return Nav.set(view);
@@ -16354,10 +16418,31 @@ function drawLabels(){
  previousLabelKey=signature;
  let host=$('leaders');host.replaceChildren();if(!cam||!s.labels||s.llpIds)return;if(s.view==='cross'){crossLocator(host);return}if(s.zoom>1.85)return;
  let {w,h,project}=cam,thin=small(),side=h<295,items=[];
- const installed=vsvInstalledSide(s);
+ const installed=vsvInstalledSide(s),target=vsvLeverTarget(s);
  if(side||Math.abs(cos(s.yaw))<.42||Math.abs(s.el)>(installed?1.20:.95))return;
  let spec=(key,label,xyz,top,x,level,color=teal,abbr='')=>items.push({key,label,xyz,top,x,level,color,abbr});
- if(installed&&s.zoom>=.46){
+ if(target&&s.zoom>=.46){
+  // Labels follow the fixed teaching arm. Avoid naming an occluding ring,
+  // the opposite side, or a different row after the camera is turned.
+  if(s.hidden.has('vsv'))return;
+  const map=EngineRenderer.active?EngineRenderer.anchors():null,ids=map?map.pixels:lastPick;
+  if(!ids)return;
+  const cw=map?map.w:canvas.width,ch=map?map.h:canvas.height;
+  const a=target.pose,alignment=sin(a.el)*sin(s.el)+cos(a.el)*cos(s.el)*cos(a.yaw-s.yaw);
+  if(alignment<.88)return;
+  function mark(pt,name,px,py,color,root=false){
+   const [x,y]=project(...pt);
+   if(x<0||y<0||x>=w||y>=h)return;
+   const ok=nearestAnchorPixel(ids,cw,ch,x*cw/w,y*ch/h,Math.max(2,3*cw/w),1,
+    id=>id===byId.vsv.index||root&&id===byId[target.id].index);
+   if(!ok)return;
+   const top=installed<0?py:1-py;
+   spec('_',name,pt,top<.5,px,top,color)
+  }
+  mark(target.rim,'作动环',.24,.19,brightBlue);
+  mark(target.center,target.key.toUpperCase()+' 拨臂',.82,.37,warm);
+  mark(target.root,'枢轴端',.32,.79,teal,true)
+ }else if(installed&&s.zoom>=.46){
   // The three features share one pick ID. Keep anchors close to their
   // projected centers and suppress them on the back or behind a pipe.
   const L=VSVInstalledLinkage,V=WholeVSVVisual,t=L.phase+(installed<0?Math.PI:0);
@@ -16460,7 +16545,8 @@ function drawLabels(){
    if((s.mode==='air'||s.mode==='oil')&&a.top)y=Math.max(y,44)
   }
   if(cos(s.yaw)<0)x=w-x;
-  if(installed&&a.key==='_')x=px;
+  if(target&&a.key==='_')x=w*(installed<0?a.x:1-a.x);
+  else if(installed&&a.key==='_')x=px;
   else if(abs(s.yaw+.57)>.9||s.panX||s.panY)x=lerp(x,px,.77);
   let wi=(a.label.length*14+10)+(!thin&&a.abbr?39:0);
   x=clamp(x,wi/2+7,w-wi/2-8);
@@ -16921,7 +17007,8 @@ $('full').onclick=()=>{
  $('full').title=t?'退出专注模式':'专注模式';$('full').setAttribute('aria-label',$('full').title)
 };
 function zoomBy(f,x=scene.clientWidth/2,y=scene.clientHeight/2){
- let old=s.zoom;s.zoom=clamp(s.zoom*f,vsvInstalledSide(s)?.10:.46,18);let ratio=s.zoom/old;
+ const lever=vsvLeverTarget(s);
+ let old=s.zoom;s.zoom=clamp(s.zoom*f,lever?.012:vsvInstalledSide(s)?.10:.46,lever?4:18);let ratio=s.zoom/old;
  s.panX=(s.panX+.5-x/scene.clientWidth)*ratio-.5+x/scene.clientWidth;s.panY=(s.panY+.5-y/scene.clientHeight)*ratio-.5+y/scene.clientHeight;
  invalidate(true)
 }
