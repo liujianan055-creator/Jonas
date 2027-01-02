@@ -16927,13 +16927,32 @@ const Nav=(()=>{
   if(agbHand&&key!=='agb-handcrank')order=key==='agb'?[['gear']]:order.map(g=>g.filter(k=>!agbHand.ids.includes(k))).filter(g=>g.length);
   if(N1CouplingStudy&&!n.aux&&key!=='n1-joint-pieces')for(let j=order.length-1;j>=0;j--)
    if(order[j].every(k=>N1CouplingStudy.added.includes(k)))order.splice(j,1);
-  if(!n.children.length||retiredStudyChild)order.sort((a,b)=>byId[a[0]].lo+byId[a[0]].hi-byId[b[0]].lo-byId[b[0]].hi);
+  if(!n.children.length||retiredStudyChild){
+   // These five runs share two port planes. Their tessellated bounds
+   // differ by clock angle and must not determine their display order.
+   const sharedPorts=key==='front-lines'||key==='front-sump';
+   const span=id=>sharedPorts&&FrontService.lines.includes(id)
+    ?{lo:byId[id].paths[0][0][0],hi:byId[id].paths[0].at(-1)[0]}
+    :byId[id];
+   order.sort(([a],[b])=>{
+    const left=span(a),right=span(b);
+    if(sharedPorts&&left!==byId[a]&&right!==byId[b])return 0;
+    return left.lo+left.hi-right.lo-right.hi;
+   });
+  }
   const i=order.findIndex(g=>g.includes(id));
   if(i<0)return 0;
   // Preserve the special system study offsets; bound primary group separation
   // using each group's existing axial envelope instead of uniform steps.
   if(n.aux)return (i-(order.length-1)/2)*Math.min(.42,(.46+Math.max(...((igbRadial&&!['igb-radial-study','igb-radial-bearings'].includes(key)||rds&&!['rds-study','rds-study-parts'].includes(key)||agbHand&&key!=='agb-handcrank'||agbMag&&key!=='agb-magnetic-seal'||agbSpring&&key!=='agb-spring-seal')?order.flat():n.ids).map(k=>byId[k].r))*2.6)/order.length);
   const spans=order.map(g=>[Math.min(...g.map(k=>byId[k].lo)),Math.max(...g.map(k=>byId[k].hi))]);
+  // W0101 reserved this much room for the support and its transfer coupling
+  // in the fan explosion. Keep the group's visual spacing when the coupling
+  // gets shorter, but allow a larger future envelope to expand it.
+  if(key==='fan'){
+   const seat=order.findIndex(g=>g.includes('igbFeed'));
+   if(seat>=0)spans[seat][1]=Math.max(spans[seat][1],1.0774668554602198);
+  }
   const shifts=[0];
   for(let j=1;j<spans.length;j++)shifts.push(shifts[j-1]+Math.max(.08,spans[j-1][1]-spans[j][0]+.065));
   const left=Math.min(...spans.map((b,j)=>b[0]+shifts[j])),right=Math.max(...spans.map((b,j)=>b[1]+shifts[j]));
