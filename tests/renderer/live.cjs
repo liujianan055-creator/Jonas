@@ -25,6 +25,10 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   assert.equal(await p.locator('.brand small').textContent(),'v1.11.1');
   const snapshot=await p.locator('#releaseSnapshot').textContent();
   assert.match(snapshot,/^快照 .+ · 20\d\d-\d\d-\d\d$/);
+  // The fixed URL and the local candidate must identify the same revision.
+  const local=fs.readFileSync('index.html','utf8').match(/<strong id="releaseSnapshot">([^<]+)<\/strong>/);
+  assert(local,'missing release label in the candidate');
+  assert.equal(snapshot,local[1]);
   const downloadNote=await (await p.request.get(base+'progress.html')).text();
   assert(downloadNote.includes('下载'+snapshot),snapshot);
   console.log('PUBLIC VERSION v1.11.1',snapshot);
@@ -55,6 +59,16 @@ const hash=d=>crypto.createHash('sha256').update(d).digest('hex');
   await p.screenshot({path:'evidence/online.png'});
   await p.goto(base+'index.html?renderer=wasm');await require('./acc-installed.cjs')(p,false);
   await require('./front-oil.cjs')(p,base+'index.html');
+  // Restore a single clocked line from a cold navigation and a normal refresh.
+  const drain='#mro/front-lines/frontDrain/part/solid';
+  await p.goto(base+'index.html'+drain);
+  for(let i=0;i<2;i++){
+   if(i)await p.reload();
+   await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&cam&&s.nav==='front-lines'&&s.scope==='part'&&s.part?.id==='frontDrain'&&s.view==='solid');
+   assert.equal(new URL(p.url()).hash,drain);
+   assert.equal(await p.locator('#releaseSnapshot').textContent(),snapshot);
+  }
+  console.log('PUBLIC FRONT LINE REFRESH PASS',drain);
   await p.goto(base+'compare.html#all/oblique');await p.waitForFunction(()=>document.getElementById('progress').hidden);
   assert.equal(await p.locator('#viewpoint').inputValue(),'oblique');await p.locator('#after').click();assert.equal(await p.locator('#split').inputValue(),'0');
   const delta=await p.evaluate(()=>{
