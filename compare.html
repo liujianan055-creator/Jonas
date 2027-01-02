@@ -10680,16 +10680,6 @@ const FrontService=(()=>{
  const bush=make('frontSleeves','前分离器套筒组','Forward separator sleeves','早期 7B 教材示例含 12 个套筒。孔径、轴向、内部节流及位置为示意。',1);
  add(bush,ti,surf(mesh(),[[.694,.009],[.694,.013],[.724,.013],[.724,.009]],20,TAU,true,.115),{n:12});
  const P=(x,r,h)=>EngineFrame.at(x,r,h);
- const makePipe=(p,path,col,d=.0042)=>{
-  (p.paths??=[]).push(path);
-  for(let i=1;i<path.length;i++){
-   const a=path[i-1],b=path[i],len=hypot(...a.map((x,j)=>x-b[j]));
-   const at=(t)=>a.map((x,j)=>lerp(x,b[j],t));
-   tube(p,col,a,b,d,{},d,16);
-   if(i===1)tube(p,bright,a,at(Math.min(.012/len,.65)),d*1.44);
-   if(i===path.length-1)tube(p,bright,at(Math.max(.3,1-.012/len)),b,d*1.44)
-  }
- };
  const manifold=make('frontManifold','前油腔供油歧管','Forward sump oil manifold','固定在风扇框架轮毂，分送至 1B 供油管与 2R 喷嘴。两条支路并列绕过支承外环。示意走向只适用于本模型，穿过支承的内部油路未画。');
  const feed=make('frontFeed','1B 供油管','No. 1 bearing oil tube','后端接歧管，前端向约 3 点、9 点两处喷嘴分配。教学弯管利用现有腹板间隙，实际走管、孔位和接头待核。');
  const B=[.89,.159,0];
@@ -10720,7 +10710,7 @@ const FrontService=(()=>{
  manifold.paths=[];feed.paths=[];
  add(manifold,brass,distributor(),{frontFeedSeat:'hub'});
  function supply(p,col,r,path){
-  p.paths.push(path);
+  (p.paths??=[]).push(path);
   add(p,col,PipeSkin.outline(path,r,20,6),{low:PipeSkin.outline(path,r,12,3),frontBend:true})
  }
  // The legs separate at the distributor and run side by side through the
@@ -10750,7 +10740,12 @@ const FrontService=(()=>{
  }
  tube(feed,brass,[.657,.159,-.011],[.657,.159,.011],.006,{},.006,20);
  const transfer=make('igbFeed','2R 喷嘴后供油管','Oil transfer tube to IGB','由 2R 喷嘴后方继续向 IGB 输送滑油。止于进口齿轮箱区域，内部油道、端口和固定方式尚未核定。');
- makePipe(transfer,[B,[.915,.16,0],[.96,.179,0],[1.012,.187,0],[1.076,.203,0]],gold);
+ // Only draw the exposed span. Seat against the IGB front face above
+ // the 3B housing, without modelling an unverified internal drilling.
+ supply(transfer,gold,.0042,[B,[.915,.16,0],[.96,.179,0],[1.025,.212,0],[1.063,.212,0]]);
+ tube(transfer,bright,B,[.901,.15944,0],.006,{},.006,16);
+ tube(transfer,ti,[1.048,.212,0],[1.063,.212,0],.0058,{},.007,20);
+ tube(transfer,bright,[1.054,.212,0],[1.057,.212,0],.0073,{},.0073,16);
  byId.b2jet.desc='单喷嘴装在 2 号支承内法兰后侧，向滚子供油，后接通往进口齿轮箱的供油管。图中保留支承实体，未重建内部油孔。喷嘴钟位和安装细节待核。';
  const lines=[];
  for(const [id,h,n,en,t,col] of [
@@ -10761,8 +10756,16 @@ const FrontService=(()=>{
   ['frontScav',6,'前支承回油管 · 6 点','Forward support scavenge tube','收集前侧回油，通往轮毂内的回油收集区域。',copper]
  ]){
   const p=make(id,n,en,t+'从机尾向前观察，钟位为近似方向。只显示 1 号支承外段，弯折、开孔及终端未作实测。');
-  const path=[[.514,.158],[.502,.177],[.526,.191],[.59,.192],[.657,.213],[.798,.263],[.858,.29],[.88,.301],[.902,.301]].map(([x,r])=>P(x,r,h));
-  makePipe(p,path,col,.0043);p.clock=h;lines.push(id)
+  // End flush on the existing stationary seal and first support flange.
+  // The axial leads keep the full collar rims out of the solid faces.
+  const path=[[.514,.158],[.49,.158],[.49,.19],[.526,.191],[.59,.192],[.657,.213],[.798,.263],[.858,.298],[.889,.298]].map(([x,r])=>P(x,r,h));
+  supply(p,col,.0043,path);
+  for(const [x,r] of [[.514,.158],[.889,.298]]){
+   const at=t=>P(x-t,r,h);
+   tube(p,ti,at(.012),at(0),.0055,{},.007,20);
+   tube(p,bright,at(.009),at(.006),.0072,{},.0072,16)
+  }
+  p.clock=h;lines.push(id)
  }
  return {ids,lines};
 })();
@@ -15070,8 +15073,8 @@ function accStudyLocalCamera(st){return !!(st.mode==='structure'&&((hdsProtectio
 function forwardOilFit(st){
  return st.mode==='structure'&&!presentationContextActive(st)&&!st.displayKey&&
   (st.view==='solid'||st.view==='explode')&&
-  (st.scope==='nav'&&st.nav==='front-feed'||st.scope==='part'&&
-   ['frontManifold','frontFeed','b1jet','b2jet','igbFeed'].includes(st.part?.id))
+  (st.scope==='nav'&&['front-feed','front-lines'].includes(st.nav)||st.scope==='part'&&
+   ['frontManifold','frontFeed','b1jet','b2jet','igbFeed',...FrontService.lines].includes(st.part?.id))
 }
 function cameraFor(st,w,h){
  if((forwardOilFit(st)||accStudyLocalCamera(st)||learningLocal(st)||st.displayFit&&st.hierarchyFamily==='index'&&presentationContextActive(st))&&buffer&&w>0&&h>0){
@@ -16924,13 +16927,32 @@ const Nav=(()=>{
   if(agbHand&&key!=='agb-handcrank')order=key==='agb'?[['gear']]:order.map(g=>g.filter(k=>!agbHand.ids.includes(k))).filter(g=>g.length);
   if(N1CouplingStudy&&!n.aux&&key!=='n1-joint-pieces')for(let j=order.length-1;j>=0;j--)
    if(order[j].every(k=>N1CouplingStudy.added.includes(k)))order.splice(j,1);
-  if(!n.children.length||retiredStudyChild)order.sort((a,b)=>byId[a[0]].lo+byId[a[0]].hi-byId[b[0]].lo-byId[b[0]].hi);
+  if(!n.children.length||retiredStudyChild){
+   // These five runs share two port planes. Their tessellated bounds
+   // differ by clock angle and must not determine their display order.
+   const sharedPorts=key==='front-lines'||key==='front-sump';
+   const span=id=>sharedPorts&&FrontService.lines.includes(id)
+    ?{lo:byId[id].paths[0][0][0],hi:byId[id].paths[0].at(-1)[0]}
+    :byId[id];
+   order.sort(([a],[b])=>{
+    const left=span(a),right=span(b);
+    if(sharedPorts&&left!==byId[a]&&right!==byId[b])return 0;
+    return left.lo+left.hi-right.lo-right.hi;
+   });
+  }
   const i=order.findIndex(g=>g.includes(id));
   if(i<0)return 0;
   // Preserve the special system study offsets; bound primary group separation
   // using each group's existing axial envelope instead of uniform steps.
   if(n.aux)return (i-(order.length-1)/2)*Math.min(.42,(.46+Math.max(...((igbRadial&&!['igb-radial-study','igb-radial-bearings'].includes(key)||rds&&!['rds-study','rds-study-parts'].includes(key)||agbHand&&key!=='agb-handcrank'||agbMag&&key!=='agb-magnetic-seal'||agbSpring&&key!=='agb-spring-seal')?order.flat():n.ids).map(k=>byId[k].r))*2.6)/order.length);
   const spans=order.map(g=>[Math.min(...g.map(k=>byId[k].lo)),Math.max(...g.map(k=>byId[k].hi))]);
+  // W0101 reserved this much room for the support and its transfer coupling
+  // in the fan explosion. Keep the group's visual spacing when the coupling
+  // gets shorter, but allow a larger future envelope to expand it.
+  if(key==='fan'){
+   const seat=order.findIndex(g=>g.includes('igbFeed'));
+   if(seat>=0)spans[seat][1]=Math.max(spans[seat][1],1.0774668554602198);
+  }
   const shifts=[0];
   for(let j=1;j<spans.length;j++)shifts.push(shifts[j-1]+Math.max(.08,spans[j-1][1]-spans[j][0]+.065));
   const left=Math.min(...spans.map((b,j)=>b[0]+shifts[j])),right=Math.max(...spans.map((b,j)=>b[1]+shifts[j]));
