@@ -13261,6 +13261,68 @@ const WholeACCFeedVisual=globalThis.__cfmWholeACCFeedVisual===true&&globalThis._
  return {high,low,ids:[...high,...low]};
 })():null;
 
+// W0102.2. Atlas-only detail on D185's original axis. The stepped silhouette
+// and the rocker between the two exposed ends illustrate the topology only.
+// Do not infer a pin location, mounting hole, oil port or rigging dimension.
+const WholeVSVVisual=globalThis.__cfmWholeVSVVisual===true&&globalThis.__cfmIndependentStudyPage!==true&&VSVActuatorEnvelope&&VSVInstalledLinkage?(()=>{
+ const E=VSVActuatorEnvelope,L=VSVInstalledLinkage,p=byId.vsv;
+ const x0=L.aft,x1=1.630,x2=1.880,axis=x=>E.base(x)+E.shift;
+ // Closed shell with smooth circumferential normals. A common X plane at
+ // the rod tip lets the link meet the end face without penetrating it.
+ const profile=[
+  [x1,.0095],[1.634,.011],[1.647,.011],[1.649,.0085],[1.679,.0085],
+  [1.681,.015],[1.685,.017],[1.692,.017],[1.694,.022],[1.699,.024],
+  [1.706,.024],[1.708,.027],[1.711,.029],[1.721,.029],[1.724,.026],
+  [1.734,.025],[1.737,.0235],[1.810,.0235],[1.814,.025],[1.829,.025],
+  [1.831,.028],[1.834,.029],[1.843,.029],[1.846,.026],[1.858,.025],
+  [1.863,.021],[1.866,.014],[1.876,.014],[x2,.010]
+ ];
+ function housing(n){
+  const g=mesh();
+  for(let j=1;j<profile.length;j++){
+   const [a,r]=profile[j-1],[b,t]=profile[j],first=g.v.length/7;
+   for(let i=0;i<n;i++){
+    const q=TAU*i/n,c=cos(q),s=sin(q),nx=-E.slope*c-(t-r)/(b-a),d=hypot(nx,1);
+    for(const [x,R] of [profile[j-1],profile[j]])vert(g,x,axis(x)+R*c,R*s,nx/d,c/d,s/d);
+   }
+   for(let i=0;i<n;i++){
+    const a=first+2*i,b=first+2*((i+1)%n);quad(g,a,b,b+1,a+1)
+   }
+  }
+  for(const sign of [-1,1]){
+   const [x,r]=profile[sign<0?0:profile.length-1],k=vert(g,x,axis(x),0,sign,0,0);
+   for(let i=0;i<n;i++){const t=sign*TAU*i/n;vert(g,x,axis(x)+r*cos(t),r*sin(t),sign,0,0)}
+   for(let i=0;i<n;i++)g.t.push(k,k+1+i,k+1+(i+1)%n)
+  }
+  return g
+ }
+ // A separate closed, bevel-edged rocker. The two small flat ends are
+ // inscribed in the master and rod caps even at the lower polygon count.
+ function rocker(){
+  const g=mesh(),a=L.center(x0),b=axis(x1),cx=(x0+x1)/2,cy=(a+b)/2;
+  const rim=[[x0,a-.006],[x0+.004,a-.010],[x0+.010,a-.009],[x0+.014,a-.004],
+   [x1,b-.006],[x1,b+.006],[x1-.004,b+.010],[x1-.010,b+.009],[x1-.014,b+.004],[x0,a+.006]];
+  const loops=[[-.007,.90],[-.005,1],[.005,1],[.007,.90]].map(([z,k])=>rim.map(([x,y])=>[cx+(x-cx)*k,cy+(y-cy)*k,z]));
+  function face(a,b,c,d){
+   const u=b.map((v,i)=>v-a[i]),v=c.map((q,i)=>q-a[i]);
+   const N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=hypot(...N);
+   const ids=(d?[a,b,c,d]:[a,b,c]).map(pt=>vert(g,...pt,...N.map(x=>x/l)));
+   if(d)quad(g,...ids);else g.t.push(...ids)
+  }
+  for(let i=0;i<rim.length;i++){
+   const j=(i+1)%rim.length;
+   for(let k=1;k<loops.length;k++)face(loops[k-1][i],loops[k-1][j],loops[k][j],loops[k][i]);
+   face([cx,cy,-.007],loops[0][j],loops[0][i]);face([cx,cy,.007],loops[3][i],loops[3][j])
+  }
+  return g
+ }
+ E.b.g=housing(24);E.b.low=housing(12);E.b.mid=(x1+x2)/2;
+ E.fitPoints=[];for(let i=0;i<E.b.g.v.length;i+=7)E.fitPoints.push(E.b.g.v.slice(i,i+3));
+ const arm=add(p,ti,rocker(),{n:2,phase:E.phase,vsvRocker:true});
+ p.desc='从作动器的细杆端沿摇臂找到主杆，四根从杆分别连到 IGV、S1、S2 和 S3 的作动环。两侧机构按同一关系展示。壳体、摇臂和端面接合为教学近似，销轴、支座、管口及实际行程待核。';
+ return {arm,x0,x1,x2,axis,profile};
+})():null;
+
 const AssemblyTree=(()=>{
  const set=s=>s.split(' '),row=(key,name,ids)=>({key,name,ids}),group=(key,name,m,rows)=>({key,name,m,rows});
  const hpr=HPCRotorProof.keep;
@@ -14952,6 +15014,14 @@ function showIGVBatch(st,b){
  const key=st.nav.slice('igv-shroud-'.length);
  return !!b.igvSegment&&(key==='split'||key===b.igvSegment)
 }
+// Explicit side links use normal whole-engine visibility and pick state.
+function vsvInstalledPose(side){
+ return side>0?{yaw:.23,el:-.78}:{yaw:Math.PI-.2,el:.97}
+}
+function vsvInstalledSide(st){
+ if(typeof WholeVSVVisual==='undefined'||!WholeVSVVisual||st.scope!=='all'||st.view!=='solid'||st.part?.id!=='vsv'||st.displayKey)return 0;
+ return st.nav==='hpc-vsv-actuator-left'?1:st.nav==='hpc-vsv-actuator-right'?-1:0
+}
 function vsvActuatorStudy(st){
  return typeof VSVActuatorEnvelope!=='undefined'&&Boolean(VSVActuatorEnvelope)&&['nav','part'].includes(st.scope)&&/^hpc-vsv-actuator(?:s|-(?:left|right))$/.test(st.nav||'');
 }
@@ -15378,6 +15448,16 @@ function cameraFor(st,w,h){
    minX=lerp(minX,cx-wide,u);maxX=lerp(maxX,cx+wide,u);
    minY=lerp(minY,cy-.070,u);maxY=lerp(maxY,cy+.070,u);
   }
+ }
+ const side=vsvInstalledSide(st);
+ if(side){
+  // Center on the selected mechanism rather than the full case. A stable
+  // scale and a projected pivot keep the rod in frame during orbit/resize.
+  const L=VSVInstalledLinkage,E=VSVActuatorEnvelope,x=WholeVSVVisual.x2;
+  const r=side*(L.center(L.fore)+WholeVSVVisual.axis(x))/2,span=Axial.x(x)-Axial.x(L.fore);
+  const [cx,cy]=b.flat((L.fore+x)/2,r*cos(E.phase),r*sin(E.phase));
+  minX=cx-span/2;maxX=cx+span/2;minY=cy-span*.25;maxY=cy+span*.25;
+  maxW=.70*w;maxH=.74*h;
  }
  let sc=Math.min(maxW/Math.max(.04,maxX-minX),maxH/Math.max(.04,maxY-minY))*st.zoom;
  const dx=w/2-sc*(minX+maxX)/2+w*st.panX,dy=h/2+sc*(minY+maxY)/2+h*st.panY;
@@ -17639,6 +17719,7 @@ const Nav=(()=>{
   const selected=p?(separatorSleeveMode(s,p)?'<p class="note">原中空套筒与支承环独立显示，保留装机相位；零件级位移仅用于教学，真实节流、锁止及配合待核。</p>':ogvObservationMode(s,p)?'<p class="note">原叶片与内平台同一观察身份，内环及围框封严留在原归属。外观/分解及纵剖显示C71内平台和凹口；父组横/局部剖保留既有原几何，单片独显可实际剖切。教学径向位移不是维修拆卸方向。</p>':vbvDoorMode(s,p)?'<p class="note">关闭位的原曲面门；隐藏和分离只用于观察，不表示打开VBV或真实拆卸路径。相邻中间盒内壁始终为独立固定结构。</p>':'')+'<p class="note">已选择：'+p.name+(s.slot>=0?' · 第 '+(segment?nozzleLearningIndex(p,s.slot)+1:s.slot+1)+(segment?' 段':separatorSleeveMode(s,p)?' 个套筒':vbvDoorMode(s,p)?' 扇门':sm61FastenerMode(s,p)?' 件':frontBearingMode(s,p)?' 个滚动体':sacNozzleMode(s,p)?' 件':swirlerMode(s,p)?' 个旋流器':sm55RollerMode(s,p)?' 个滚子':shroudObservationRow(p)?' 件':' 片'):'')+'。学习分组与原维修模块归属分别保留。</p>':'';
   const actual=segment?'<details class="display-record"><summary>零件详情 / 维修归属</summary><p>'+(rear?'SM54 · LPT Stage '+rearStage+' Nozzle / Inner Air Seal':lpt1?'SM53 · HPT Shroud & LPT Stage 1 Nozzle':'SM51 · HPT Nozzle')+'</p><p>'+p.desc+'</p><p>完整段的实物接缝、封严片、冷却结构、适用尺寸和件号待核。</p><div class="nav-record">'+Catalog.record(p)+'</div></details>':p?'<details class="display-record"><summary>零件详情 / 维修归属</summary>'+detail(p)+'</details>':'';
   return '<h2>'+d.cn+'</h2><div class="en">'+d.en+'</div><div class="engchips">'+go('assemble','复原装配')+go('xray',s.xray?'恢复实体':'透明外层',s.xray)+(s.view==='solid'&&s.scope==='nav'&&installedContextAllowed(d.key)&&d.key!=='d-n1-sensor'&&d.key!=='d-n2-sensor'&&d.key!=='d-t12-probe'&&d.key!=='d-t12-leads'&&d.key!=='d-pt25-probe'?go('context-focus',s.presentationContext?'退出整机参照':'整机半透明参照',!!s.presentationContext):'')+'</div>'+(s.presentationContext?'<p class="note">选中件不透明，其余已显示零件为半透明的整机位置参照。点击其他实体可切换选择，保留相机；退出参照恢复局部观察。</p>':'')+studyLinks(d,p)+selected+(sm52LearningKeys.has(d.key)?'<div class="engchips">'+go('80','80片教学示例',s.count!==76)+go('76','76片个案对照',s.count===76)+'</div><p class="note">两个数量模式的模型实例身份分别记录，不代表可互换真实构型。</p>':'')+hierarchyPanel(d,p)+pullPanel(d,p)+boosterPullPanel(d,p)+fanPullPanel(d,p)+(s.presentationContext&&p?.row&&s.slot>=0&&!teachingInstanceRow(p)&&!segment?'<p class="note">此排尚未完成逐片透明参照验证，当前高亮整排；仍可使用原单片观察。</p>':'')+ (d.key==='d-eec-cooling-ports'?'<p class="note">此为连续L形机箱局部观察区，不是独立制造零件。入口圆孔与排气长区域均为教学形貌；未建立真实格栅孔数、内部通道或安装，原软管端部有意留间隔。</p>':'')+(d.key==='d-t12-probe'?'<p class="note">7B T12位于进气短舱2:30。实机照片可辨短筒与纵向开口区域，图示后端四圆形安装观察位置与接地柱；当前局部教模不代表实际孔槽数量、尺寸、真实减振结构、内部铂元件或装机/维修。两外接电气接口及线束另行观察，未伪造路线。</p>':'')+(d.key==='d-n2-sensor'?'<p class="note">7B N2位于AGB前面9点，双螺栓、三接口。实际参考图呈短柱探头、双耳以及一轴向两侧向接口。局部教模不代表真实安装、孔位、内部感应元件、针脚、气隙、控制或维修分件。</p>':'')+(d.key==='d-n1-sensor'?'<p class="note">7B N1探杆通过4点风扇框架支板，确认两减振环、双螺栓安装及三电气接口。当前局部观察与真实装机隔离：非真实独立拆件、尺寸、孔位、针脚、内部磁性结构、气隙或维修依据；2R喷嘴不在此处建模。</p>':'')+(d.key==='d-eec-rear-cover'?'<p class="note">依据制造商图修正后端盖方位：与FPA相反。两个原稳定ID，旧壳与宽面盖不叠装。隐藏后盖可观察后端开口；没有实际孔系、密封、电路板或维修尺寸。</p>':'')+displayRows(d)+instance+(swirlerMode(s,p)?'<p class="note">20个既有教学旋流器各自保持中空实体、稳定序号和原装机相位。零件级径向展示位移非实物维修路径；真实数量、安装接口与内部流路待核。</p>':'')+(sm55RollerMode(s,p)?'<p class="note">滚子主体与两个端面同一模型编号，保持架与滚道独立。21/19为现有教学模型数量，径向位移非实物维修路径。选整列可恢复原整组观察。</p>':'')+(lptRotorObserved(p)&&d.key===lptRotorRoot(p)?'<p class="note">'+(p.id.startsWith('los')?lptRotorCount(p)+'段原模型外静子封严，基体和衬层同件观察。':'叶身、根部、平台及同编号叶冠共同观察与显隐；保留各自目录ID，不代表叶冠可拆。')+'</p>':'')+(stator?'<p class="note">单片操作保留整排共用环。序号仅用于模型定位，实际分段和拆装方式待核。</p>':'')+(vane?'<p class="note">单片观察仅使用实际叶身网格；可选择、透明参照及教学隐藏。共有外环、内环与可磨耗层仍属整排。不表示实机可单片拆卸。</p>':'')+actual+
+   (d.key==='d-hpc-vsv'?vsvSideLinks():'')+
    (d.alias?'<p class="note">沿右侧管路观察两只控制阀。金色为高压侧，银蓝色为低压侧。点选名称可单独突出显示，眼睛按钮可隐藏或恢复。外形与走管为教学近似，接口和安装尺寸待核。</p>':'')+
    (d.key==='d-fan-root-package'||d.key==='d-fan-disc'?'<p class="note">盘体与盘缘槽间实体是一件风扇盘，不按24个观察区拆件。独立叶片含专属叶根；叶间平台、示例改型完整垫片和下方垫块各自独立选择。编号仅为模型内序号，不是实机件号或配对依据；真实适用性、配合和拆装待核。</p>':'')+
    (d.key.startsWith('d-hpc-spool')?'<p class="note">盘腹模型分区随一体转鼓展示，不代表独立可拆件。</p>':'')+
@@ -17887,6 +17968,7 @@ const Nav=(()=>{
   }
   if(one&&!lpt1SegmentStudy(s))html+='<div class="row slot">'+go('prev','上一片')+'<strong>'+(s.slot>=0?(slot+1)+' / '+num:'整排 · '+num)+'</strong>'+go('next','下一片')+'</div>';
   html+='<div class="engchips">'+go('single',one?'整排':'单件',s.scope==='part'&&!lpt1SegmentStudy(s))+(one?go('blade',hptNozzlePair(p)?'单叶形面':'单片',s.scope==='blade'):'')+go('local','所在装配',s.scope==='nav')+(p.id===HPCAftCaseSplit?.lower?'':go('world','整机位置',s.scope==='all'))+go('fade',s.ghost===p.id?'恢复实体':'透明',s.ghost===p.id)+go('hide','隐藏')+'</div>';
+  if(p.id==='vsv')html+=vsvSideLinks();
   if(trfFrameStudy(s))html+='<p class="note">承力框架总成：原外圈、切向支板和内轮毂共同观察。当前目录区域：'+p.name+'。保留原学习区域，不推定实物零件划分或可拆卸性。'+displayAnchor('trf-view','回后框架学习目录')+'</p>';
   if(sm54S3BodyStudy(s))html+='<p class="note">'+(sm54S3WholeId(p)==='ln3'?'完整导向器段与同段钎焊内气封整排共同显示；不代表可以拆焊。':'同一完整动叶及同片叶冠整排共同显示；不代表可拆叶冠。')+displayAnchor('d-lr-3','回三级低压涡轮学习目录')+'</p>';
   if(sm54S4BodyStudy(s))html+='<p class="note">'+(sm54S4WholeId(p)==='ln4'?'完整导向器段与同段钎焊内气封整排共同显示；不代表可以拆焊。':'同一完整动叶及同片叶冠整排共同显示；不代表可拆叶冠。')+displayAnchor('d-lr-4','回四级低压涡轮学习目录')+'</p>';
@@ -17927,10 +18009,18 @@ const Nav=(()=>{
   if(p.id==='b1s'||p.id==='b2s'||p.id==='igHub')html+='<div class="bridge">'+anchor('front-view','对照两处法兰')+anchor('front-sump','前油腔装配')+(p.id==='b2s'?anchor('front-support-web','横剖支承腹板')+anchor('front-support-web-meridian','纵剖支承承力路径'):'')+'</div>';
   return html+'<div class="nav-record">'+Catalog.record(p)+'</div>'
  }
+ function vsvSideLinks(){
+  if(typeof WholeVSVVisual==='undefined'||!WholeVSVVisual)return '';
+  return '<div class="bridge">'+[['left','左'],['right','右']].map(([side,cn])=>{
+   const key='hpc-vsv-actuator-'+side;
+   if(s.nav===key&&s.scope==='all'&&s.view==='solid')return '<a href="#mro/'+key+'/solid">单看'+cn+'侧作动器</a>';
+   return '<a href="#mro/'+key+'/vsv/all/solid">整机'+cn+'侧 · VSV</a>'
+  }).join('')+'</div>'
+ }
  function proofLinks(key){
   if(typeof VSVActuatorEnvelope!=='undefined'&&VSVActuatorEnvelope&&key.startsWith('hpc-vsv-actuator')){
    const links=[['hpc-vsv-actuators/solid','两侧同装'],['hpc-vsv-actuator-left/solid','单独左侧'],['hpc-vsv-actuator-right/solid','单独右侧'],['hpc-forward/vsv/solid','返回 SM32 装机']];
-   return '<div class="bridge">'+links.filter(([h])=>!h.startsWith(key+'/')).map(([h,t])=>'<a href="#mro/'+h+'">'+t+'</a>').join('')+'</div>'
+   return vsvSideLinks()+'<div class="bridge">'+links.filter(([h])=>!h.startsWith(key+'/')).map(([h,t])=>'<a href="#mro/'+h+'">'+t+'</a>').join('')+'</div>'
   }
 
   if(globalThis.__cfmVSVSplitRings!==false&&key.startsWith('hpc-vsv-ring')){
@@ -18055,7 +18145,7 @@ const Nav=(()=>{
    (trfLoadPath(s)?'<p class="note">教学承力视图：支板沿现有轮廓接至轮毂，隐藏整流罩及其锁板。不表示真实开槽、圆角、尺寸或维修拆装。</p>':''):'';
   return '<h2>'+n.cn+'</h2><div class="en">'+n.en+'</div>'+
     (n.ids.length>1?'<div class="engchips">'+go('xray',s.xray?'恢复实体':'透明外层',s.xray)+go('assemble','复原装配')+'</div>':'')+
-    trfPath+(n.key==='lpt-case-surface'?'<div class="engchips">'+go('lpt-case-compare',s.lptCasePrior?'查看圆滑外壁':'同视角对照原外壁',Boolean(s.lptCasePrior))+'</div>':'')+(n.key==='trf-root-blend'?'<div class="engchips">'+go('trf-root-compare',s.trfRootPrior?'查看根部过渡':'同视角对照原根部',Boolean(s.trfRootPrior))+'</div>':'')+special+rows+modes+proofLinks(n.key)+(note?'<p class="note">'+note+'</p>':'')+
+    trfPath+(n.key==='lpt-case-surface'?'<div class="engchips">'+go('lpt-case-compare',s.lptCasePrior?'查看圆滑外壁':'同视角对照原外壁',Boolean(s.lptCasePrior))+'</div>':'')+(n.key==='trf-root-blend'?'<div class="engchips">'+go('trf-root-compare',s.trfRootPrior?'查看根部过渡':'同视角对照原根部',Boolean(s.trfRootPrior))+'</div>':'')+special+rows+modes+(n.key==='hpc-forward'?vsvSideLinks():'')+proofLinks(n.key)+(note?'<p class="note">'+note+'</p>':'')+
     (jumps.length?'<div class="bridge">'+jumps.map(k=>anchor(k,titles[k]||nodes[k].cn)).join('')+'</div>':'')+parts+
     (n.key==='front-sump'?'<div class="bridge"><a href="#sump-assembly/baseline">新旧支承对照</a><a href="#front/oil/feed">供油原理</a></div>':'')+
     (n.key==='frame-flow'?'<div class="bridge"><a href="#fan-frame-proof/legacy">新旧流道对照</a></div>':'')
@@ -18176,7 +18266,7 @@ const Nav=(()=>{
    if(restoreCombustorAssembly())return true;
   }
   if(k==='fade'){s.scope='nav';s.ghost=v.getAttribute('aria-pressed')==='true'?'':p.id;if(s.nozzleAssemblyReturn&&restoreCombustorAssembly())return true;if(!(s.deepExplode&&n.deep&&s.view==='explode'))s.view='solid'}
-  if(k==='world'){delete s.combustorReturn;delete s.frameAssemblyReturn;delete s.nozzleAssemblyReturn;s.scope='all';s.hidden.clear();s.view=exteriorWorldPart()?'solid':'half';s.slot=-1}
+  if(k==='world'){delete s.combustorReturn;delete s.frameAssemblyReturn;delete s.nozzleAssemblyReturn;s.scope='all';s.hidden.clear();s.view=exteriorWorldPart()||(p?.id==='vsv'&&typeof WholeVSVVisual!=='undefined'&&WholeVSVVisual&&/^hpc-vsv-actuator-(left|right)$/.test(s.nav))?'solid':'half';s.slot=-1}
   if(k==='local'){if(restoreCombustorAssembly())return true;s.scope='nav';s.view='half'}
   if(k==='single'){
    if(globalThis.__cfmCombustorAssembly!==false&&s.nav==='combustion'&&s.scope==='nav'&&s.view==='explode'&&s.deepExplode){
